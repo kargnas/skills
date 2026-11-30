@@ -53,7 +53,7 @@ Radius is `8px` on cards, tables, and blocks, `6px` on controls, quotes, and cod
 - `<html lang>` names the language the report is written in. The theme options use the same language.
 - Top bar: sticky, full width, `h-12`, `px-4`, `bg-background`, `border-b`. It holds the report title in `text-title` weight 600 on one truncated line at the left, and the theme selector at the right.
 - Column: centered, `max-width: 760px`, `p-4`.
-- Head: `h1` in `text-title` weight 600, then the three facts from Skeleton as a list without markers in `text-caption text-muted-foreground`.
+- Head: `h1` in `text-title` weight 600, then the facts that place the page, such as its as-of date with time zone, what was examined, and which sources were read, as a list without markers in `text-caption text-muted-foreground`.
 - Contents: a page with five or more sections lists its `h2` titles as anchor links in one wrapping row under the head, in `text-caption`, with no title above the row. Each anchored heading gets a `scroll-margin-top` of the bar height plus `16px`.
 - Section: every `h2` opens one card with `bg-card`, `border`, radius `8px`, `shadow-card`, `p-4`, and `mt-8` above it. `h2` is `text-title` weight 600 with `mb-3`. `h3` is `text-caption` weight 600 in `text-muted-foreground` with `mt-4` and `mb-2`.
 - Body: `text-body` with `line-height: 1.65`. Paragraphs and lists end with `mb-3`. Inline code is `font-mono text-caption` on `bg-muted`.
@@ -61,17 +61,10 @@ Radius is `8px` on cards, tables, and blocks, `6px` on controls, quotes, and cod
 - Links are underlined and take `text-foreground`; hover thickens the underline to `2px`. `text-primary` is not used for running text, because it is too dim on the dark background.
 - Print: `@media print` hides the top bar and the contents list, removes card borders, shadows, and padding, sets `break-inside: avoid` on cards, and lets tables grow to full width.
 
-## Skeleton
+## Sections
 
-Sections come in this order. A section with nothing to say is left out.
-
-1. `h1`: `<subject>: as of <YYYY-MM-DD>`, then three facts in a list: the as-of date with its time zone and units, what was examined, and which kinds of sources were read.
-2. Summary: two short paragraphs. The first states what the records or data show, conclusion first. The second states what people said or what is estimated, and the limits of that. Key figures follow.
-3. Background: the terms, definitions, or setup the reader needs for the rest.
-4. Timeline: when the subject is a sequence of events.
-5. Findings: one `h2` section per finding or record set. Tables hold the records. A bar block shows figures that add up to a total.
-6. Open questions: a numbered list of what no source answers.
-7. Sources: one sentence on how the sources were found, then a table of source, date, and what the page used from it.
+1. When the user gave a structure for the page, in the request, in project instructions, or through a skill that writes the report, follow it: its sections, their order, and their names.
+2. Otherwise choose the sections for this content and this reader. Put what the reader must know or do first, and leave out a section that would have nothing to say.
 
 The file contains no HTML comments, because they travel with it.
 
@@ -81,17 +74,19 @@ A block sits inside a section card, so it has a border but no shadow.
 
 | Block | Use | Shape |
 |---|---|---|
-| Key figures | The two to four figures the summary rests on | Grid `repeat(auto-fit, minmax(240px, 1fr))` with `gap-3`. Each cell has `p-3`, `border`, and radius `8px`. Label: `text-caption` weight 600 `text-muted-foreground`. Value: `font-mono text-title` weight 600 `tabular-nums`. Then one line that names the source and date of the figure. The value takes `text-kpi` only under the stat-tile rule in SKILL.md |
+| Key figures | The two to four figures the page rests on | Grid `repeat(auto-fit, minmax(240px, 1fr))` with `gap-3`. Each cell has `p-3`, `border`, and radius `8px`. Label: `text-caption` weight 600 `text-muted-foreground`. Value: `font-mono text-title` weight 600 `tabular-nums`. Then one line that names the source and date of the figure. The value takes `text-kpi` only under the stat-tile rule in SKILL.md |
 | Bars | Amounts compared with each other, or the parts of one total | One row per amount with columns `112px minmax(0, 1fr) 96px` and `gap-3`: the label in `text-muted-foreground`, an `8px` track in `bg-muted` holding a block-level `bg-primary` bar, both with radius `4px`, and the value in `font-mono tabular-nums` aligned right. The bar's width is its share of the largest value, set as an inline `style` percentage. The total row has `border-t`, weight 600, and an empty track cell |
 | Timeline | Events in order | A list without markers. Each item is a grid with columns `8px minmax(0, 1fr)` and `gap-x-3`, and every item but the last has `pb-3`. The second column holds the date in `font-mono text-caption text-muted-foreground tabular-nums`, then one sentence for the event on the next line. The item's pseudo-elements draw the rest: in the first column, an `8px` round dot in `bg-muted-foreground` centered on the date's line, and a `2px` line in `border` color that runs behind the dots from each dot's center to the next one's, through the `pb-3` space. The line stops at the last dot |
-| Node graph | Parts that branch, join, or carry details that the reader opens | One inline SVG in a box, as [Node graph](#node-graph) below describes |
+| Node graph | Parts that link to each other: one blocks, feeds, or branches into another | One inline SVG in a box, as [Node graph](#node-graph) below describes |
 | Table | Records | A wrapper with `overflow-x: auto`, `border`, and radius `8px`. A table with three or more columns keeps `min-width: 520px`, so a narrow screen scrolls it inside the wrapper instead of squeezing its columns. Header cells: `text-caption` weight 500 `text-muted-foreground` on `bg-muted`, on one line. Body cells: `px-4 py-2`, top-aligned, `border-t` between rows. Numbers, dates, and identifiers are `font-mono tabular-nums` on one line. A column of amounts is right-aligned together with its header; every other column is left-aligned. A status in a cell is a Badge; other cell text keeps `text-foreground` |
 | Badge | A status word beside an item | `font-mono text-micro`, `line-height: 18px`, `px-1.5`, radius `4px`, `border`, `bg-muted`, `text-muted-foreground`. A critical or warning badge keeps the `bg-muted` fill and takes its status color for the text and, mixed at 35% with transparent, for the border. A badge always holds a word |
 | Quote | Words taken from a source | Block: `p-3`, `bg-muted`, radius `6px`, no outer margin, then the speaker or source and the time in `text-caption text-muted-foreground`. Inline: quotation marks only. Neither form has a left bar |
 
 ### Node graph
 
-Legibility decides every choice in a node graph. Use one when parts branch, join, or carry details that the reader opens; events that need one sentence each are a Timeline. The content picks the direction and the parts: a part appears only when its "When" holds.
+Draw a node graph whenever parts of the content link to each other: a decision or task that blocks others, work that branches and joins, or a system and what flows between its parts. A reader cannot follow such links in a table or a list, so they go in a graph, and the text of the list becomes node notes and details. Events that only follow each other in time are a Timeline.
+
+Legibility decides every choice in a node graph. The content picks the direction and the parts: a part appears only when its "When" holds.
 
 Three things always hold:
 
@@ -116,16 +111,17 @@ These sizes read well: nodes `44px` tall with one shared width, arrows `40px` or
 - A number appears as its source writes it, with its unit and period, next to the total it belongs to.
 - A sentence that says something was not found names what was searched.
 - A quote stays in its original language, with its speaker and time. A translation follows it when the readers do not read that language.
-- Dates are `YYYY-MM-DD`. The head names the time zone once.
+- Dates are `YYYY-MM-DD`, and the head names their time zone once.
 - The whole page keeps one register.
 
 ## Before handing over
 
-1. Open the file in a browser and run the width check from SKILL.md (Layout & Responsive), in light and in dark. Set the viewport width, not the window width, and look at a screenshot of each.
-2. Confirm that the page does not scroll sideways and that every table and node graph scrolls inside its wrapper. At 800 and 1280, no node graph scrolls. No arrow runs through a node or a label.
-3. Add up every total again and compare every number on the page with its source.
-4. Search the file for HTML comments and unfilled placeholders.
-5. Run the checks in the file of every checked option.
+1. Read every table and list again. When its items block, feed, or branch into each other, draw them as a node graph.
+2. Open the file in a browser and run the width check from SKILL.md (Layout & Responsive), in light and in dark. Set the viewport width, not the window width, and look at a screenshot of each.
+3. Confirm that the page does not scroll sideways and that every table and node graph scrolls inside its wrapper. At 800 and 1280, no node graph scrolls. No arrow runs through a node or a label.
+4. Add up every total again and compare every number on the page with its source.
+5. Search the file for HTML comments and unfilled placeholders.
+6. Run the checks in the file of every checked option.
 
 ## Common Mistakes
 
