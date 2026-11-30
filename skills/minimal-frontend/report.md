@@ -63,8 +63,7 @@ Radius is `8px` on cards, tables, and blocks, `6px` on controls, quotes, and cod
 
 ## Sections
 
-1. When the user gave a structure for the page, in the request, in project instructions, or through a skill that writes the report, follow it: its sections, their order, and their names.
-2. Otherwise choose the sections for this content and this reader. Put what the reader must know or do first, and leave out a section that would have nothing to say.
+The reader was not part of the work. The page exists so that this reader understands the subject in one reading, without asking anyone, and knows what to do next. Infer the structure from the content toward that goal: which sections the page needs, in what order, and under what names. Start with what the reader needs first, usually the conclusion or what to do now. Put a term or a setup before the section that relies on it. Give each section one point and a title that states that point. Leave out a section that would have nothing to say. When the request or another instruction already gives a structure, use that one.
 
 The file contains no HTML comments, because they travel with it.
 
