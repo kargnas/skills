@@ -18,7 +18,7 @@ from pathlib import Path
 SKILL_TEMPLATE = """---
 name: {skill_name}
 description: [TODO: Complete and informative explanation of what the skill does and when to use it. Include WHEN to use this skill - specific scenarios, file types, or tasks that trigger it.]
-# metadata.env: if this skill reads any ENV var, declare each here as `VAR_NAME: "required|optional - purpose"`. Omit this block if none. Never list machine-local source vars. Delete this comment when resolved.
+# metadata.env: if this skill reads any ENV var, declare each here as `"VAR_NAME": "required|optional - purpose"` with the key quoted. Omit this block if none. Never list machine-local source vars. Delete this comment when resolved.
 ---
 
 # {skill_title}
