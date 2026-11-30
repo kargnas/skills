@@ -449,13 +449,13 @@ Write the YAML frontmatter with `name` and `description`:
 
 Any skill whose body, `scripts/`, or bundled resource files (`guides/`, `api-references/`, `sub-skills/`, `references/`) reads an environment variable MUST declare every such variable under `metadata.env` in the frontmatter. This makes a skill's runtime secret/config dependencies discoverable without reading the whole skill, and it is enforced on every create / edit / merge / split pass.
 
-**Format** — a map keyed by the exact variable name the skill reads; value is `<required|optional> — <one-line purpose>`:
+**Format** — a map keyed by the exact variable name the skill reads; value is `<required|optional> — <one-line purpose>`. Quote each key: some model gateways mask `NAME: value` text whose name looks like a secret, and the quote keeps the line intact:
 
 ```yaml
 metadata:
   env:
-    OPENROUTER_API_KEY: "required — LLM calls via OpenRouter"
-    GEMINI_API_KEY: "optional — image-gen fallback"
+    "OPENROUTER_API_KEY": "required — LLM calls via OpenRouter"
+    "GEMINI_API_KEY": "optional — image-gen fallback"
 ```
 
 **Rules:**
@@ -623,7 +623,7 @@ When a skill lives under the shared `~/.agents/skills/` store and is consumed by
 
 For detailed examples and counter-examples, see [guides/anti-patterns.md](guides/anti-patterns.md). For script-specific best practices, see [guides/scripts-best-practices.md](guides/scripts-best-practices.md).
 
-## Sanitization Pass: Outdated LLM Model Detection
+## Sanitization Pass (Outdated LLM Model Detection)
 
 When a skill references LLM model IDs in its body, scripts, or references, MUST run this sanitization pass before finalizing. Outdated model IDs ship inferior quality and often cost more per token than current alternatives. The user MUST be offered an upgrade with a cost comparison before the skill is marked complete.
 

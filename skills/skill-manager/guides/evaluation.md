@@ -34,15 +34,15 @@ Build at least 3 concrete evaluation scenarios that exercise the gaps you found.
 ```
 Scenario 1: Fill a simple text form
 - Prompt: "Fill out this form with name=Alice, email=alice@example.com"
-- Pass: Output PDF has both fields populated; no manual XML editing in process.
+- Pass criteria: Output PDF has both fields populated; no manual XML editing in process.
 
 Scenario 2: Fill a form with checkboxes
 - Prompt: "Mark the 'Yes' checkbox in section A"
-- Pass: Checkbox state changed; other checkboxes unchanged.
+- Pass criteria: Checkbox state changed; other checkboxes unchanged.
 
 Scenario 3: Detect non-fillable PDF
 - Prompt: "Fill this scanned form with the same data"
-- Pass: Skill detects scanned PDF and recommends OCR + pdf2image flow instead of attempting to fill.
+- Pass criteria: Skill detects scanned PDF and recommends OCR + pdf2image flow instead of attempting to fill.
 ```
 
 ### 3. Establish baseline

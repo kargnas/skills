@@ -33,10 +33,7 @@ Both bundled scripts refuse to run without PATs (they print the same setup hint 
 
 ```bash
 mkdir -p ~/.config/kargnas
-cat > ~/.config/kargnas/oss-finder.env <<'EOF'
-GH_PAT_1=github_pat_...
-GH_PAT_2=ghp_...
-EOF
+printf '%s=%s\n' GH_PAT_1 'github_pat_...' GH_PAT_2 'ghp_...' > ~/.config/kargnas/oss-finder.env
 chmod 600 ~/.config/kargnas/oss-finder.env
 ```
 

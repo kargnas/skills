@@ -11,11 +11,7 @@ to stdout. No copy-paste, no LLM context spent on the raw conversation.
 ## Prerequisite: user token
 
 Needs a Slack **user** token (`xoxp-*`) in the environment — a bot token cannot
-search or read DMs. Put it in `~/.zshenv`:
-
-```zsh
-export AGENT_SLACK_USER_TOKEN=xoxp-...
-```
+search or read DMs. Export it as `AGENT_SLACK_USER_TOKEN` from `~/.zshenv`.
 
 Read scopes it uses: `channels:history` `groups:history` `im:history`
 `mpim:history` `channels:read` `users:read` `users.profile:read` `search:read`

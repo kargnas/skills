@@ -18,7 +18,7 @@ on:
 
 permissions:
   contents: write
-  id-token: write
+  "id-token": write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -84,5 +84,5 @@ jobs:
 
       - name: Create GitHub Release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          "GH_TOKEN": ${{ secrets.GITHUB_TOKEN }}
         run: gh release create "v${{ steps.bump.outputs.version }}" --generate-notes

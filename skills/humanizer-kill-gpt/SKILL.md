@@ -92,7 +92,7 @@ Resolve `INPUT_TEXT` before [S1].
 
 **Tool**: Current-context table synthesis; no external tool.
 
-**Action**: MUST assign every hit `DEDUP_KEY={line}|{source span}`, merge `A_HITS` and `B_HITS` by that key, and produce the exact structure below. `source span` means the smallest contiguous substring that triggered one or more categories; MUST NOT widen it to the whole line. Overlapping or nested hits share one key, while non-overlapping hits on the same line keep separate keys. Combine every category and reason attached to the same key in one row. Each replacement MUST preserve facts, certainty, intensity, register, and intentional code-switching.
+**Action**: MUST assign every hit a `DEDUP_KEY` of the form `{line}|{source span}`, merge `A_HITS` and `B_HITS` by that key, and produce the exact structure below. `source span` means the smallest contiguous substring that triggered one or more categories; MUST NOT widen it to the whole line. Overlapping or nested hits share one key, while non-overlapping hits on the same line keep separate keys. Combine every category and reason attached to the same key in one row. Each replacement MUST preserve facts, certainty, intensity, register, and intentional code-switching.
 
 ```text
 | Original line | Pass/category | Why it reads as model-written | Proposed replacement |

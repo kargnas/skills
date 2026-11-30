@@ -114,7 +114,7 @@ Rotate refresh tokens on use
 A leaked refresh token kept working until it expired. Each refresh now
 issues a new token pair and revokes the used token.
 
-- reused refresh token: accepted → whole token family revoked
+- refresh token reused: accepted → whole token family revoked
 - second refresh from another tab within 30 s: accepted → accepted
 
 Decision: Keep a used token valid for 30 seconds | two tabs refresh at the same time | agreed
