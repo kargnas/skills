@@ -52,7 +52,7 @@ Register the scale with `cn` too. The default `cn` reads unknown `text-*` names 
 import { createCn } from "cn/config"
 
 export const cn = createCn({
-  extend: { classGroups: { "font-size": [{ text: ["kpi", "title", "body", "caption", "micro"] }] } },
+  extend: { classGroups: { "font-size": [{ text: ["kpi", "title", "body", "caption", "micro", "field"] }] } },
 })
 ```
 
@@ -66,10 +66,12 @@ Generated components are project code. Bring them onto this system before using 
 |---|---|
 | `import { cn } from "cn"` | `import { cn } from "@/lib/utils"` (the `utils` alias), the instance that knows the type scale |
 | `text-xs/relaxed`, `text-xs`, `text-sm`, `text-base`, `text-[0.625rem]` | The role's token from the type scale in SKILL.md; keep line-height modifiers such as `/relaxed` |
+| `text-sm md:text-xs/relaxed` (Input, Textarea) and `text-xs/relaxed` on a text field (NativeSelect, InputGroup, Combobox, Command, InputOTP) | `text-body any-pointer-coarse:text-field` |
+| `outline-none` (Button, Input, and the other controls) | `outline-hidden`: Windows contrast themes drop the box-shadow ring, and `outline-hidden` still draws an outline there |
 | `transition-all` (Button, Badge, Tabs, Sidebar) | `transition-colors`, or Tailwind's default `transition` when a transform animates |
 | `shadow-md`/`shadow-lg` (menus, Select, Sheet, Toast) | `shadow-card dark:shadow-none` |
 | `p-6` (Sheet, Empty), card `--spacing(5)` or more (Vega, Rhea) | `p-4`, `--spacing(4)` |
-| `h-N`, `size-N`, `px-2` on Button, Input, InputGroup, Select trigger, Toggle, and the Tabs list | The same class two steps up under touch (`pointer-coarse:h-9` next to `h-7`, `pointer-coarse:size-9` next to `size-7`, `pointer-coarse:px-3` next to `px-2`); Button, Toggle, and the Select trigger also get `relative touch-hit` |
+| `h-N`, `size-N`, `px-2` on Button, Input, NativeSelect, InputGroup, Select trigger, Toggle, and the Tabs list | The same class two steps up under touch (`any-pointer-coarse:h-9` next to `h-7`, `any-pointer-coarse:size-9` next to `size-7`, `any-pointer-coarse:px-3` next to `px-2`); Button, Toggle, and the Select trigger also get `relative touch-hit` |
 | `Kbd` with `font-sans` and no border | The badge style in Keyboard hints |
 | `data-active:bg-sidebar-accent` on `SidebarMenuButton` | `data-active:bg-primary/10 dark:data-active:bg-primary/14` |
 | `active:not-aria-[haspopup]:translate-y-px` on `Button` | The press feedback in Interaction |
@@ -80,8 +82,8 @@ Generated components are project code. Bring them onto this system before using 
 
 - The rule is about labeling, not about adding shortcuts: **any action that IS keyboard-accessible displays its shortcut inline** as a `<kbd>` badge (`⌘K` inside a search field, `⌘↵` next to a submit label). No hidden shortcuts — if it works from the keyboard, the UI says so.
 - Inventing new shortcuts is fine too, but the key map MUST mirror a well-known global product in the same category (Linear/Slack/Gmail/GitHub conventions — `⌘K` command palette, `⌘↵` submit, `/` focus search, `j`/`k` navigate). Never invent a novel binding for an action those products already have a convention for.
-- Badge: shadcn `Kbd`/`KbdGroup` restyled to `font-mono text-micro text-muted-foreground bg-muted border border-border` with a small radius. It reads as a quiet affordance, not a button. Inside a search field it sits in an `InputGroupAddon`.
-- Platform-aware modifier: `⌘` on macOS, `Ctrl` elsewhere (detect via `navigator.platform`/userAgentData).
+- Badge: shadcn `Kbd`/`KbdGroup` restyled to `font-mono text-micro text-muted-foreground bg-muted border border-border` with a small radius. It reads as a quiet affordance, not a button. Inside a search field it sits in an `InputGroupAddon`. It gets `pointer-coarse:hidden`, because a phone usually has no keyboard and the badge only takes width there.
+- Platform-aware modifier: `⌘` on macOS, iOS, and iPadOS (`/Mac|iPhone|iPad|iPod/` on `navigator.platform`, or `userAgentData.platform`), `Ctrl` elsewhere.
 - A displayed shortcut MUST actually work — wire the handler in the same PR as the badge. A dead `<kbd>` hint is worse than none.
 - Badges are decorative for screen readers: `aria-hidden` on the `<kbd>`, put the shortcut in the control's `aria-keyshortcuts` instead.
 
@@ -199,8 +201,8 @@ These rules hold in every language. A `한국어의 경우:` line adds the Korea
 | `<button>` without `cursor-pointer` | `init --pointer`, or add the base rule once |
 | `<Button render={<a />}>` for navigation (Base UI) | `buttonVariants()` on a `<Link>` |
 | `grid-cols-1 lg:grid-cols-3` on a table + sidebar body | Collapse per region at content-min width: `minmax`/`auto-fit` or `@container` |
-| Row action icons that appear on `group-hover` only | Always visible on touch (`pointer-coarse:opacity-100`) or moved into a tap-reachable menu |
-| `grid-cols-1 md:grid-cols-2 lg:grid-cols-4` | `grid-cols-[repeat(auto-fit,minmax(Npx,1fr))]` — let the count derive |
+| Row action icons that appear on `group-hover` only | Always visible on touch (`any-pointer-coarse:opacity-100`) or moved into a tap-reachable menu |
+| `grid-cols-1 md:grid-cols-2 lg:grid-cols-4` | `grid-cols-[repeat(auto-fit,minmax(min(Npx,100%),1fr))]` — let the count derive |
 | Hamburger menu on an 800px desktop window | Gate phone chrome behind `pointer-coarse:`, not a width |
 | `md:flex-row` inside a card that lives in a sidebar | `@container` on the wrapper, `@md:flex-row` on the child |
 | `window.confirm` on a reversible action | Undo toast; confirm only when nothing can bring it back |

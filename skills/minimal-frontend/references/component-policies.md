@@ -38,19 +38,19 @@ Counts, behavior, and copy limits per component. Tokens and spacing come from SK
 - A floating action button: one per screen, bottom right, clear of fixed bottom bars, in a color that never changes. Its label is short (`Write`, not `Post multiple items`) and may hide while the user scrolls down.
 - Under touch (`pointer-coarse:`), pick the layout of each screen's actions by what that screen is for. Both layouts are standard, and one app usually needs both:
   - A screen for working through content (a list with several row actions, a table, a toolbar, an editor, a dashboard) keeps its desktop layout, with each control one step larger as in Accessibility in SKILL.md.
-  - A screen for one task that ends in one main action (a form, a flow step, a checkout, a sign-up, an edit screen), or a list whose single row action needs its verb read, moves that main action to a fixed bottom bar: `border-t bg-card px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]`, holding 56px buttons (`h-14`, `text-title` weight 600) with the dismiss action split 3:7 beside it. Its inputs grow to `h-12`. Each row action becomes a short labeled button (`h-8 px-3 bg-primary/10 text-primary hover:bg-primary/20`, `relative touch-hit`) instead of an icon button.
+  - A screen for one task that ends in one main action (a form, a flow step, a checkout, a sign-up, an edit screen), or a list whose single row action needs its verb read, moves that main action to a bottom bar: the last child of the scrolling content with `sticky bottom-0`, so it keeps its own space and never covers the last field, styled `border-t bg-card px-4 py-3` with the safe-area padding from Layout & Responsive in SKILL.md, holding 56px buttons (`h-14`, `text-title` weight 600) with the dismiss action split 3:7 beside it. Its inputs grow to `h-12`. Each row action becomes a short labeled button (`h-8 px-3 bg-primary/10 text-primary hover:bg-primary/20`, `relative touch-hit`) instead of an icon button.
 
 ## Navigation
 
 - Back returns to the previous step and keeps what was entered. Close ends the layer or flow and returns to where it started. In a multi-step search, Back goes one step back and Close leaves the search. Back never acts as Close.
 - The flow decides where Back goes. Browsing flows (search, recommendations) go back through history (`history.back()`). Fixed hierarchies (settings) go to the parent route: Back from notification settings opens the settings index.
-- Bottom tab bar (phone chrome, `pointer-coarse:`): at most 5 tabs; more destinations move to top tabs. Labels fit one line, up to 10 Latin characters. The active tab is shown by color, not by a different icon shape.
+- Bottom tab bar (phone chrome: `pointer-coarse:` below `md:`): at most 5 tabs; more destinations move to top tabs. Labels fit one line, up to 10 Latin characters. The active tab is shown by color, not by a different icon shape.
   - 한국어의 경우: tab labels take up to 5 Hangul syllables.
 - The right side of a top bar holds up to 2 icon buttons (3 at most) and 1 text button. More actions go to a `…` menu. The title never runs under the actions.
 - Tabs navigate; a segmented control operates. Tabs sit at the top and switch to a different view with its own route. A segmented control sits right above the content it controls and changes only that content (view mode, filter, sort). Map view vs street view is a segmented control; switching between product sections is tabs.
 - Full-width tabs: at most 5. With 6 or more tabs, or long labels, use content-width tabs that scroll sideways. Two-level tabs use underline tabs on the first level and chip tabs on the second, and chip tabs never share a screen with filter chips.
 - In side navigation, a parent item only expands and never navigates. The parent of the active item starts expanded. Labels wrap instead of truncating.
-- Pagination keeps a fixed width with a fixed slot count: 9 slots when the pagination container is 480px or wider, 7 below (`@container`). Content pagination hides an unusable end arrow and keeps its 40px slot empty, so no button shifts between pages. Table pagination disables the arrow instead.
+- Pagination keeps a fixed width with a fixed slot count: 9 slots when the pagination container is 480px or wider, 7 from 360px, and 5 below 360px (`@container`), because 7 slots grown for touch no longer fit a narrow phone card. Content pagination hides an unusable end arrow and keeps its 40px slot empty, so no button shifts between pages. Table pagination disables the arrow instead.
 - Content of 3-4 screens or less is not paginated.
 - Table pagination sits below the table, never above. It offers 3-4 rows-per-page options (10, 25, 50). When the total is unknown, the current range is plain text instead of a range select.
 - Onboarding and step forms show a step indicator, not page numbers.
@@ -112,6 +112,7 @@ Then:
   - 한국어의 경우: the back half of a 주민등록번호 is masked in its own field.
 - A placeholder never replaces the label: it disappears on typing, and screen readers lose the purpose of the field. It says what value goes in (`Select a region`), not the label again and not an instruction (`Tap here to expand`).
 - An auto-height textarea keeps at least 3 lines. A fixed-height textarea shows at least 2 lines, has a maximum height, and scrolls inside.
+- A text field declares what it holds, so phones open the matching keyboard and offer autofill: `type` (`email`, `tel`, `url`, `search`), `inputmode` (`numeric` for codes, `decimal` for amounts), and `autocomplete` (`email`, `tel`, `one-time-code`, `postal-code`). `enterkeyhint` names what Enter does (`search`, `next`, `send`).
 - A search field is one line with no line breaks. Submitting shows the results and dismisses the on-screen keyboard, and tapping or scrolling the results dismisses it too. Clearing the query keeps focus in the field.
 
 ## Lists, cards, and images

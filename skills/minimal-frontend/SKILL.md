@@ -4,7 +4,7 @@ description: A default fallback design system for app UI and standalone HTML rep
 when_to_use: Use when starting frontend work in a project with no existing design system, when asked to make a report.
 metadata:
   author: kargnas
-  version: "0.14.0"
+  version: "0.14.1"
   argument-hint: <file-or-pattern>
 ---
 
@@ -44,6 +44,7 @@ These values are the theme. `app.md` and `report.md` say where each output decla
 - Selected or active backgrounds use `bg-primary/10 dark:bg-primary/14`.
 - A new semantic color follows shadcn's pair convention: `--name` and `--name-foreground`, defined for light and dark.
 - Every output ships both themes behind a three-way `System / Light / Dark` selector: default System (`prefers-color-scheme`), persisted. Nothing ships light-only.
+- `:root` sets `color-scheme: light`, and every rule that sets the dark values also sets `color-scheme: dark`, so native scrollbars, select menus, date pickers, and autofill follow the theme.
 
 The type scale and the only allowed elevation:
 
@@ -54,6 +55,7 @@ The type scale and the only allowed elevation:
   --text-body: 13px;    /* body, nav, menus, buttons, inputs, table cells */
   --text-caption: 12px; /* captions, field labels, table headers */
   --text-micro: 11px;   /* kbd, badges, xs buttons, menu shortcuts */
+  --text-field: 16px;   /* text fields under touch: iOS Safari zooms into a focused field below 16px */
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 ```
@@ -81,7 +83,7 @@ One status vocabulary for every component (badge, field, toast, chart):
 - **Padding/gap tokens never exceed 16px (=4)** — `p-5`/`p-6`/`gap-5`+ and `--spacing(5)`+ are forbidden. Gaps: `gap-2/3/4`.
 - Vertical rhythm: `mt-8` between sections, `mb-3` between a section title and its content — same scale on every section. Inside a card's internal list: `space-y-3`/`space-y-3.5`.
 - Header bars: `h-12` (page header, sidebar logo), `h-11` (card/table header).
-- Font sizes — the entire scale is the five `@theme` tokens: `text-kpi`, `text-title`, `text-body`, `text-caption`, `text-micro`. Do not introduce new sizes or arbitrary `text-[Npx]` values.
+- Font sizes — the entire scale is the six `@theme` tokens: `text-kpi`, `text-title`, `text-body`, `text-caption`, `text-micro`, `text-field`. Do not introduce new sizes or arbitrary `text-[Npx]` values.
 - Headings are semantic `h1`/`h2` with `text-balance`. Dates and comparable numbers get `tabular-nums`.
 - Labels/questions recede visually (small, secondary ink); the answer/content is the visual protagonist.
 - A screen may declare an explicit, documented exception to this scale (e.g. an ultra-dense matrix), but the exception must be written down where the screen lives and ideally pinned by a test — never silently drift.
@@ -90,12 +92,15 @@ One status vocabulary for every component (badge, field, toast, chart):
 
 - Layout responds to **container width**; chrome (nav pattern, target size, popover vs sheet) responds to **input method**. Never bind both to one viewport breakpoint.
 - Inside a region (card, form, table, panel) use `@container` on the wrapper and `@md:`-style variants on descendants. Viewport `md:`/`lg:` only for the page skeleton: whether the sidebar exists, header arrangement, sticky bars.
-- Grids: `repeat(auto-fit, minmax(Npx, 1fr))`. Column count is derived from available space, never declared per breakpoint. The `grid-cols-1 md:grid-cols-2 lg:grid-cols-4` ladder is forbidden.
-- Narrow ≠ mobile. An 800px desktop window keeps the density scale, hover states, and mouse chrome. Phone-only treatment (hamburger, bottom nav, sheets, 44px targets) is gated by `pointer-coarse:` (`@media (pointer: coarse)`); Tailwind v4 already scopes `hover:` to `@media (hover: hover)`.
+- Grids: `repeat(auto-fit, minmax(min(Npx, 100%), 1fr))`. `min()` lets the single column shrink in a container narrower than N instead of widening the page. Column count is derived from available space, never declared per breakpoint. The `grid-cols-1 md:grid-cols-2 lg:grid-cols-4` ladder is forbidden.
+- Narrow ≠ mobile. An 800px desktop window keeps the density scale, hover states, and mouse chrome. Phone chrome (bottom nav, sheets, bottom action bars) is gated by `pointer-coarse:` (`@media (pointer: coarse)`), which reads only the primary input. Touch sizing (44px targets, `text-field`) and the touch reveal of hover actions use `any-pointer-coarse:`, because a touch laptop reports a fine primary pointer while fingers still tap it. Tailwind v4 already scopes `hover:` to `@media (hover: hover)`.
+- Navigation follows width and input together. From `md:` up, every input gets the sidebar, and touch adds no bottom tab bar. Below `md:`, touch gets the bottom tab bar, and a mouse gets an always-visible menu button that opens the sidebar as a sheet.
 - Regions degrade independently: sidebar → icon rail → hidden; table → hide low-priority columns → horizontal scroll (never row-to-card); grid → fewer columns. One region collapsing must not collapse another.
-- No horizontal overflow at any width. `h-dvh`/`min-h-dvh`, not `h-screen` (`100vh`).
+- No horizontal overflow at any width. `h-dvh`/`min-h-dvh`, not `h-screen` (`100vh`). In-flow widths use `w-full`, never `w-screen` (`100vw`): where scrollbars take up space (Windows, Linux, macOS set to always show them), `100vw` includes the scrollbar and adds a horizontal scroll. When something overflows, fix that element. Never put `overflow-x: hidden` on `html` or `body`: it turns the body into a scroll container, and the sticky top bar scrolls away. Use `overflow-x: clip` on the overflowing region when clipping is the intent.
+- A scroll container inside the page contains overscroll on its own axis only, so scrolling past its end doesn't scroll the page behind it, pull to refresh, or swipe back in history: `overscroll-x-contain` on a horizontal one (table, code block, node graph), `overscroll-y-contain` on a vertical one (list pane, sheet body). Plain `overscroll-contain` on a horizontal scroller also blocks vertical page scrolling that starts on it.
+- `env(safe-area-inset-*)` is 0 unless the viewport meta sets `viewport-fit=cover`, and `cover` also lets the page run under the notch in landscape. A page that sets `cover` pads every element that touches a screen edge on that side with `max(<its padding>, env(safe-area-inset-<side>))`: a bottom bar pads bottom, left, and right, and the top bar and the page column pad left and right.
 - Type and spacing stay on the fixed scale — no `clamp()`. Width changes column count and region visibility, nothing else.
-- Verify in one window at 375 / 800 / 1280. 800 must read as a narrow desktop, not a phone.
+- Verify in one window at 375 / 800 / 1280. 800 must read as a narrow desktop, not a phone. Check 375 once more with touch emulation on (a phone preset in the DevTools device toolbar): a narrow window still reports a mouse, so the touch rules never show without it.
 
 ## Anti-slop (never do this)
 
@@ -115,19 +120,21 @@ One status vocabulary for every component (badge, field, toast, chart):
 ## Accessibility (required, not optional)
 
 - Every interactive element has BOTH a visible focus ring (shadcn's `focus-visible:ring-*` + `focus-visible:ring-ring/*` pair) and a `hover:` state. `outline-none`/`outline-hidden` without a visible focus replacement is forbidden.
-- Long-text containers get `wrap-break-word` (`wrap-anywhere` in table cells, where `break-word` cannot shrink the column); flex/grid children that hold text get `min-w-0` (the classic invisible-overflow bug).
+- `body` gets `wrap-break-word`, so a long URL, path, or ID breaks instead of widening the page (`wrap-anywhere` in table cells, where `break-word` cannot shrink the column); flex/grid children that hold text get `min-w-0` (the classic invisible-overflow bug).
 - Every clickable element shows `cursor-pointer` — buttons, links styled as buttons, clickable rows/cards/list items, tabs, chips, icon buttons. `<button>` is NOT exempt, because its default cursor is `default`: one base rule covers it (`button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer }`). Disabled controls get `cursor-not-allowed`; text inputs keep the I-beam.
-- Every screen is usable on mobile web (375px wide, touch, no hover): nothing is hover-only — an action revealed on `hover:` is also always visible on touch (`pointer-coarse:opacity-100`) or reachable from a tap menu, and horizontal scroll lives only inside tables, code, and node graphs (`overflow-x-auto` on that container), never on the page. Check 375px before calling a screen done.
-- Target size is 44×44px under touch and at least 24×24px with a fine pointer. Under `pointer-coarse:`, a control drawn smaller than 44px grows by 8px and keeps its shape: a 28px button or input becomes 36px, and a 28×28 icon button becomes 36×36. `touch-hit` on the `relative` control then extends its target to 44×44px without changing the visible box. Adjacent controls keep at least `gap-2`, so their targets don't overlap. Which screens move their main action to a bottom bar instead is decided in [references/component-policies.md](references/component-policies.md) (Buttons).
+- Every screen is usable on mobile web (375px wide, touch, no hover): nothing is hover-only — an action revealed on `hover:` is also always visible on touch (`any-pointer-coarse:opacity-100`) or reachable from a tap menu, and horizontal scroll lives only inside tables, code, and node graphs (`overflow-x-auto` on that container), never on the page. Check 375px before calling a screen done.
+- Target size is 44×44px under touch and at least 24×24px with a fine pointer. Under touch (`any-pointer-coarse:`), a control drawn smaller than 44px grows by 8px and keeps its shape: a 28px button or input becomes 36px, and a 28×28 icon button becomes 36×36. `touch-hit` on the `relative` control then extends its target to 44×44px without changing the visible box. Text fields and native selects can't hold a pseudo-element, so their grown height is their target. Adjacent controls keep at least `gap-2`, so their targets don't overlap, and a `touch-hit` control sits at least `px-2` from the screen edge, because its target sticks out past the box by up to 8px and widens the page. Which screens move their main action to a bottom bar instead is decided in [references/component-policies.md](references/component-policies.md) (Buttons).
 
   ```css
   /* ::before, because shadcn already uses ::after for checkbox, switch, and radio hit areas and for the tab indicator. */
   @utility touch-hit {
-    @media (pointer: coarse) {
+    @media (any-pointer: coarse) {
       &::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
     }
   }
   ```
+- Text fields (input, textarea, native select) show their text at `text-field` (16px) under touch (`any-pointer-coarse:text-field`), because iOS Safari zooms the page into a focused field whose text is smaller. Never block that zoom with `maximum-scale` or `user-scalable=no` in the viewport meta: it also stops pinch zoom on Android.
+- A shape drawn only with a background color (bar fill, progress or quota bar, timeline dot) also gets `forced-colors:bg-[CanvasText]`: Windows contrast themes replace every background with the page color, and the shape disappears.
 - Color never carries information alone: pair it with text or an icon (status, errors, chart series).
 - Color pairs outside the theme table (status, chart, and new semantic colors) meet APCA contrast: Lc 75 (90 preferred) for body text, titles, input values, and tooltips; Lc 60 for other text; Lc 30 for placeholder and disabled text.
 - Enlarged text (browser zoom, OS text size) wraps instead of clipping, and button rows stack.
