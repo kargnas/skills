@@ -7,7 +7,7 @@
 //
 // Usage: render-file.mjs <screen.html> --project-dir <path>
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
@@ -31,7 +31,32 @@ window.toggleSelect = function (el) {
 </script>
 `;
 
-const raw = readFileSync(screen, 'utf-8');
+// The built file lives in another folder than the screen, and browsers block fonts that a
+// file:// page loads, so every local image or font goes into the page as a data URL.
+const TYPES = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
+  '.webp': 'image/webp', '.avif': 'image/avif', '.svg': 'image/svg+xml',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf',
+};
+const screenDir = dirname(resolve(screen));
+function embed(url) {
+  // data:, https:, protocol-relative, and in-page references (an SVG gradient's url(#id)) work as they are.
+  if (/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url)) return url;
+  const file = resolve(screenDir, decodeURI(url.split(/[?#]/)[0]));
+  let data;
+  try {
+    data = readFileSync(file);
+  } catch (err) {
+    // A server path such as /files/<name> has no file here; stop instead of building a page with a broken asset.
+    console.error(`render-file.mjs: cannot embed ${url} (${file}): ${err.code}`);
+    process.exit(1);
+  }
+  return `data:${TYPES[extname(file).toLowerCase()] || 'application/octet-stream'};base64,${data.toString('base64')}`;
+}
+
+const raw = readFileSync(screen, 'utf-8')
+  .replace(/(\bsrc\s*=\s*)(["'])(.*?)\2/gi, (_, attr, q, url) => attr + q + embed(url) + q)
+  .replace(/(url\(\s*)(["']?)([^"')]+?)\2(\s*\))/gi, (_, open, q, url, close) => open + q + embed(url) + q + close);
 const head = raw.trimStart().toLowerCase();
 let html = raw;
 // Same test as isFullDocument() in server.cjs.
@@ -53,7 +78,17 @@ mkdirSync(outDir, { recursive: true });
 chmodSync(outDir, 0o700); // the folder can predate this script
 // Session files stay out of the project's commits, as start-server.sh does.
 writeFileSync(join(outDir, '.gitignore'), '*\n');
-const out = join(outDir, basename(screen));
-writeFileSync(out, html);
-chmodSync(out, 0o600); // writeFileSync keeps the mode of a file that already exists
+// Every session of a project builds into this folder. A path the user was given must keep
+// showing what it showed, so a taken name gets a number instead of being overwritten.
+const ext = extname(screen);
+let out;
+for (let n = 1; !out; n++) {
+  const candidate = join(outDir, n === 1 ? basename(screen) : `${basename(screen, ext)}-${n}${ext}`);
+  try {
+    writeFileSync(candidate, html, { flag: 'wx' }); // creates the file, so umask 077 makes it 600
+    out = candidate;
+  } catch (err) {
+    if (err.code !== 'EEXIST') throw err;
+  }
+}
 console.log(out);
