@@ -50,6 +50,7 @@ Rules from this skill that need different syntax on v3:
 | Rule | v4 | v3 |
 |---|---|---|
 | Phone-only chrome | `pointer-coarse:` | `[@media(pointer:coarse)]:` |
+| Touch target | `@utility touch-hit` | `@media (pointer: coarse) { .touch-hit::before { … } }` inside `@layer utilities`, with the same declarations |
 | Hover only on hover-capable devices | built into `hover:` | `future: { hoverOnlyWhenSupported: true }` in the config |
 | Container queries | built in | `@tailwindcss/container-queries` plugin |
 | Long text wrapping | `wrap-break-word`, `wrap-anywhere` | `break-words`, `[overflow-wrap:anywhere]` |

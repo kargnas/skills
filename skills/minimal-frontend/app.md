@@ -41,7 +41,7 @@ Everything below uses shadcn/ui (CLI v4) and Tailwind CSS v4 names.
 Set the theme token values from SKILL.md in the `:root` and `.dark` blocks that `init` generated. Tokens not listed (`--destructive`, `--chart-*`, `--radius`) keep the preset values.
 
 - A new semantic color is exposed with `@theme inline { --color-name: var(--name); }`.
-- Add the `@theme` block from SKILL.md (type scale and `--shadow-card`) to the same CSS file.
+- Add the `@theme` block (type scale and `--shadow-card`) and the `touch-hit` utility from SKILL.md to the same CSS file.
 
 Tailwind inlines theme shadows into the utility, so dark mode drops the card shadow with `dark:shadow-none`, not by redefining `--shadow-card`.
 
@@ -69,6 +69,7 @@ Generated components are project code. Bring them onto this system before using 
 | `transition-all` (Button, Badge, Tabs, Sidebar) | `transition-colors`, or Tailwind's default `transition` when a transform animates |
 | `shadow-md`/`shadow-lg` (menus, Select, Sheet, Toast) | `shadow-card dark:shadow-none` |
 | `p-6` (Sheet, Empty), card `--spacing(5)` or more (Vega, Rhea) | `p-4`, `--spacing(4)` |
+| `h-N`, `size-N`, `px-2` on Button, Input, InputGroup, Select trigger, Toggle, and the Tabs list | The same class two steps up under touch (`pointer-coarse:h-9` next to `h-7`, `pointer-coarse:size-9` next to `size-7`, `pointer-coarse:px-3` next to `px-2`); Button, Toggle, and the Select trigger also get `relative touch-hit` |
 | `Kbd` with `font-sans` and no border | The badge style in Keyboard hints |
 | `data-active:bg-sidebar-accent` on `SidebarMenuButton` | `data-active:bg-primary/10 dark:data-active:bg-primary/14` |
 | `active:not-aria-[haspopup]:translate-y-px` on `Button` | The press feedback in Interaction |

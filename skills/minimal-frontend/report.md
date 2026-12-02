@@ -37,6 +37,7 @@ SKILL.md writes sizes and colors as Tailwind names. In the page's CSS they read 
 | `text-balance`, `wrap-anywhere`, `min-w-0` | `text-wrap: balance`, `overflow-wrap: anywhere`, `min-width: 0` |
 | `@container`, `@md:` | `container-type: inline-size` on the wrapper, `@container (max-width: …)` on its children |
 | `pointer-coarse:` | `@media (pointer: coarse)` |
+| `relative touch-hit` | `position: relative` on the control, and the utility's `::before` rule as `.touch-hit::before` inside `@media (pointer: coarse)` |
 | The focus ring pair | `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }` |
 
 SKILL.md names two status colors that the theme table gives no value for. A report page has no preset or palette to take them from, so it uses these:

@@ -4,7 +4,7 @@ description: A default fallback design system for app UI and standalone HTML rep
 when_to_use: Use when starting frontend work in a project with no existing design system, when asked to make a report.
 metadata:
   author: kargnas
-  version: "0.13.0"
+  version: "0.14.0"
   argument-hint: <file-or-pattern>
 ---
 
@@ -50,7 +50,7 @@ The type scale and the only allowed elevation:
 ```css
 @theme {
   --text-kpi: 24px;     /* KPI numbers */
-  --text-title: 14px;   /* page, card, dialog titles */
+  --text-title: 14px;   /* page, card, dialog titles, bottom-bar buttons */
   --text-body: 13px;    /* body, nav, menus, buttons, inputs, table cells */
   --text-caption: 12px; /* captions, field labels, table headers */
   --text-micro: 11px;   /* kbd, badges, xs buttons, menu shortcuts */
@@ -118,7 +118,16 @@ One status vocabulary for every component (badge, field, toast, chart):
 - Long-text containers get `wrap-break-word` (`wrap-anywhere` in table cells, where `break-word` cannot shrink the column); flex/grid children that hold text get `min-w-0` (the classic invisible-overflow bug).
 - Every clickable element shows `cursor-pointer` — buttons, links styled as buttons, clickable rows/cards/list items, tabs, chips, icon buttons. `<button>` is NOT exempt, because its default cursor is `default`: one base rule covers it (`button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer }`). Disabled controls get `cursor-not-allowed`; text inputs keep the I-beam.
 - Every screen is usable on mobile web (375px wide, touch, no hover): nothing is hover-only — an action revealed on `hover:` is also always visible on touch (`pointer-coarse:opacity-100`) or reachable from a tap menu, and horizontal scroll lives only inside tables, code, and node graphs (`overflow-x-auto` on that container), never on the page. Check 375px before calling a screen done.
-- Recommended target size: 44×44px under touch (`pointer-coarse:min-h-11`), 24×24px with a fine pointer. A dense table row or toolbar may go smaller. When a small icon needs a bigger target, grow its hit area, not its glyph.
+- Target size is 44×44px under touch and at least 24×24px with a fine pointer. Under `pointer-coarse:`, a control drawn smaller than 44px grows by 8px and keeps its shape: a 28px button or input becomes 36px, and a 28×28 icon button becomes 36×36. `touch-hit` on the `relative` control then extends its target to 44×44px without changing the visible box. Adjacent controls keep at least `gap-2`, so their targets don't overlap. Which screens move their main action to a bottom bar instead is decided in [references/component-policies.md](references/component-policies.md) (Buttons).
+
+  ```css
+  /* ::before, because shadcn already uses ::after for checkbox, switch, and radio hit areas and for the tab indicator. */
+  @utility touch-hit {
+    @media (pointer: coarse) {
+      &::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
+    }
+  }
+  ```
 - Color never carries information alone: pair it with text or an icon (status, errors, chart series).
 - Color pairs outside the theme table (status, chart, and new semantic colors) meet APCA contrast: Lc 75 (90 preferred) for body text, titles, input values, and tooltips; Lc 60 for other text; Lc 30 for placeholder and disabled text.
 - Enlarged text (browser zoom, OS text size) wraps instead of clipping, and button rows stack.

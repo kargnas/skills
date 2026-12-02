@@ -31,11 +31,14 @@ Counts, behavior, and copy limits per component. Tokens and spacing come from SK
 - At most one filled button per view, whatever its color (app.md, Von Restorff).
 - At most 2 buttons side by side. Further actions move to an icon button or the `…` menu, because 3 or more side by side look equally important and truncate when text is enlarged.
 - A dismiss action (Close, Reset) next to the filled button uses `variant="secondary"`. In a full-width row, the two split 3:7 (dismiss : primary). Two secondary actions of equal weight split evenly.
-- `outline` pairs only with `outline`, never with a filled button. Use it when the same action repeats across a screen, such as row and card actions.
+- `outline` pairs only with `outline`, never with a filled button. Use it when the same action repeats across a screen, such as row and card actions, except on a one-task touch screen (below).
 - The label is a verb that predicts the result (`Create project`, not `Next`). One action keeps one word everywhere.
 - Add an icon to a button only when it adds meaning, and never on both sides of the label. Use an icon-only button only when space demands it, and give it an `aria-label`.
 - A button row that overflows (translation, enlarged text) stacks vertically instead of truncating: `flex flex-wrap` with growing buttons.
 - A floating action button: one per screen, bottom right, clear of fixed bottom bars, in a color that never changes. Its label is short (`Write`, not `Post multiple items`) and may hide while the user scrolls down.
+- Under touch (`pointer-coarse:`), pick the layout of each screen's actions by what that screen is for. Both layouts are standard, and one app usually needs both:
+  - A screen for working through content (a list with several row actions, a table, a toolbar, an editor, a dashboard) keeps its desktop layout, with each control one step larger as in Accessibility in SKILL.md.
+  - A screen for one task that ends in one main action (a form, a flow step, a checkout, a sign-up, an edit screen), or a list whose single row action needs its verb read, moves that main action to a fixed bottom bar: `border-t bg-card px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]`, holding 56px buttons (`h-14`, `text-title` weight 600) with the dismiss action split 3:7 beside it. Its inputs grow to `h-12`. Each row action becomes a short labeled button (`h-8 px-3 bg-primary/10 text-primary hover:bg-primary/20`, `relative touch-hit`) instead of an icon button.
 
 ## Navigation
 
