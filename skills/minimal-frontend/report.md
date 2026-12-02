@@ -4,15 +4,19 @@ A report page presents findings, an analysis, or a status to readers who were no
 
 ## Options
 
-Some rules are optional. Each option is one file in `report/options/`, and each file there has one row in this table.
+Some rules are optional. The first four rows are rules in this file that shape the page, and each is recommended. Every other option is one file in `report/options/`, and each file there has one row in this table.
 
-| Option | Checklist line | Offer when | File |
+| Option | Checklist line | Offer when | Rule |
 |---|---|---|---|
+| Head facts | List the as-of date, what was examined, and the sources under the title | Always | Head in [Page frame](#page-frame) |
+| Contents | Link the section titles in one row under the head | The page has five or more sections | Contents in [Page frame](#page-frame) |
+| Conclusion first | Open with the conclusion or what to do now, and title each section with its point | The request and other instructions give no structure | [Sections](#sections) |
+| Node graph | Draw linked parts and choices as node graphs | Parts of the content link to each other | [Node graph](#node-graph) |
 | Inline translation | Show quotes in the page's language, with the original in a tooltip | The page quotes words in a language other than the page's language | [`report/options/inline-translation.md`](report/options/inline-translation.md) |
 | Speaker photos | Put each speaker's photo before their quotes; the photos go inside the file | The page quotes people, and photos are available for more than half of them | [`report/options/speaker-photos.md`](report/options/speaker-photos.md) |
 
 1. Before writing the page, check each row's "Offer when" against the content.
-2. When one or more options apply, MUST ask the user once, as a single multi-select question with one checkbox per applicable option, labeled with its checklist line. Wait for the answer. Skip the question only when the request already says which options to use, or says to use none.
+2. When one or more options apply, MUST ask the user once, with one checkbox per applicable option, labeled with its checklist line and marked as recommended when the option is. Each checkbox's description shows in a line or two what the option would put on this page, made from this content, such as the actual head lines, section titles, or graph nodes. Put at most four checkboxes in one question, and ask all the questions together. Wait for the answer. Skip the question only when the request already says which options to use, or says to use none.
 3. Read the file of every checked option in full before writing the page. An unchecked option is not applied, and its file is not read.
 4. A checked option's rules win where they differ from this file.
 
@@ -58,8 +62,8 @@ Radius is `8px` on cards, tables, and blocks, `6px` on controls, quotes, and cod
 - `<html lang>` names the language the report is written in. The theme options use the same language.
 - Top bar: sticky, full width, `h-12`, `px-4`, `bg-background`, `border-b`. It holds the report title in `text-title` weight 600 on one truncated line at the left, and the theme selector at the right.
 - Column: centered, `max-width: 760px`, `p-4`.
-- Head: `h1` in `text-title` weight 600, then the facts that place the page, such as its as-of date with time zone, what was examined, and which sources were read, as a list without markers in `text-caption text-muted-foreground`.
-- Contents: a page with five or more sections lists its `h2` titles as anchor links in one wrapping row under the head, in `text-caption`, with no title above the row. Each anchored heading gets a `scroll-margin-top` of the bar height plus `16px`.
+- Head: `h1` in `text-title` weight 600, then the head list: the lines that rules put in the head, without markers, in `text-caption text-muted-foreground`. With Head facts checked, it starts with the facts that place the page, such as its as-of date with time zone, what was examined, and which sources were read.
+- Contents: with Contents checked, the page lists its `h2` titles as anchor links in one wrapping row under the head, in `text-caption`, with no title above the row. Each anchored heading gets a `scroll-margin-top` of the bar height plus `16px`.
 - Section: every `h2` opens one card with `bg-card`, `border`, radius `8px`, `shadow-card`, `p-4`, and `mt-8` above it. `h2` is `text-title` weight 600 with `mb-3`. `h3` is `text-caption` weight 600 in `text-muted-foreground` with `mt-4` and `mb-2`.
 - Body: `text-body` with `line-height: 1.65`. Paragraphs and lists end with `mb-3`. Inline code is `font-mono text-caption` on `bg-muted`.
 - A page of long prose that is read once from start to finish may set its body text to `text-title` with `line-height: 1.75`. A CSS comment at the top of the `<style>` block records that exception, as the Density scale requires.
@@ -68,7 +72,7 @@ Radius is `8px` on cards, tables, and blocks, `6px` on controls, quotes, and cod
 
 ## Sections
 
-The reader was not part of the work. The page exists so that this reader understands the subject in one reading, without asking anyone, and knows what to do next. Infer the structure from the content toward that goal: which sections the page needs, in what order, and under what names. Start with what the reader needs first, usually the conclusion or what to do now. Put a term or a setup before the section that relies on it. Give each section one point and a title that states that point. Leave out a section that would have nothing to say. When the request or another instruction already gives a structure, use that one.
+The reader was not part of the work. The page exists so that this reader understands the subject in one reading, without asking anyone, and knows what to do next. Infer the structure from the content toward that goal: which sections the page needs, in what order, and under what names. Put a term or a setup before the section that relies on it. Leave out a section that would have nothing to say. With Conclusion first checked, start with what the reader needs first, usually the conclusion or what to do now, and give each section one point and a title that states that point. When the request or another instruction already gives a structure, use that one.
 
 The file contains no HTML comments, because they travel with it.
 
@@ -88,7 +92,7 @@ A block sits inside a section card, so it has a border but no shadow.
 
 ### Node graph
 
-Draw a node graph whenever parts of the content link to each other: a decision or task that blocks others, work that branches and joins, or a system and what flows between its parts. A reader cannot follow such links in a table or a list, so they go in a graph, and the text of the list becomes node notes and details. Events that only follow each other in time are a Timeline.
+With Node graph checked, draw a node graph whenever parts of the content link to each other: a decision or task that blocks others, a choice whose options change other parts or open other choices, work that branches and joins, or a system and what flows between its parts. A reader cannot follow such links in a table or a list, so they go in a graph, and the text of the list becomes node notes and details. Events that only follow each other in time are a Timeline.
 
 Legibility decides every choice in a node graph. The content picks the direction and the parts: a part appears only when its "When" holds.
 
@@ -106,6 +110,7 @@ Three things always hold:
 | Group | Nodes run in the same place | A `bg-muted` rectangle with radius `8px` and no border behind those nodes, with the group's name at a free corner in `text-caption` weight 600 `text-muted-foreground` |
 | Change marks | The graph shows what a change did | New: `bg-primary` fill and `primary-foreground` text. Changed: a `1.5px` line in `primary` color. Removed: no fill, a dashed line in `muted-foreground` color, and the name in `text-muted-foreground`. A new arrow takes `primary` color, and a removed arrow is dashed. A key above the box names each mark in use, in `text-caption text-muted-foreground` |
 | Details | A node has more to say than its note line holds | Only such a node is a button (`role="button"`, `tabindex="0"`, `aria-pressed`) that a click, Enter, or Space selects, and hover covers it with a rectangle in `accent` color. The selected node gets a `1.5px` ring in `foreground` color, `3px` outside it, so selection never reads as a change mark. Keyboard focus shows on the same ring, in `ring` color at `2px`. A panel under the box (`mt-3`, `p-3`, `border`, radius `8px`) shows the selected node's name in `text-title` weight 600, its mark or status as a Badge, and its details as rows of label and value, with labels in `text-caption` weight 600 `text-muted-foreground`. When the page opens, the first button with a change mark is selected, or the first button when none has a mark. Every node's panel is in the HTML: a script hides all but the selected one, and print shows them all |
+| Choice | The graph holds a choice | The choice branches into one node per option, and the recommended option's note says so. Arrows run from a choice or an option to what it changes. When the reader picks on the page, a click on an option node picks it, a dot marks each choice's pick, starting on the recommended option, and the panel under the box shows that choice with all its options |
 
 These sizes read well: nodes `44px` tall with one shared width, arrows `40px` or longer, and a group edge `12px` from its nodes, with `26px` above them for the group's name.
 
@@ -120,7 +125,7 @@ These sizes read well: nodes `44px` tall with one shared width, arrows `40px` or
 
 ## Before handing over
 
-1. Read every table and list again. When its items block, feed, or branch into each other, draw them as a node graph.
+1. With Node graph checked, read every table and list again. When its items block, feed, or branch into each other, draw them as a node graph; when they are the options of a choice in a graph, draw them in it.
 2. Open the file in a browser and run the width check from SKILL.md (Layout & Responsive), in light and in dark. Set the viewport width, not the window width, and look at a screenshot of each.
 3. Confirm that the page does not scroll sideways and that every table and node graph scrolls inside its wrapper. At 800 and 1280, no node graph scrolls. No arrow runs through a node or a label.
 4. Add up every total again and compare every number on the page with its source.
