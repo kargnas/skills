@@ -15,7 +15,7 @@ node scripts/render-file.mjs "$TMPDIR/concepts.html" --project-dir /path/to/proj
 
 Give the user the printed absolute path; the file works without a server. A click on a card only highlights it, because nothing records clicks, so the user replies in the terminal. The script writes a `.gitignore` in that folder so the files never reach the project's commits.
 
-**Server mode (optional):** Start it only when the user asks for it or accepts your recommendation. The server watches a directory for HTML files and serves the newest one to the browser. You write HTML to `screen_dir`; the user sees it and clicks to select. Selections are appended to `state_dir/events`, which you read on your next turn.
+**Server mode (optional):** Start it only when the user asks for it or accepts your recommendation. The server watches a directory for HTML files and serves the newest one to the browser. You write HTML to `screen_dir`; the user sees it and clicks to select. Selections are appended to `state_dir/events`, which you read on your next turn. A new server starts with an empty `screen_dir`, so when you start it after the user saw the file, write the same screen into `screen_dir` before you give the URL.
 
 ## Starting the Server
 
@@ -43,7 +43,7 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
 
 **Launching by runtime:** run the server as your harness's own background task, so it stays up for the whole session. A host such as T3 Code kills every process an agent session started once the session goes idle, including a server that the script detaches with `nohup`.
 
-- **Claude Code:** add `--foreground` and run the command as a Bash background task (`run_in_background: true`) with the longest timeout, then read `$STATE_DIR/server-info`. If the task stops before the session ends, start it again with the same `--project-dir`: it reuses the port and key, so the open tab reconnects.
+- **Claude Code:** add `--foreground` and run the command as a Bash background task (`run_in_background: true`) with the longest timeout, then read `$STATE_DIR/server-info`. If the task stops before the session ends, restart the server as step 1 of The Loop says.
 - **Codex:** run the command as-is; the script detects `CODEX_CI` and switches to foreground mode.
 - **Any other environment:** add `--foreground` and launch it with your platform's background execution mechanism, then read `$STATE_DIR/server-info` on the next turn.
 
@@ -52,7 +52,7 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
 ## The Loop
 
 1. **Write the screen** to a new file: build it with `render-file.mjs` in file mode, or write it to `screen_dir` in server mode.
-   - Server mode: confirm `$STATE_DIR/server-info` exists and `$STATE_DIR/server-stopped` does not. If it has shut down, restart with `start-server.sh` and the **same `--project-dir`**: it reuses the port, so the open tab reconnects on its own. The server exits after 4 hours idle (`--idle-timeout-minutes`) or when the session ends.
+   - Server mode: confirm `$STATE_DIR/server-info` exists and `$STATE_DIR/server-stopped` does not. If it has shut down, restart with `start-server.sh` and the **same `--project-dir`**: it reuses the port and key, so the open tab reconnects on its own. The restart opens a new session, so read the new `screen_dir` and `state_dir` from its output and write the current screen into the new `screen_dir` again; clicks now go to the new `state_dir/events`. The server exits after 4 hours idle (`--idle-timeout-minutes`) or when the session ends.
    - Use semantic filenames: `concepts.html`, `concepts-v2.html`. **Never reuse a filename.**
    - Give every concept screen a `<title>` that names what you generated, e.g. `<title>Duo finder matching conditions</title>`. In a fragment, put it first at the top level, not inside a wrapper element; the frame shows it in the browser tab before the brand. In a full document, put it in `<head>`, because the server treats a file as a full document only when it starts with `<!DOCTYPE` or `<html`.
    - Write the file with your file-creation tool. A heredoc dumps the whole HTML into the terminal.

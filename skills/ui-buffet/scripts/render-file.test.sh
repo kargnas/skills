@@ -19,7 +19,18 @@ page=$(cat "$out")
 [[ "$page" != *'<!-- CONTENT -->'* ]] || fail "frame marker left in"
 [ "$(cat "$TMP/project/.agents/ai-tasks/ui-buffet/.gitignore")" = '*' ] || fail ".gitignore missing"
 
-printf '<!DOCTYPE html><html><body>full</body></html>\n' > "$TMP/full.html"
+mode() { node -e 'process.stdout.write((require("fs").statSync(process.argv[1]).mode & 0o777).toString(8))' "$1"; }
+[ "$(mode "$TMP/project/.agents/ai-tasks/ui-buffet")" = 700 ] || fail "output folder is not owner-only"
+[ "$(mode "$out")" = 600 ] || fail "output file is not owner-only"
+
+# A full document keeps its markup and still gets the selection script, so its cards do not throw on click.
+# The output already exists with a readable mode here, as after an earlier run; it must become owner-only too.
+printf '<!DOCTYPE html><html><body><div class="card" onclick="toggleSelect(this)">full</div></body></html>\n' > "$TMP/full.html"
+dest="$TMP/project/.agents/ai-tasks/ui-buffet/full.html"
+: > "$dest" && chmod 644 "$dest"
 out=$(node "$SCRIPT_DIR/render-file.mjs" "$TMP/full.html" --project-dir "$TMP/project")
-cmp -s "$TMP/full.html" "$out" || fail "full document changed"
+page=$(cat "$out")
+[[ "$page" == '<!DOCTYPE html><html><body><div class="card" onclick="toggleSelect(this)">full</div>'* ]] || fail "full document markup changed"
+[[ "$page" == *'window.toggleSelect'*'</body></html>'* ]] || fail "selection script missing before </body>"
+[ "$(mode "$out")" = 600 ] || fail "existing output file kept its readable mode"
 echo "render-file.test.sh: ok"
