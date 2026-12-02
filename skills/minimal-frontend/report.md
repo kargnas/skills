@@ -19,10 +19,11 @@ Some rules are optional. Each option is one file in `report-options/`, and each 
 ## Plain CSS
 
 - All CSS sits in one `<style>` block. The markup carries no inline style except the width of a bar in a Bars block; a checked option's script may set positions while the page runs. The page loads no CSS framework, utility-class runtime, or component library.
-- The theme tokens keep their names and values from SKILL.md, declared as custom properties: light values on `:root`, dark values on `:root:not([data-theme="light"])` inside `@media (prefers-color-scheme: dark)`, and the same dark values on `:root[data-theme="dark"]`. Only the tokens the page uses are declared.
+- The theme tokens keep their names and values from SKILL.md, declared as custom properties: light values and `color-scheme: light` on `:root`, dark values and `color-scheme: dark` on `:root:not([data-theme="light"])` inside `@media (prefers-color-scheme: dark)`, and the same dark values on `:root[data-theme="dark"]`. Only the tokens the page uses are declared.
 - The type scale and `--shadow-card` from the `@theme` block in SKILL.md are plain custom properties on `:root` here. The two dark rules set `--shadow-card: none`.
 - `--font-sans` is Inter, then the Noto Sans family for the page's language, then system fonts. `--font-mono` is JetBrains Mono, then system monospace fonts. One Google Fonts stylesheet link loads weights 400, 500, and 600 of those families; the system fonts keep the page readable offline.
-- The theme selector is a native `<select>` with an `aria-label`, in the top bar. A script in `<head>` copies a stored `light` or `dark` choice to `data-theme` on `<html>` before first paint; System removes the attribute. Every storage call sits in `try`/`catch`.
+- The theme selector is a native `<select>` with an `aria-label`, in the top bar. A script in `<head>` copies a stored `light` or `dark` choice to `data-theme` on `<html>` before first paint; System removes the attribute. Every storage call sits in `try`/`catch`. The selector is `28px` tall; under `@media (any-pointer: coarse)` it is `36px` tall, with font-size `var(--text-field)`.
+- `<head>` holds `<meta name="viewport" content="width=device-width, initial-scale=1">`. `html` sets `-webkit-text-size-adjust: 100%`, because iOS enlarges text in landscape otherwise; an app gets this from Tailwind's Preflight. `img` and `video` get `max-width: 100%` and `height: auto`.
 
 SKILL.md writes sizes and colors as Tailwind names. In the page's CSS they read as follows.
 
@@ -34,10 +35,13 @@ SKILL.md writes sizes and colors as Tailwind names. In the page's CSS they read 
 | `bg-primary/10 dark:bg-primary/14` | `color-mix(in oklch, var(--primary) 10%, transparent)`, and 14% in the two dark rules |
 | `shadow-card dark:shadow-none` | `box-shadow: var(--shadow-card)` |
 | `font-mono`, `tabular-nums` | `font-family: var(--font-mono)`, `font-variant-numeric: tabular-nums` |
-| `text-balance`, `wrap-anywhere`, `min-w-0` | `text-wrap: balance`, `overflow-wrap: anywhere`, `min-width: 0` |
+| `text-balance`, `wrap-break-word`, `wrap-anywhere`, `min-w-0` | `text-wrap: balance`, `overflow-wrap: break-word`, `overflow-wrap: anywhere`, `min-width: 0` |
 | `@container`, `@md:` | `container-type: inline-size` on the wrapper, `@container (max-width: …)` on its children |
 | `pointer-coarse:` | `@media (pointer: coarse)` |
-| `relative touch-hit` | `position: relative` on the control, and the utility's `::before` rule as `.touch-hit::before` inside `@media (pointer: coarse)` |
+| `hover:` | `:hover` inside `@media (hover: hover)`, so a tap leaves no hover style behind |
+| `any-pointer-coarse:` | `@media (any-pointer: coarse)` |
+| `forced-colors:bg-[CanvasText]` | `background: CanvasText` inside `@media (forced-colors: active)` |
+| `relative touch-hit` | `position: relative` on the control, and the utility's `::before` rule as `.touch-hit::before` inside `@media (any-pointer: coarse)` |
 | The focus ring pair | `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }` |
 
 SKILL.md names two status colors that the theme table gives no value for. A report page has no preset or palette to take them from, so it uses these:
@@ -74,8 +78,8 @@ A block sits inside a section card, so it has a border but no shadow.
 
 | Block | Use | Shape |
 |---|---|---|
-| Key figures | The two to four figures the page rests on | Grid `repeat(auto-fit, minmax(240px, 1fr))` with `gap-3`. Each cell has `p-3`, `border`, and radius `8px`. Label: `text-caption` weight 600 `text-muted-foreground`. Value: `font-mono text-title` weight 600 `tabular-nums`. Then one line that names the source and date of the figure. The value takes `text-kpi` only under the stat-tile rule in SKILL.md |
-| Bars | Amounts compared with each other, or the parts of one total | One row per amount with columns `112px minmax(0, 1fr) 96px` and `gap-3`: the label in `text-muted-foreground`, an `8px` track in `bg-muted` holding a block-level `bg-primary` bar, both with radius `4px`, and the value in `font-mono tabular-nums` aligned right. The bar's width is its share of the largest value, set as an inline `style` percentage. The total row has `border-t`, weight 600, and an empty track cell |
+| Key figures | The two to four figures the page rests on | Grid `repeat(auto-fit, minmax(min(240px, 100%), 1fr))` with `gap-3`. Each cell has `p-3`, `border`, and radius `8px`. Label: `text-caption` weight 600 `text-muted-foreground`. Value: `font-mono text-title` weight 600 `tabular-nums`. Then one line that names the source and date of the figure. The value takes `text-kpi` only under the stat-tile rule in SKILL.md |
+| Bars | Amounts compared with each other, or the parts of one total | One row per amount with columns `minmax(0, 112px) minmax(0, 1fr) auto` and `gap-3`: the label in `text-muted-foreground`, an `8px` track in `bg-muted` holding a block-level `bg-primary` bar, both with radius `4px`, and the value in `font-mono tabular-nums` aligned right. The bar's width is its share of the largest value, set as an inline `style` percentage. The total row has `border-t`, weight 600, and an empty track cell |
 | Timeline | Events in order | A list without markers. Each item is a grid with columns `8px minmax(0, 1fr)` and `gap-x-3`, and every item but the last has `pb-3`. The second column holds the date in `font-mono text-caption text-muted-foreground tabular-nums`, then one sentence for the event on the next line. The item's pseudo-elements draw the rest: in the first column, an `8px` round dot in `bg-muted-foreground` centered on the date's line, and a `2px` line in `border` color that runs behind the dots from each dot's center to the next one's, through the `pb-3` space. The line stops at the last dot |
 | Node graph | Parts that link to each other: one blocks, feeds, or branches into another | One inline SVG in a box, as [Node graph](#node-graph) below describes |
 | Table | Records | A wrapper with `overflow-x: auto`, `border`, and radius `8px`. A table with three or more columns keeps `min-width: 520px`, so a narrow screen scrolls it inside the wrapper instead of squeezing its columns. Header cells: `text-caption` weight 500 `text-muted-foreground` on `bg-muted`, on one line. Body cells: `px-4 py-2`, top-aligned, `border-t` between rows. Numbers, dates, and identifiers are `font-mono tabular-nums` on one line. A column of amounts is right-aligned together with its header; every other column is left-aligned. A status in a cell is a Badge; other cell text keeps `text-foreground` |

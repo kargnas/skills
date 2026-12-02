@@ -31,7 +31,7 @@ Add this to the `<style>` block. A dotted underline marks a translation, and `cu
 
 ```css
 .tq { border-radius: 2px; text-decoration: underline dotted var(--muted-foreground); text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: help; }
-.tq:hover { text-decoration-color: var(--foreground); }
+@media (hover: hover) { .tq:hover { text-decoration-color: var(--foreground); } }
 .tq:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .tq-note { font-size: var(--text-caption); color: var(--muted-foreground); }
 #tq-tip { position: fixed; z-index: 50; max-width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 12px; font-size: var(--text-caption); line-height: 1.5; overflow-wrap: anywhere; color: var(--foreground); background: var(--card); border: 1px solid var(--input); border-radius: 8px; box-shadow: var(--shadow-card); }

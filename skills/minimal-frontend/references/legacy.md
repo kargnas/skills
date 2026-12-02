@@ -41,8 +41,8 @@ Markers: `tailwind.config.*` maps colors to `hsl(var(--…))`, `components.json#
 
 - A token that carries alpha cannot take an opacity modifier in v3, because `hover:bg-muted/50` would produce an invalid `hsl()`. Drop the modifier where a component uses one.
 - v3's opacity scale has no 14, so the dark active background is `dark:bg-primary/[0.14]`.
-- The scale tokens live in `tailwind.config.*` under `theme.extend`: `fontSize: { kpi: "24px", title: "14px", body: "13px", caption: "12px", micro: "11px" }` and `boxShadow: { card: "0 1px 2px rgb(0 0 0 / 0.04)" }`.
-- `cn` stays `twMerge(clsx(...))` on tailwind-merge v2, and it needs the same registration as the current `cn`: build it from `extendTailwindMerge({ extend: { classGroups: { "font-size": [{ text: ["kpi", "title", "body", "caption", "micro"] }] } } })`.
+- The scale tokens live in `tailwind.config.*` under `theme.extend`: `fontSize: { kpi: "24px", title: "14px", body: "13px", caption: "12px", micro: "11px", field: "16px" }` and `boxShadow: { card: "0 1px 2px rgb(0 0 0 / 0.04)" }`.
+- `cn` stays `twMerge(clsx(...))` on tailwind-merge v2, and it needs the same registration as the current `cn`: build it from `extendTailwindMerge({ extend: { classGroups: { "font-size": [{ text: ["kpi", "title", "body", "caption", "micro", "field"] }] } } })`.
 - Dark mode is `darkMode: ["class"]`, animations come from the `tailwindcss-animate` plugin, and components use `React.forwardRef` without `data-slot`. Undo toasts use `sonner`.
 
 Rules from this skill that need different syntax on v3:
@@ -50,7 +50,9 @@ Rules from this skill that need different syntax on v3:
 | Rule | v4 | v3 |
 |---|---|---|
 | Phone-only chrome | `pointer-coarse:` | `[@media(pointer:coarse)]:` |
-| Touch target | `@utility touch-hit` | `@media (pointer: coarse) { .touch-hit::before { … } }` inside `@layer utilities`, with the same declarations |
+| Touch sizing | `any-pointer-coarse:` | `[@media(any-pointer:coarse)]:` |
+| Touch target | `@utility touch-hit` | `@media (any-pointer: coarse) { .touch-hit::before { … } }` inside `@layer utilities`, with the same declarations |
+| Shapes in Windows contrast themes | `forced-colors:bg-[CanvasText]` | `[@media(forced-colors:active)]:bg-[CanvasText]` |
 | Hover only on hover-capable devices | built into `hover:` | `future: { hoverOnlyWhenSupported: true }` in the config |
 | Container queries | built in | `@tailwindcss/container-queries` plugin |
 | Long text wrapping | `wrap-break-word`, `wrap-anywhere` | `break-words`, `[overflow-wrap:anywhere]` |
@@ -76,6 +78,7 @@ Reading v3 class names:
 | Current name | Added in | Before that |
 |---|---|---|
 | `pointer-coarse:` | 4.1 | `[@media(pointer:coarse)]:` |
+| `any-pointer-coarse:` | 4.1 | `[@media(any-pointer:coarse)]:` |
 | `wrap-break-word` | 4.1 | `break-words` |
 | `inset-s-*`, `inset-e-*` | 4.2, which deprecated `start-*`/`end-*` | `start-*`, `end-*` |
 
