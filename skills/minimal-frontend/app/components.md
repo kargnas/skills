@@ -16,7 +16,7 @@ Counts, behavior, and copy limits per component. Tokens and spacing come from SK
 ## Dialogs, sheets, and side panels
 
 - `AlertDialog` (confirm) has at most 2 actions including the dismiss action, always describes what the action does, and ignores outside clicks; Esc acts as its dismiss action. It is the top layer: it may open over an open sheet or side panel.
-- The destructive color goes only on the button that destroys something: deleting data, discarding a draft, resetting settings. Never on Cancel.
+- The destructive color goes only on the button that destroys something: deleting data, discarding a draft. Never on Cancel.
 - `Dialog` grows to at most 80% of the viewport height. Title and footer stay fixed and the body scrolls; a divider under the title appears only while the body is scrolled.
 - A dialog has a header X or a footer Cancel, never both. Info and view dialogs keep the X. Input and edit dialogs use a footer Cancel and drop the X (`<DialogContent showCloseButton={false}>`), so attention stays on the footer actions.
 - Outside click and Esc are the quick exit for light layers (notices, view dialogs). In a layer that holds input, they act like Cancel, so changed input gets the leave warning from Forms.
@@ -118,7 +118,7 @@ Then:
 ## Lists, cards, and images
 
 - A list row holds at most 3 clickable elements.
-- A row with a checkbox, radio, or switch is one hit area: the whole row toggles, and it holds no other buttons. A link inside it (`View terms`) stops propagation, so it doesn't toggle the row.
+- A row with a checkbox, radio, or switch is one hit area: the whole row toggles. Besides its control, it holds only a link (`View terms`) and icon buttons that act on that row's own setting (reset to default). Each of them stops propagation, so pressing it doesn't toggle the row, and keeps `gap-2` from the control.
 - Nested corners: the inner radius is the outer radius minus the padding between them (16px - 6px = 10px).
 - A single-select list has at least 2 items, and one group never mixes single and multiple selection.
 - An `Accordion` has at least 2 items; a single item becomes a `Collapsible`. All items start closed, a panel never scrolls inside, and the whole header row is the trigger, not only the chevron.

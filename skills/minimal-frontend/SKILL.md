@@ -4,7 +4,7 @@ description: A default fallback design system for app UI and standalone HTML rep
 when_to_use: Use when starting frontend work in a project with no existing design system, when asked to make a report.
 metadata:
   author: kargnas
-  version: "0.14.1"
+  version: "0.15.0"
   argument-hint: <file-or-pattern>
 ---
 
@@ -20,7 +20,7 @@ One design system for two kinds of output: app UI and report pages. This file ho
 | A review or audit of web UI | [app.md](app.md), Review Preflight first; also [report.md](report.md) when the target is a report page |
 | Report page: one standalone HTML file that presents findings, an analysis, or a status to readers | [report.md](report.md) |
 
-`app.md` says when to read these, and a report page never needs them: [references/component-policies.md](references/component-policies.md) for per-component counts, behavior, and copy limits; [references/legacy.md](references/legacy.md) for Tailwind CSS v3 and older token names; the [Transitions.dev guide](sub-skills/transitions-dev/GUIDE.md) for transitions and motion tokens. `report.md` offers the report options as checkboxes, and a page reads only the checked ones: [`report-options/inline-translation.md`](report-options/inline-translation.md) and [`report-options/speaker-photos.md`](report-options/speaker-photos.md).
+`app.md` says when to read these, and a report page never needs them: [`app/components.md`](app/components.md) for per-component counts, behavior, and copy limits; [`app/screens/settings.md`](app/screens/settings.md) for settings screens; [`app/legacy.md`](app/legacy.md) for Tailwind CSS v3 and older token names; the Transitions.dev guide [`app/transitions/GUIDE.md`](app/transitions/GUIDE.md) for transitions and motion tokens. `report.md` offers the report options as checkboxes, and a page reads only the checked ones: [`report/options/inline-translation.md`](report/options/inline-translation.md) and [`report/options/speaker-photos.md`](report/options/speaker-photos.md).
 
 ## Design System
 
@@ -123,7 +123,7 @@ One status vocabulary for every component (badge, field, toast, chart):
 - `body` gets `wrap-break-word`, so a long URL, path, or ID breaks instead of widening the page (`wrap-anywhere` in table cells, where `break-word` cannot shrink the column); flex/grid children that hold text get `min-w-0` (the classic invisible-overflow bug).
 - Every clickable element shows `cursor-pointer` — buttons, links styled as buttons, clickable rows/cards/list items, tabs, chips, icon buttons. `<button>` is NOT exempt, because its default cursor is `default`: one base rule covers it (`button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer }`). Disabled controls get `cursor-not-allowed`; text inputs keep the I-beam.
 - Every screen is usable on mobile web (375px wide, touch, no hover): nothing is hover-only — an action revealed on `hover:` is also always visible on touch (`any-pointer-coarse:opacity-100`) or reachable from a tap menu, and horizontal scroll lives only inside tables, code, and node graphs (`overflow-x-auto` on that container), never on the page. Check 375px before calling a screen done.
-- Target size is 44×44px under touch and at least 24×24px with a fine pointer. Under touch (`any-pointer-coarse:`), a control drawn smaller than 44px grows by 8px and keeps its shape: a 28px button or input becomes 36px, and a 28×28 icon button becomes 36×36. `touch-hit` on the `relative` control then extends its target to 44×44px without changing the visible box. Text fields and native selects can't hold a pseudo-element, so their grown height is their target. Adjacent controls keep at least `gap-2`, so their targets don't overlap, and a `touch-hit` control sits at least `px-2` from the screen edge, because its target sticks out past the box by up to 8px and widens the page. Which screens move their main action to a bottom bar instead is decided in [references/component-policies.md](references/component-policies.md) (Buttons).
+- Target size is 44×44px under touch and at least 24×24px with a fine pointer. Under touch (`any-pointer-coarse:`), a control drawn smaller than 44px grows by 8px and keeps its shape: a 28px button or input becomes 36px, and a 28×28 icon button becomes 36×36. `touch-hit` on the `relative` control then extends its target to 44×44px without changing the visible box. Text fields and native selects can't hold a pseudo-element, so their grown height is their target. Adjacent controls keep at least `gap-2`, so their targets don't overlap, and a `touch-hit` control sits at least `px-2` from the screen edge, because its target sticks out past the box by up to 8px and widens the page. Which screens move their main action to a bottom bar instead is decided in [app/components.md](app/components.md) (Buttons).
 
   ```css
   /* ::before, because shadcn already uses ::after for checkbox, switch, and radio hit areas and for the tab indicator. */
