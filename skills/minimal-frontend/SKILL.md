@@ -4,7 +4,7 @@ description: A default fallback design system for app UI and standalone HTML rep
 when_to_use: Use when starting frontend work in a project with no existing design system, when asked to make a report.
 metadata:
   author: kargnas
-  version: "0.16.0"
+  version: "0.16.1"
   argument-hint: <file-or-pattern>
 ---
 

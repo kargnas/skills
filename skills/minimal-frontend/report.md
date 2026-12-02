@@ -11,7 +11,7 @@ Some rules are optional. The first four rows are rules in this file that shape t
 | Head facts | List the as-of date, what was examined, and the sources under the title | Always | Head in [Page frame](#page-frame) |
 | Contents | Link the section titles in one row under the head | The page has five or more sections | Contents in [Page frame](#page-frame) |
 | Conclusion first | Open with the conclusion or what to do now, and title each section with its point | The request and other instructions give no structure | [Sections](#sections) |
-| Node graph | Draw linked parts and choices as node graphs | Parts of the content link to each other | [Node graph](#node-graph) |
+| Node graph | Draw linked parts and choices as node graphs | Parts of the content link to each other beyond a single chain or a hierarchy | [Node graph](#node-graph) |
 | Inline translation | Show quotes in the page's language, with the original in a tooltip | The page quotes words in a language other than the page's language | [`report/options/inline-translation.md`](report/options/inline-translation.md) |
 | Speaker photos | Put each speaker's photo before their quotes; the photos go inside the file | The page quotes people, and photos are available for more than half of them | [`report/options/speaker-photos.md`](report/options/speaker-photos.md) |
 
@@ -92,7 +92,7 @@ A block sits inside a section card, so it has a border but no shadow.
 
 ### Node graph
 
-With Node graph checked, draw a node graph whenever parts of the content link to each other: a decision or task that blocks others, a choice whose options change other parts or open other choices, work that branches and joins, or a system and what flows between its parts. A reader cannot follow such links in a table or a list, so they go in a graph, and the text of the list becomes node notes and details. Events that only follow each other in time are a Timeline.
+With Node graph checked, draw a node graph whenever parts of the content link to each other: a decision or task that blocks others, a choice whose options change other parts or open other choices, work that branches and joins, or a system and what flows between its parts. A reader cannot follow such links in a table or a list, so they go in a graph, and the text of the list becomes node notes and details. A single chain stays a list, or a Timeline when it follows time, and a hierarchy of what belongs where stays a nested list or a table. Count only the links that the content states.
 
 Legibility decides every choice in a node graph. The content picks the direction and the parts: a part appears only when its "When" holds.
 
@@ -125,7 +125,7 @@ These sizes read well: nodes `44px` tall with one shared width, arrows `40px` or
 
 ## Before handing over
 
-1. With Node graph checked, read every table and list again. When its items block, feed, or branch into each other, draw them as a node graph; when they are the options of a choice in a graph, draw them in it.
+1. With Node graph checked, read every table and list again. When its items block, feed, or branch into each other in more than a single chain, draw them as a node graph; when they are the options of a choice in a graph, draw them in it.
 2. Open the file in a browser and run the width check from SKILL.md (Layout & Responsive), in light and in dark. Set the viewport width, not the window width, and look at a screenshot of each.
 3. Confirm that the page does not scroll sideways and that every table and node graph scrolls inside its wrapper. At 800 and 1280, no node graph scrolls. No arrow runs through a node or a label.
 4. Add up every total again and compare every number on the page with its source.
