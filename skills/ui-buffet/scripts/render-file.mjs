@@ -56,6 +56,10 @@ function embed(url) {
 
 const raw = readFileSync(screen, 'utf-8')
   .replace(/(\bsrc\s*=\s*)(["'])(.*?)\2/gi, (_, attr, q, url) => attr + q + embed(url) + q)
+  // srcset lists "<url> <descriptor>" candidates, split by commas and possibly over several lines. A URL
+  // runs until whitespace, as in the HTML parser, so the comma inside a data URL stays part of it.
+  .replace(/(\bsrcset\s*=\s*)(["'])([\s\S]*?)\2/gi, (_, attr, q, list) =>
+    attr + q + list.replace(/(^|,)(\s*)([^\s,][^\s]*?)(?=,?(?:\s|$))/g, (__, sep, space, url) => sep + space + embed(url)) + q)
   .replace(/(url\(\s*)(["']?)([^"')]+?)\2(\s*\))/gi, (_, open, q, url, close) => open + q + embed(url) + q + close);
 const head = raw.trimStart().toLowerCase();
 let html = raw;

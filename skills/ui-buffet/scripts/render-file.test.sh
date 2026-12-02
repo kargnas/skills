@@ -41,10 +41,13 @@ page=$(cat "$(render "$TMP/full.html")")
 
 # Local images and fonts go into the page; remote and in-page references stay as they are.
 printf 'PNG' > "$TMP/hero.png"
+printf 'PNG2' > "$TMP/hero@2x.png"
 printf 'FONT' > "$TMP/brand.woff2"
-printf '<style>@font-face{font-family:B;src:url("brand.woff2")}</style><img src="hero.png"><img src="https://example.com/x.png"><svg><rect fill="url(#g)"/></svg>\n' > "$TMP/assets.html"
+printf '<style>@font-face{font-family:B;src:url("brand.woff2")}</style><img src="hero.png"><img srcset="hero.png 1x,\n hero@2x.png 2x"><img src="https://example.com/x.png"><svg><rect fill="url(#g)"/></svg>\n' > "$TMP/assets.html"
 page=$(cat "$(render "$TMP/assets.html")")
-[[ "$page" == *"src=\"data:image/png;base64,$(printf PNG | base64)\""* ]] || fail "image not embedded"
+png=$(printf PNG | base64)
+[[ "$page" == *"src=\"data:image/png;base64,$png\""* ]] || fail "image not embedded"
+[[ "$page" == *"srcset=\"data:image/png;base64,$png 1x,"$'\n'" data:image/png;base64,$(printf PNG2 | base64) 2x\""* ]] || fail "srcset not embedded"
 [[ "$page" == *"url(\"data:font/woff2;base64,$(printf FONT | base64)\")"* ]] || fail "font not embedded"
 [[ "$page" == *'src="https://example.com/x.png"'* && "$page" == *'url(#g)'* ]] || fail "remote or in-page reference changed"
 
