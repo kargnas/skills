@@ -1,14 +1,23 @@
 # Browser Preview Guide
 
-A local server that shows the eight UI concepts in the user's browser and records which one they click.
+Show the eight UI concepts in the user's browser as one HTML file by default. A local server is optional: it reloads each new screen in the open tab and records which concept the user clicks.
 
 ## How It Works
 
-The server watches a directory for HTML files and serves the newest one to the browser. You write HTML to `screen_dir`; the user sees it and clicks to select. Selections are appended to `state_dir/events`, which you read on your next turn.
+**Content fragments vs full documents:** If your screen starts with `<!DOCTYPE` or `<html`, it is used as-is (the server still adds its helper script). Otherwise `scripts/frame-template.html` wraps it and adds the theme CSS, click handling, and, in server mode, the connection status. **Write content fragments by default.** Use a full document when the design needs complete control over the page.
 
-**Content fragments vs full documents:** If your HTML file starts with `<!DOCTYPE` or `<html`, the server serves it as-is (plus the helper script). Otherwise it wraps your content in `scripts/frame-template.html`, which adds the theme CSS, connection status, and click handling. **Write content fragments by default.** Use a full document when the design needs complete control over the page.
+**File mode (default):** Write the screen with your file-creation tool to a new file outside the project, then build it:
 
-## Starting a Session
+```bash
+node scripts/render-file.mjs "$TMPDIR/concepts.html" --project-dir /path/to/project
+# Prints: /path/to/project/.agents/ai-tasks/ui-buffet/concepts.html
+```
+
+Give the user the printed absolute path; the file works without a server. A click on a card only highlights it, because nothing records clicks, so the user replies in the terminal. The script writes a `.gitignore` in that folder so the files never reach the project's commits.
+
+**Server mode (optional):** Start it only when the user asks for it or accepts your recommendation. The server watches a directory for HTML files and serves the newest one to the browser. You write HTML to `screen_dir`; the user sees it and clicks to select. Selections are appended to `state_dir/events`, which you read on your next turn.
+
+## Starting the Server
 
 ```bash
 # --open auto-opens the browser on the first screen. The user has approved the
@@ -32,37 +41,33 @@ Save `screen_dir` and `state_dir` from the response. Share the URL as a fallback
 
 Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-buffet/`. The script writes a `.gitignore` there so session files never reach the project's commits.
 
-**Launching by runtime:**
+**Launching by runtime:** run the server as your harness's own background task, so it stays up for the whole session. A host such as T3 Code kills every process an agent session started once the session goes idle, including a server that the script detaches with `nohup`.
 
-- **Claude Code:** run the command as-is; the script backgrounds the server itself.
+- **Claude Code:** add `--foreground` and run the command as a Bash background task (`run_in_background: true`) with the longest timeout, then read `$STATE_DIR/server-info`. If the task stops before the session ends, start it again with the same `--project-dir`: it reuses the port and key, so the open tab reconnects.
 - **Codex:** run the command as-is; the script detects `CODEX_CI` and switches to foreground mode.
-- **Any environment that reaps detached processes:** add `--foreground` and launch it with your platform's background execution mechanism, then read `$STATE_DIR/server-info` on the next turn.
+- **Any other environment:** add `--foreground` and launch it with your platform's background execution mechanism, then read `$STATE_DIR/server-info` on the next turn.
 
-If the URL is unreachable from the user's browser (remote or containerized setups), bind a non-loopback host:
-
-```bash
-scripts/start-server.sh --project-dir /path/to/project --host 0.0.0.0 --url-host localhost
-```
+**User on another machine:** keep the server on `127.0.0.1`, the default. Read the port from `$STATE_DIR/server-info` and run `tailscale serve --https=<port> http://127.0.0.1:<port>` as a second background task, without `--bg`, so the Tailscale entry ends with the task. Give the user `https://<this machine's tailnet DNS name>:<port>/?key=…` with the key from `url`. Never use Tailscale Funnel, which opens the preview to the internet. Inside a container, `--host 0.0.0.0 --url-host localhost` lets the published port reach the server; publish it on the host's `127.0.0.1` only.
 
 ## The Loop
 
-1. **Check the server is alive, then write HTML** to a new file in `screen_dir`:
-   - Confirm `$STATE_DIR/server-info` exists and `$STATE_DIR/server-stopped` does not. If it has shut down, restart with `start-server.sh` and the **same `--project-dir`**: it reuses the port, so the open tab reconnects on its own. The server exits after 4 hours idle (`--idle-timeout-minutes`).
+1. **Write the screen** to a new file: build it with `render-file.mjs` in file mode, or write it to `screen_dir` in server mode.
+   - Server mode: confirm `$STATE_DIR/server-info` exists and `$STATE_DIR/server-stopped` does not. If it has shut down, restart with `start-server.sh` and the **same `--project-dir`**: it reuses the port, so the open tab reconnects on its own. The server exits after 4 hours idle (`--idle-timeout-minutes`) or when the session ends.
    - Use semantic filenames: `concepts.html`, `concepts-v2.html`. **Never reuse a filename.**
    - Give every concept screen a `<title>` that names what you generated, e.g. `<title>Duo finder matching conditions</title>`. In a fragment, put it first at the top level, not inside a wrapper element; the frame shows it in the browser tab before the brand. In a full document, put it in `<head>`, because the server treats a file as a full document only when it starts with `<!DOCTYPE` or `<html`.
    - Write the file with your file-creation tool. A heredoc dumps the whole HTML into the terminal.
-   - The server serves the newest file automatically.
+   - In server mode, the server serves the newest file automatically.
 
 2. **Tell the user what to expect and end your turn:**
-   - Repeat the URL every time, not only the first.
+   - Repeat the path or URL every time, not only the first.
    - Summarize what is on screen in one line.
-   - Ask them to click a concept and reply in the terminal.
+   - Ask them to reply in the terminal with the concept they pick.
 
-3. **On your next turn**, read `$STATE_DIR/events` if it exists and merge it with the user's terminal text. The terminal message is primary; events give the click trail.
+3. **On your next turn**, in server mode, read `$STATE_DIR/events` if it exists and merge it with the user's terminal text. The terminal message is primary; events give the click trail.
 
 4. **Iterate or advance.** If feedback changes the current screen, write a new versioned file. Show a more detailed view when needed to resolve the design question. Begin implementation once the user makes their final concept choice.
 
-5. **Unload when returning to the terminal.** Once a concept is chosen and you start implementing, push a waiting screen so the user is not staring at a resolved choice:
+5. **Unload when returning to the terminal.** In server mode, once a concept is chosen and you start implementing, push a waiting screen so the user is not staring at a resolved choice:
 
    ```html
    <!-- filename: waiting.html -->
@@ -97,7 +102,7 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
 ## Design Tips
 
 - **Scale fidelity to the question.** Use wireframes for layout and structure and polished mockups for look and feel. Draw both with the project's design tokens (SKILL.md step 6) and representative assets.
-- **Carry the tokens into the preview.** Mockups inherit the frame's font and colors, and the `.mock-*` elements carry the frame's own borders and corner radius, so set the project's tokens on each mockup and override those elements. Buttons and inputs ignore the inherited font, so give them `font: inherit`. The server serves only files in `screen_dir`, at `/files/<name>`: copy the token values into the screen's `<style>` and any font files they need into `screen_dir`.
+- **Carry the tokens into the preview.** Mockups inherit the frame's font and colors, and the `.mock-*` elements carry the frame's own borders and corner radius, so set the project's tokens on each mockup and override those elements. Buttons and inputs ignore the inherited font, so give them `font: inherit`. The server serves only files in `screen_dir`, at `/files/<name>`: copy the token values into the screen's `<style>` and any font files they need into `screen_dir`. In file mode, inline the font files as data URLs, because browsers block font files that a `file://` page loads from its folder.
 - **Explain the decision on each page.** Ask a specific visual question so the user knows what to compare.
 - **Use real content when it matters.** Representative text, data, and images reveal layout problems that placeholders obscure.
 - **Keep the mockup focused.** Include the detail needed to judge the design question; the frame's mock elements are useful for wireframes.
@@ -172,7 +177,7 @@ Add `data-multiselect` to the container to allow several selections.
 
 ## Browser Events Format
 
-Clicks are appended to `$STATE_DIR/events`, one JSON object per line. The file is cleared when you push a new screen.
+In server mode, clicks are appended to `$STATE_DIR/events`, one JSON object per line. The file is cleared when you push a new screen.
 
 ```jsonl
 {"type":"click","choice":"recommended","text":"1. My recommendation …","timestamp":1706000101}
@@ -187,7 +192,7 @@ The last `choice` is usually the final pick, but the trail can reveal hesitation
 scripts/stop-server.sh $SESSION_DIR
 ```
 
-Sessions started with `--project-dir` keep their mockups on disk. Only `/tmp` sessions are deleted on stop.
+Sessions started with `--project-dir` keep their mockups on disk. Only `/tmp` sessions are deleted on stop. If you started a `tailscale serve` task for the server, stop it too.
 
 ## Reference
 
