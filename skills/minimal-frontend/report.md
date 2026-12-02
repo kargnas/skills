@@ -4,12 +4,12 @@ A report page presents findings, an analysis, or a status to readers who were no
 
 ## Options
 
-Some rules are optional. Each option is one file in `report-options/`, and each file there has one row in this table.
+Some rules are optional. Each option is one file in `report/options/`, and each file there has one row in this table.
 
 | Option | Checklist line | Offer when | File |
 |---|---|---|---|
-| Inline translation | Show quotes in the page's language, with the original in a tooltip | The page quotes words in a language other than the page's language | [`report-options/inline-translation.md`](report-options/inline-translation.md) |
-| Speaker photos | Put each speaker's photo before their quotes; the photos go inside the file | The page quotes people, and photos are available for more than half of them | [`report-options/speaker-photos.md`](report-options/speaker-photos.md) |
+| Inline translation | Show quotes in the page's language, with the original in a tooltip | The page quotes words in a language other than the page's language | [`report/options/inline-translation.md`](report/options/inline-translation.md) |
+| Speaker photos | Put each speaker's photo before their quotes; the photos go inside the file | The page quotes people, and photos are available for more than half of them | [`report/options/speaker-photos.md`](report/options/speaker-photos.md) |
 
 1. Before writing the page, check each row's "Offer when" against the content.
 2. When one or more options apply, MUST ask the user once, as a single multi-select question with one checkbox per applicable option, labeled with its checklist line. Wait for the answer. Skip the question only when the request already says which options to use, or says to use none.

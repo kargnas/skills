@@ -17,14 +17,16 @@ Two modes, both grounded in the design system in SKILL.md and the rules below:
 - **Build mode** — writing/editing UI code: apply the design system directly.
 - **Review mode** — asked to review/audit UI: check code against the design system AND the fetched Vercel guidelines, output findings as terse `file:line` entries.
 
-Before building or reviewing any of these, MUST read [references/component-policies.md](references/component-policies.md) for their counts, behavior, and copy limits: badges, dialogs, sheets, side panels, button rows, tabs, back and close navigation, pagination, selection controls (select, radio, checkbox, switch, chips, segmented control, slider, stepper), date and time pickers, forms, lists, cards, images, accordions, dividers, empty and result screens, and icons.
+Before building or reviewing any of these, MUST read [app/components.md](app/components.md) for their counts, behavior, and copy limits: badges, dialogs, sheets, side panels, button rows, tabs, back and close navigation, pagination, selection controls (select, radio, checkbox, switch, chips, segmented control, slider, stepper), date and time pickers, forms, lists, cards, images, accordions, dividers, empty and result screens, and icons.
 
-For transitions, animation, or motion-token work, MUST read and follow the bundled [Transitions.dev guide](sub-skills/transitions-dev/GUIDE.md). This design system wins when its visual, accessibility, review-output, or mutation rules conflict with the bundled guide.
+Before building or reviewing a settings screen (preferences, account settings, app options), MUST read [app/screens/settings.md](app/screens/settings.md) for its layout, routes, rows, and per-setting reset.
 
-Transition references: [01](sub-skills/transitions-dev/01-card-resize.md), [02](sub-skills/transitions-dev/02-number-pop-in.md), [03](sub-skills/transitions-dev/03-notification-badge.md), [04](sub-skills/transitions-dev/04-text-states-swap.md), [05](sub-skills/transitions-dev/05-menu-dropdown.md), [06](sub-skills/transitions-dev/06-modal.md), [07](sub-skills/transitions-dev/07-panel-reveal.md), [08](sub-skills/transitions-dev/08-page-side-by-side.md).
-[09](sub-skills/transitions-dev/09-icon-swap.md), [10](sub-skills/transitions-dev/10-success-check.md), [11](sub-skills/transitions-dev/11-avatar-group-hover.md), [12](sub-skills/transitions-dev/12-error-state-shake.md), [13](sub-skills/transitions-dev/13-input-clear-dissolve.md), [14](sub-skills/transitions-dev/14-skeleton-reveal.md), [15](sub-skills/transitions-dev/15-shimmer-text.md), [16](sub-skills/transitions-dev/16-tabs-sliding.md).
-[17](sub-skills/transitions-dev/17-tooltip.md), [18](sub-skills/transitions-dev/18-texts-reveal.md), [19](sub-skills/transitions-dev/19-card-tilt.md), [20](sub-skills/transitions-dev/20-plus-menu-morph.md), [21](sub-skills/transitions-dev/21-accordion.md), [22](sub-skills/transitions-dev/22-toast.md), [23](sub-skills/transitions-dev/23-like-button.md), [24](sub-skills/transitions-dev/24-learn-more-hover.md).
-[25](sub-skills/transitions-dev/25-checkbox-check.md), [26](sub-skills/transitions-dev/26-spinning-counter.md), [27](sub-skills/transitions-dev/27-toggle.md), [28](sub-skills/transitions-dev/28-thinking-states.md), [29](sub-skills/transitions-dev/29-reasoning-stream.md), [30](sub-skills/transitions-dev/30-streaming-text.md), [31](sub-skills/transitions-dev/31-matrix-loader.md), [32](sub-skills/transitions-dev/32-banner-stacking.md), [shared motion tokens](sub-skills/transitions-dev/_root.css).
+For transitions, animation, or motion-token work, MUST read and follow the bundled [Transitions.dev guide](app/transitions/GUIDE.md). This design system wins when its visual, accessibility, review-output, or mutation rules conflict with the bundled guide.
+
+Transition references: `app/transitions/01-card-resize.md`, `app/transitions/02-number-pop-in.md`, `app/transitions/03-notification-badge.md`, `app/transitions/04-text-states-swap.md`, `app/transitions/05-menu-dropdown.md`, `app/transitions/06-modal.md`, `app/transitions/07-panel-reveal.md`, `app/transitions/08-page-side-by-side.md`.
+`app/transitions/09-icon-swap.md`, `app/transitions/10-success-check.md`, `app/transitions/11-avatar-group-hover.md`, `app/transitions/12-error-state-shake.md`, `app/transitions/13-input-clear-dissolve.md`, `app/transitions/14-skeleton-reveal.md`, `app/transitions/15-shimmer-text.md`, `app/transitions/16-tabs-sliding.md`.
+`app/transitions/17-tooltip.md`, `app/transitions/18-texts-reveal.md`, `app/transitions/19-card-tilt.md`, `app/transitions/20-plus-menu-morph.md`, `app/transitions/21-accordion.md`, `app/transitions/22-toast.md`, `app/transitions/23-like-button.md`, `app/transitions/24-learn-more-hover.md`.
+`app/transitions/25-checkbox-check.md`, `app/transitions/26-spinning-counter.md`, `app/transitions/27-toggle.md`, `app/transitions/28-thinking-states.md`, `app/transitions/29-reasoning-stream.md`, `app/transitions/30-streaming-text.md`, `app/transitions/31-matrix-loader.md`, `app/transitions/32-banner-stacking.md`, [shared motion tokens](app/transitions/_root.css).
 
 ## Stack
 
@@ -32,7 +34,7 @@ Everything below uses shadcn/ui (CLI v4) and Tailwind CSS v4 names.
 
 - **New project:** `npx shadcn@latest init -b base -p mira --pointer` (add `-t next|vite|start|react-router|laravel|astro` when no app exists yet), then `npx shadcn@latest add font-jetbrains-mono`. That font item also rewrites the `html` rule in `@layer base` to `@apply font-mono`; set it back to `@apply font-sans` so mono stays limited to numbers and identifiers. Mira already sets Inter as `--font-sans`, and `--pointer` writes the button cursor rule. Then MUST wire the theme (Theme wiring below) before adding components.
 - **Existing project with `components.json`:** run `npx shadcn@latest info --json` first and follow its base (`base`/`radix`/`aria`), style, icon library, and Tailwind version. Never re-run `init` or switch presets unasked.
-- **Legacy markers:** if the theme lives in `tailwind.config.*`, the CSS starts with `@tailwind base`, `lib/utils.ts` builds `cn` from `clsx` + `tailwind-merge`, `components.json#style` is `default`/`new-york`, or the CSS defines `--bg`/`--panel`/`--ink`, read [references/legacy.md](references/legacy.md) before writing code.
+- **Legacy markers:** if the theme lives in `tailwind.config.*`, the CSS starts with `@tailwind base`, `lib/utils.ts` builds `cn` from `clsx` + `tailwind-merge`, `components.json#style` is `default`/`new-york`, or the CSS defines `--bg`/`--panel`/`--ink`, read [app/legacy.md](app/legacy.md) before writing code.
 - Component APIs, composition, and CLI flags come from `npx shadcn@latest docs <component>` (or the official shadcn skill when installed). This skill only adds the design system on top.
 - shadcn `Chart` (Recharts) for multi-series dashboards; inline SVG only for sparklines.
 
@@ -178,7 +180,7 @@ These rules hold in every language. A `한국어의 경우:` line adds the Korea
    ```
 
 2. Read the specified files (or ask which files to review if none given).
-3. Check against BOTH rule sets: the fetched Vercel guidelines, and every section of SKILL.md and this file, plus [references/component-policies.md](references/component-policies.md) for the components in the target.
+3. Check against BOTH rule sets: the fetched Vercel guidelines, and every section of SKILL.md and this file, plus [app/components.md](app/components.md) for the components in the target.
 4. Output findings in terse `file:line` format. When the two rule sets conflict, this design system wins.
 
 ## Common Mistakes
@@ -192,7 +194,7 @@ These rules hold in every language. A `한국어의 경우:` line adds the Korea
 | Left accent border to mark "active" nav item | `bg-primary/10 dark:bg-primary/14` background instead |
 | Avatar letters cut from a Korean name string (`name[0]`, `name.slice(1)`) | Names as text when most people have no photo; otherwise a person icon (given-name exception under Anti-slop) |
 | Brand color written into `--accent` | Brand goes in `--primary`; shadcn's `--accent` is the hover surface |
-| `--bg`/`--panel`/`--ink` defined next to shadcn tokens | Use the shadcn names; map old ones with [references/legacy.md](references/legacy.md) |
+| `--bg`/`--panel`/`--ink` defined next to shadcn tokens | Use the shadcn names; map old ones with [app/legacy.md](app/legacy.md) |
 | Using a shadcn component exactly as generated | Apply the "After every `shadcn add`" table first |
 | Reviewing only against Vercel guidelines | The local design system is half the review |
 | `p-5`/`p-6` on a card or page | Padding cap is 16px — `p-4` or below; `Card size="sm"` for `p-3` |
