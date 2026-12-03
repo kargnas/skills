@@ -480,7 +480,7 @@ Reconcile the grep output against the `metadata.env` keys. If grep finds a var m
 
 **IF BLOCKED**: grep unavailable → manually scan every script and the body for env access and reconcile against `metadata.env`. Do NOT skip the reconciliation.
 
-Beyond `name` and `description`, top-level frontmatter MAY contain only `license`, `allowed-tools` (keep it only when the target host honors it), and the optional `metadata` block (e.g. `metadata.env` above, `metadata.upstream`). Put every other extension under `metadata`; do not add other top-level frontmatter fields.
+Beyond `name` and `description`, top-level frontmatter MAY contain only `license`, `compatibility` (only when the skill has real environment requirements), `allowed-tools` (keep it only when the target host honors it), and the optional `metadata` block (e.g. `metadata.env` above, `metadata.upstream`). Put every other extension under `metadata`; do not add other top-level frontmatter fields.
 
 ##### Body
 
