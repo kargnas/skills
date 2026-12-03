@@ -2,6 +2,9 @@
   const MIN_RECONNECT_MS = 500;
   const MAX_RECONNECT_MS = 30000;
   const TOMBSTONE_AFTER_MS = 15000; // show the "paused" overlay after this long disconnected
+  // server.cjs names the screen it served on this script tag. Every event carries the name, so
+  // wait-answers.mjs can ignore answers that an older screen sent. Read it now: currentScript is null later.
+  const screen = (document.currentScript && document.currentScript.dataset.screen) || null;
 
   // Next backoff delay (doubles, capped).
   function nextReconnectDelay(current, max) {
@@ -85,6 +88,7 @@
       setStatus('connected');
       eventQueue.forEach(e => ws.send(JSON.stringify(e)));
       eventQueue = [];
+      sendAnswers();
       // Recovered from a tombstoned outage (e.g. the server restarted on the same
       // port) — reload through the keyed bootstrap when possible so the cookie is
       // refreshed before the visible URL returns to bare /.
@@ -95,7 +99,10 @@
       let data;
       try { data = JSON.parse(msg.data); } catch (e) { return; }
       if (data.type === 'reload') window.location.reload();
-      if (data.type === 'answers-received') markSent();
+      if (data.type === 'answers-received' && pendingAnswers && data.id === pendingAnswers.id) {
+        pendingAnswers = null;
+        markSent();
+      }
     };
 
     ws.onclose = () => {
@@ -116,6 +123,7 @@
   }
 
   function sendEvent(event) {
+    event.screen = screen;
     event.timestamp = Date.now();
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(event));
@@ -160,6 +168,13 @@
   // server stores it, and the agent waiting in wait-answers.mjs continues with it.
   const ko = navigator.language.startsWith('ko');
   let sendButton = null;
+  // The submission stays pending until the server acknowledges its id. The socket can close after
+  // ws.send() returns, so onopen sends it again; until then the button keeps saying it is sending.
+  let pendingAnswers = null;
+
+  function sendAnswers() {
+    if (pendingAnswers && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(pendingAnswers));
+  }
 
   function collectAnswers() {
     return Array.from(document.querySelectorAll('[data-question]'), (block) => ({
@@ -188,7 +203,14 @@
       sendButton.disabled = true;
       sendButton.style.cursor = 'default';
       sendButton.textContent = ko ? '보내는 중…' : 'Sending…';
-      sendEvent({ type: 'submit', answers: collectAnswers() });
+      pendingAnswers = {
+        type: 'submit',
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+        screen,
+        answers: collectAnswers(),
+        timestamp: Date.now()
+      };
+      sendAnswers();
     };
     (document.getElementById('frame-content') || document.body).appendChild(sendButton);
   }

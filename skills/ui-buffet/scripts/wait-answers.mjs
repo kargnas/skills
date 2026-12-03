@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 // Waits for the answers the user sends with the preview page's send button. The server
-// appends them to <state_dir>/events as a 'submit' event; this prints the newest one as
-// one JSON line and exits 0. Pushing a new screen clears that file, so only answers to
-// the current screen count.
+// appends them to <state_dir>/events as a 'submit' event that names the screen it was sent
+// from; this prints the newest one for the screen shown now as one JSON line and exits 0.
 //
 // Exit 3: --timeout passed without answers; run it again to keep waiting.
 // Exit 2: the server stopped answering; restart it and run this again.
 //
 // Usage: wait-answers.mjs <state_dir> [--timeout <seconds>]
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -20,6 +19,21 @@ if (!stateDir || !(timeoutMs > 0)) {
   process.exit(1);
 }
 
+// The screen the server shows: the newest .html file in the session's content folder, the
+// rule getNewestScreen() in server.cjs uses. The events file keeps earlier screens' events,
+// so only a submission that names this screen answers it.
+function currentScreen() {
+  const dir = join(stateDir, '..', 'content');
+  try {
+    return readdirSync(dir)
+      .filter((name) => !name.startsWith('.') && name.endsWith('.html'))
+      .map((name) => ({ name, mtime: statSync(join(dir, name)).mtimeMs }))
+      .sort((a, b) => b.mtime - a.mtime)[0]?.name ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function newestSubmit() {
   let lines;
   try {
@@ -27,8 +41,14 @@ function newestSubmit() {
   } catch {
     return null; // nothing clicked or sent on this screen yet
   }
+  const screen = currentScreen();
   return lines.reverse().find((line) => {
-    try { return JSON.parse(line).type === 'submit'; } catch { return false; }
+    try {
+      const event = JSON.parse(line);
+      return event.type === 'submit' && event.screen === screen;
+    } catch {
+      return false;
+    }
   }) ?? null;
 }
 

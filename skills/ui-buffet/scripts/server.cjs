@@ -185,7 +185,12 @@ location.replace('/');
 
 const frameTemplate = fs.readFileSync(path.join(__dirname, 'frame-template.html'), 'utf-8');
 const helperScript = fs.readFileSync(path.join(__dirname, 'helper.js'), 'utf-8');
-const helperInjection = '<script>\n' + helperScript + '\n</script>';
+// The helper reads the served screen's name from its own tag and puts it on a submission, so
+// wait-answers.mjs can ignore answers sent from an older screen.
+function helperInjection(screenName) {
+  const attr = String(screenName).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  return '<script data-screen="' + attr + '">\n' + helperScript + '\n</script>';
+}
 
 // ========== Helper Functions ==========
 
@@ -340,10 +345,12 @@ function handleRequest(req, res) {
       ? (raw => isFullDocument(raw) ? raw : wrapInFrame(raw))(fs.readFileSync(screenFile, 'utf-8'))
       : waitingPage();
 
+    const injection = helperInjection(screenFile ? path.basename(screenFile) : '');
     if (html.includes('</body>')) {
-      html = html.replace('</body>', helperInjection + '\n</body>');
+      // A function replacement, so a `$` in the screen name or the helper is not read as a pattern.
+      html = html.replace('</body>', () => injection + '\n</body>');
     } else {
-      html += helperInjection;
+      html += injection;
     }
 
     res.writeHead(200, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
@@ -405,7 +412,7 @@ function handleUpgrade(req, socket) {
 
       switch (result.opcode) {
         case OPCODES.TEXT:
-          handleMessage(result.payload.toString());
+          handleMessage(result.payload.toString(), socket);
           break;
         case OPCODES.CLOSE:
           socket.end(encodeFrame(OPCODES.CLOSE, Buffer.alloc(0)));
@@ -431,7 +438,7 @@ function handleUpgrade(req, socket) {
   socket.on('error', () => clients.delete(socket));
 }
 
-function handleMessage(text) {
+function handleMessage(text, socket) {
   let event;
   try {
     event = JSON.parse(text);
@@ -446,8 +453,12 @@ function handleMessage(text) {
     const eventsFile = path.join(STATE_DIR, 'events');
     fs.appendFileSync(eventsFile, JSON.stringify(event) + '\n');
   }
-  // The answers are on disk for wait-answers.mjs now, so the page can tell the user they arrived.
-  if (submitted) broadcast({ type: 'answers-received' });
+  // The answers are on disk for wait-answers.mjs now. Only the page that sent them hears so, with the
+  // submission's id, because another open page (desktop next to phone) sent nothing.
+  if (submitted) {
+    const ack = encodeFrame(OPCODES.TEXT, Buffer.from(JSON.stringify({ type: 'answers-received', id: event.id })));
+    try { socket.write(ack); } catch (e) { /* the page sends again once it reconnects */ }
+  }
 }
 
 function broadcast(msg) {
@@ -525,8 +536,6 @@ function startServer() {
 
       if (!knownFiles.has(filename)) {
         knownFiles.add(filename);
-        const eventsFile = path.join(STATE_DIR, 'events');
-        if (fs.existsSync(eventsFile)) fs.unlinkSync(eventsFile);
         console.log(JSON.stringify({ type: 'screen-added', file: filePath }));
         maybeOpenBrowser();
       } else {

@@ -69,7 +69,7 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
 
 ## Presenting Concepts
 
-Choose the presentation that makes the design decision clear: cards for compact comparisons, side-by-side mockups for layouts, or full-size screens for detailed inspection. Put all eight concepts in one screen file with in-page navigation (tabs, anchors, or scroll sections) so the user can inspect and revisit them before choosing: the server frames and tracks clicks only on the newest file, and each new file clears its clicks and answers. Write a new file only for a new iteration. Keep each concept's `data-choice` slug stable across views.
+Choose the presentation that makes the design decision clear: cards for compact comparisons, side-by-side mockups for layouts, or full-size screens for detailed inspection. Put all eight concepts in one screen file with in-page navigation (tabs, anchors, or scroll sections) so the user can inspect and revisit them before choosing: the server shows only the newest file, and answers sent from an earlier file no longer count. Write a new file only for a new iteration. Keep each concept's `data-choice` slug stable across views.
 
 For a card comparison, place the mockup inside `.card-image` and the concept name and rationale in `.card-body`:
 
@@ -192,15 +192,15 @@ Add `data-multiselect` to the container to allow several selections.
 
 ## Browser Events Format
 
-Clicks and the send are appended to `$STATE_DIR/events`, one JSON object per line. The file is cleared when you push a new screen.
+Clicks and the send are appended to `$STATE_DIR/events`, one JSON object per line. Each names the `screen` file it came from, and the file keeps the events of earlier screens too.
 
 ```jsonl
-{"type":"click","choice":"recommended","text":"1. My recommendation …","timestamp":1706000101}
-{"type":"click","choice":"7-days","text":"A 7 days …","timestamp":1706000108}
-{"type":"submit","answers":[{"question":"concept","choices":["recommended"],"note":""},{"question":"trial-length","choices":["7-days"],"note":"14 days for teams"}],"timestamp":1706000130}
+{"type":"click","choice":"recommended","text":"1. My recommendation …","screen":"concepts.html","timestamp":1706000101}
+{"type":"click","choice":"7-days","text":"A 7 days …","screen":"concepts.html","timestamp":1706000108}
+{"type":"submit","id":"m2k7q1x9f3","screen":"concepts.html","answers":[{"question":"concept","choices":["recommended"],"note":""},{"question":"trial-length","choices":["7-days"],"note":"14 days for teams"}],"timestamp":1706000130}
 ```
 
-`wait-answers.mjs` prints the newest `submit` line. Each `answers` entry is one `data-question` block: `choices` lists the `data-choice` slugs selected in it, and `note` holds the text typed into its textarea. The clicks before the send show the path the user took, and hesitation there can be worth asking about.
+`wait-answers.mjs` prints the newest `submit` line from the screen shown now. Each `answers` entry is one `data-question` block: `choices` lists the `data-choice` slugs selected in it, and `note` holds the text typed into its textarea. The clicks on the same screen before the send show the path the user took, and hesitation there can be worth asking about.
 
 ## Cleaning Up
 
