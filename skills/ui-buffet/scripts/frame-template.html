@@ -143,6 +143,23 @@
     .card-body h3 { margin-bottom: 0.25rem; }
     .card-body p { color: var(--text-secondary); font-size: 0.85rem; }
 
+    /* ===== QUESTIONS (free-text answer in a [data-question] block) ===== */
+    /* Matches .option; 1rem text keeps phone browsers from zooming in when it gets focus. */
+    [data-question] textarea {
+      display: block;
+      width: 100%;
+      min-height: 4.5rem;
+      margin-top: 0.75rem;
+      padding: 1rem 1.25rem;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      font: inherit;
+      resize: vertical;
+    }
+    [data-question] textarea:focus { outline: none; border-color: var(--accent); }
+
     /* ===== MOCKUP CONTAINER ===== */
     .mockup {
       background: var(--bg-secondary);

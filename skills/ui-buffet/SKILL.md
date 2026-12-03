@@ -21,10 +21,10 @@ Assume a mature codebase with years of history unless the project shows otherwis
    - If the user answers first, stop the timer and follow their answer; ignore a timer that ends after they answered. If they decline, help with the request without this skill. If the timer ends with no answer, say in one line that you are continuing without the buffet, then help the same way.
    - Example with a timer (translate as needed): `UI Buffet can show eight design concepts in your browser before anything is built. It takes about 5–10 minutes, but I strongly recommend it: you see the industry and global standard approaches next to UIs you might never have imagined. Shall I run it? If I don't hear back in 5 minutes, I'll continue without it.`
 2. **Explore project context.** First read the project's design rules and design tokens, for example a `DESIGN.md`, a design-system doc, a Tailwind theme, CSS custom properties, or a tokens JSON, plus any design guidance the project's agent instructions point to. If the project has none, say so, infer the tokens from its existing UI, and state what you assumed; do not create a design file unless the user asks. Then read the files, docs, and recent commits around the surface being changed so the concepts fit the existing flow.
-3. **Clarify only if the capability itself is ambiguous.** One question per message, multiple choice when possible. Do not ask about scope, token cost, or whether to open the preview.
+3. **Clarify only if the capability itself is ambiguous**, because those answers change what you draw. One question per message, multiple choice when possible. Put any other question you need the user to answer on the concept page instead (step 6). Do not ask about scope, token cost, or whether to open the preview.
 4. **Start the clean-context subagent** for concept 8 in the background (see `## The Fresh Eyes concept`), then go straight to step 5. Concepts 1-7 do not depend on its answer, so draft them while it runs, outside `screen_dir`. Write the screen file once, after concept 8 is drawn or reported missing; that is the only point where you wait for the subagent.
-5. **Show the concepts as an HTML file** built with `scripts/render-file.mjs`, and give the user the absolute path it prints. Start the live preview server only when the user asks for it or accepts your recommendation; when the user may be on another machine, recommend it over Tailscale in one line after the path. `references/visual-companion.md` covers both. Reaching this step is the approval: never ask before showing the file, never mention token cost, and prefer an HTML preview over ASCII.
-6. **Create eight distinct UI/UX concepts** (override the count only if the user asks for a specific number). Match the preview's fidelity and presentation to the design question using `references/visual-companion.md`, and make every concept available for comparison before the user chooses. Give the screen a `<title>` that names what you generated so the browser tab shows it; `references/visual-companion.md` says where it goes. Label each concept card with a badge counting the clicks and inputs needed to finish the main task (e.g. `3 clicks · 1 input`):
+5. **Show the concepts in the live preview** started with `scripts/start-server.sh`. It serves the page and receives the answers the user sends from it. `references/visual-companion.md` covers starting it, reaching it from another machine over Tailscale, and the page markup. Reaching this step is the approval: never ask before starting the preview, never mention token cost, and prefer an HTML preview over ASCII.
+6. **Create eight distinct UI/UX concepts** (override the count only if the user asks for a specific number). Match the preview's fidelity and presentation to the design question using `references/visual-companion.md`, and make every concept available for comparison before the user chooses. Put the concepts in one question block and the questions from step 3 after it, so one send answers them all. Give the screen a `<title>` that names what you generated so the browser tab shows it; `references/visual-companion.md` says where it goes. Label each concept card with a badge counting the clicks and inputs needed to finish the main task (e.g. `3 clicks · 1 input`):
    1. Your own recommendation
    2. The approach a market leader would most commonly use
    3. The standard approach global developers would use
@@ -44,8 +44,8 @@ Assume a mature codebase with years of history unless the project shows otherwis
    - Draw where a new person arrives through the feature and what they can do there.
    - Keep the main task as short as it is without the feature; the click badge counts only the main task. Give each concept with such a feature a second badge in the form `Growth: <feature> · watch: <number that shows it works>`.
    - If the main task gives the user no such reason, add the feature to no concept and say so once in the subtitle. If only some concepts have a place for it, say so once on each card without one.
-7. **End your turn** with the file path (or the server URL) and a one-line summary, and ask the user to reply in the terminal with the concept they pick.
-8. **Once the user chooses**, read the click events and push the waiting screen if the server runs, then carry the build through plan, audit, and verification without asking the user. Stop and ask before committing, pushing, or deleting anything the user did not request.
+7. **Wait for the answers.** Give the user the URL and a one-line summary, and ask them to pick and press the send button at the bottom of the page. Then wait with `scripts/wait-answers.mjs` in short foreground runs, as `references/visual-companion.md` (The Loop) describes. A reply in the conversation answers too, and it reaches you when a run ends.
+8. **Once the answers arrive**, push the waiting screen, then carry the build through plan, audit, and verification without asking the user. Stop and ask before committing, pushing, or deleting anything the user did not request.
 9. **Verify** by running the project's tests and lint and confirming the chosen concept renders in the app.
 
 ## The Fresh Eyes concept
@@ -91,7 +91,7 @@ Calibration examples:
 ## References
 
 - Browser preview guide: `references/visual-companion.md`
-- File builder: `scripts/render-file.mjs`
+- Answer waiter: `scripts/wait-answers.mjs`
 - Server scripts: `scripts/start-server.sh`, `scripts/stop-server.sh`
 
 ## NEVER do for design

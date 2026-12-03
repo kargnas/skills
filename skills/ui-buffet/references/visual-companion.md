@@ -1,21 +1,12 @@
 # Browser Preview Guide
 
-Show the eight UI concepts in the user's browser as one HTML file by default. A local server is optional: it reloads each new screen in the open tab and records which concept the user clicks.
+Show the concepts in the user's browser through a local server. It serves the newest screen, reloads the open tab when you push a new one, and receives the answers the user sends from the page.
 
 ## How It Works
 
-**Content fragments vs full documents:** If your screen starts with `<!DOCTYPE` or `<html`, it is used as-is (the server still adds its helper script). Otherwise `scripts/frame-template.html` wraps it and adds the theme CSS, click handling, and, in server mode, the connection status. **Write content fragments by default.** Use a full document when the design needs complete control over the page.
+**Content fragments vs full documents:** If your screen starts with `<!DOCTYPE` or `<html`, it is used as-is (the server still adds its helper script). Otherwise `scripts/frame-template.html` wraps it and adds the theme CSS, click handling, and the connection status. **Write content fragments by default.** Use a full document when the design needs complete control over the page.
 
-**File mode (default):** Write the screen with your file-creation tool to a new file outside the project, then build it:
-
-```bash
-node scripts/render-file.mjs "$TMPDIR/concepts.html" --project-dir /path/to/project
-# Prints: /path/to/project/.agents/ai-tasks/ui-buffet/concepts.html
-```
-
-Give the user the absolute path that the script prints; the file works without a server. The script never overwrites an earlier file: when the name is taken, it adds a number. Keep images and font files next to the screen and load them by relative path through `src`, `srcset`, or CSS `url()`: the script embeds those as data URLs, and it stops when a referenced file is missing. A click on a card only highlights it, because nothing records clicks, so the user replies in the terminal. The script writes a `.gitignore` in that folder so the files never reach the project's commits.
-
-**Server mode (optional):** Start it only when the user asks for it or accepts your recommendation. The server watches a directory for HTML files and serves the newest one to the browser. You write HTML to `screen_dir`; the user sees it and clicks to select. Selections are appended to `state_dir/events`, which you read on your next turn. A new server starts with an empty `screen_dir`, so when you start it after the user saw the file, copy the file that `render-file.mjs` built into `screen_dir` before you give the URL; its images and fonts are already embedded.
+**How answers reach you:** The server watches a directory for HTML files and serves the newest one. You write HTML to `screen_dir`. The user picks on the page and presses the send button at the bottom; the server appends the answers to `state_dir/events`, and `scripts/wait-answers.mjs` hands them to you.
 
 ## Starting the Server
 
@@ -50,23 +41,25 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
 
 ## The Loop
 
-1. **Write the screen** to a new file: build it with `render-file.mjs` in file mode, or write it to `screen_dir` in server mode.
-   - Server mode: confirm that the server still answers with `curl -fsS -o /dev/null "<url>"`, using the `url` in `$STATE_DIR/server-info`. A killed server leaves `server-info` behind, so only the request proves that it runs. If `server-info` is gone or the request fails, restart with `start-server.sh` and the **same `--project-dir`**: it reuses the port and key, so the open tab reconnects on its own. When another process holds that port, the server starts on a random port with a new key instead, so compare the new `url` with the old one. When they differ, give the user the new complete URL, and over Tailscale stop the old `tailscale serve` task and start one for the new port. The restart opens a new session, so read the new `screen_dir` and `state_dir` from its output and copy the current screen and the files it loads into the new `screen_dir`; clicks now go to the new `state_dir/events`. Over Tailscale, request the tailnet URL the same way and start the `tailscale serve` task again when it fails. The server exits after 4 hours idle (`--idle-timeout-minutes`) or when the session ends.
+1. **Write the screen** to a new file in `screen_dir`.
+   - Confirm that the server still answers with `curl -fsS -o /dev/null "<url>"`, using the `url` in `$STATE_DIR/server-info`. A killed server leaves `server-info` behind, so only the request proves that it runs. If `server-info` is gone or the request fails, restart with `start-server.sh` and the **same `--project-dir`**: it reuses the port and key, so the open tab reconnects on its own. When another process holds that port, the server starts on a random port with a new key instead, so compare the new `url` with the old one. When they differ, give the user the new complete URL, and over Tailscale stop the old `tailscale serve` task and start one for the new port. The restart opens a new session, so read the new `screen_dir` and `state_dir` from its output and copy the current screen and the files it loads into the new `screen_dir`; clicks now go to the new `state_dir/events`. Copy the screen unchanged: the open page keeps the user's picks and resends answers that the old server had not received, and those answers count only for the same content. Over Tailscale, request the tailnet URL the same way and start the `tailscale serve` task again when it fails. The server exits after 4 hours idle (`--idle-timeout-minutes`) or when the session ends.
    - Use semantic filenames: `concepts.html`, `concepts-v2.html`. **Never reuse a filename.**
    - Give every concept screen a `<title>` that names what you generated, e.g. `<title>Duo finder matching conditions</title>`. In a fragment, put it first at the top level, not inside a wrapper element; the frame shows it in the browser tab before the brand. In a full document, put it in `<head>`, because the server treats a file as a full document only when it starts with `<!DOCTYPE` or `<html`.
    - Write the file with your file-creation tool. A heredoc dumps the whole HTML into the terminal.
-   - In server mode, the server serves the newest file automatically.
+   - The server serves the newest file automatically.
 
-2. **Tell the user what to expect and end your turn:**
-   - Repeat the path or URL every time, not only the first.
+2. **Tell the user what to expect, then wait for the answers:**
+   - Repeat the URL every time, not only the first. The user must be able to read it before you start waiting: where your host shows text written before a tool call only as a summary, show this message with the host's tool for that (T3 Code: `send_to_user`).
    - Summarize what is on screen in one line.
-   - Ask them to reply in the terminal with the concept they pick.
+   - Ask them to pick and press the send button at the bottom of the page.
+   - Run `node scripts/wait-answers.mjs "$STATE_DIR" --timeout 300` in the foreground, and run it again each time it exits 3. It returns when the user sends the answers, prints them as one JSON line, and exits 0. Exit 2 means the server stopped answering: restart it as step 1 says, then run the waiter again. If your harness limits one command to less than 300 seconds, pass a little under that limit instead.
+   - Keep each run short because many harnesses hand you a message the user writes in the conversation only between tool calls, so a reply there reaches you when a run ends. Stay in the foreground: a host such as T3 Code stops the session's processes, including the preview server, soon after your turn ends.
 
-3. **On your next turn**, in server mode, read `$STATE_DIR/events` if it exists and merge it with the user's terminal text. The terminal message is primary; events give the click trail.
+3. **Read the answers.** The JSON line holds one entry per question block (see Browser Events Format). When the user also wrote in the conversation, that message wins over the page.
 
-4. **Iterate or advance.** If feedback changes the current screen, write a new versioned file. Show a more detailed view when needed to resolve the design question. Begin implementation once the user makes their final concept choice.
+4. **Iterate or advance.** If the answers change the current screen, write a new versioned file and wait again. Show a more detailed view when needed to resolve the design question. Begin implementation once the user makes their final concept choice.
 
-5. **Unload when returning to the terminal.** In server mode, once a concept is chosen and you start implementing, push a waiting screen so the user is not staring at a resolved choice:
+5. **Unload when returning to the terminal.** Once a concept is chosen and you start implementing, push a waiting screen so the user is not staring at a resolved choice:
 
    ```html
    <!-- filename: waiting.html -->
@@ -77,7 +70,7 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
 
 ## Presenting Concepts
 
-Choose the presentation that makes the design decision clear: cards for compact comparisons, side-by-side mockups for layouts, or full-size screens for detailed inspection. Put all eight concepts in one screen file with in-page navigation (tabs, anchors, or scroll sections) so the user can inspect and revisit them before choosing: the server frames and tracks clicks only on the newest file, and each new file clears the click trail. Write a new file only for a new iteration. Keep each concept's `data-choice` slug stable across views.
+Choose the presentation that makes the design decision clear: cards for compact comparisons, side-by-side mockups for layouts, or full-size screens for detailed inspection. Put all eight concepts in one screen file with in-page navigation (tabs, anchors, or scroll sections) so the user can inspect and revisit them before choosing: the server shows only the newest file, and answers sent from an earlier file no longer count. Write a new file only for a new iteration. Keep each concept's `data-choice` slug stable across views.
 
 For a card comparison, place the mockup inside `.card-image` and the concept name and rationale in `.card-body`:
 
@@ -86,27 +79,51 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
 <h2>Which layout makes matchup advice easier to scan?</h2>
 <p class="subtitle">Compare how each concept presents the opponent and recommended action.</p>
 
-<div class="cards">
-  <div class="card" data-choice="recommended" onclick="toggleSelect(this)">
-    <div class="card-image"><!-- mockup --></div>
-    <div class="card-body">
-      <h3>1. My recommendation</h3>
-      <p>Why this fits our users</p>
+<section class="section" data-question="concept">
+  <div class="cards">
+    <div class="card" data-choice="recommended" onclick="toggleSelect(this)">
+      <div class="card-image"><!-- mockup --></div>
+      <div class="card-body">
+        <h3>1. My recommendation</h3>
+        <p>Why this fits our users</p>
+      </div>
     </div>
+    <!-- other concepts in this comparison -->
   </div>
-  <!-- other concepts in this comparison -->
-</div>
+</section>
 ```
+
+## Questions and the Send Button
+
+Every question on a screen sits in an element with a `data-question` slug: the concept pick and each question from SKILL.md step 3. Inside it, use the `.cards` or `.options` markup, and add `data-multiselect` to that container when several picks make sense. Add a `<textarea>` to the block when the listed choices may not cover the user's view:
+
+```html
+<section class="section" data-question="trial-length">
+  <h3>How long should the free trial last?</h3>
+  <div class="options">
+    <div class="option" data-choice="7-days" onclick="toggleSelect(this)">
+      <div class="letter">A</div>
+      <div class="content"><h3>7 days</h3><p>Shortest path to a paid decision</p></div>
+    </div>
+    <!-- other options -->
+  </div>
+  <textarea placeholder="Another answer or a note"></textarea>
+</section>
+```
+
+A screen with a `data-question` element gets a send button below its content. The button sends every block's picks and text at once, then shows that the server received them; its label is Korean in a Korean browser and English otherwise. Write the questions, choices, and placeholders in the user's language.
 
 ## Design Tips
 
 - **Scale fidelity to the question.** Use wireframes for layout and structure and polished mockups for look and feel. Draw both with the project's design tokens (SKILL.md step 6) and representative assets.
-- **Carry the tokens into the preview.** Mockups inherit the frame's font and colors, and the `.mock-*` elements carry the frame's own borders and corner radius, so set the project's tokens on each mockup and override those elements. Buttons and inputs ignore the inherited font, so give them `font: inherit`. The server serves only files in `screen_dir`, at `/files/<name>`: copy the token values into the screen's `<style>` and any font files they need into `screen_dir`. In file mode, keep the font files next to the screen instead, as File mode describes.
+- **Carry the tokens into the preview.** Mockups inherit the frame's font and colors, and the `.mock-*` elements carry the frame's own borders and corner radius, so set the project's tokens on each mockup and override those elements. Buttons and inputs ignore the inherited font, so give them `font: inherit`. The server serves only files in `screen_dir`, at `/files/<name>`: copy the token values into the screen's `<style>` and any font files they need into `screen_dir`.
 - **Explain the decision on each page.** Ask a specific visual question so the user knows what to compare.
 - **Use real content when it matters.** Representative text, data, and images reveal layout problems that placeholders obscure.
 - **Keep the mockup focused.** Include the detail needed to judge the design question; the frame's mock elements are useful for wireframes.
 
 ## CSS Classes Available
+
+Put every `.cards` or `.options` container inside a `data-question` block; picks outside one are not sent.
 
 ### Cards (selectable concepts)
 
@@ -176,14 +193,15 @@ Add `data-multiselect` to the container to allow several selections.
 
 ## Browser Events Format
 
-In server mode, clicks are appended to `$STATE_DIR/events`, one JSON object per line. The file is cleared when you push a new screen.
+Clicks and the send are appended to `$STATE_DIR/events`, one JSON object per line. Each names the `screen` it came from: the file name and a hash of the file's content. The file keeps the events of earlier screens too.
 
 ```jsonl
-{"type":"click","choice":"recommended","text":"1. My recommendation …","timestamp":1706000101}
-{"type":"click","choice":"unusual","text":"4. Unusual …","timestamp":1706000108}
+{"type":"click","choice":"recommended","text":"1. My recommendation …","screen":"concepts.html#3b7f0c9e21aa","timestamp":1706000101}
+{"type":"click","choice":"7-days","text":"A 7 days …","screen":"concepts.html#3b7f0c9e21aa","timestamp":1706000108}
+{"type":"submit","id":"m2k7q1x9f3","screen":"concepts.html#3b7f0c9e21aa","answers":[{"question":"concept","choices":["recommended"],"note":""},{"question":"trial-length","choices":["7-days"],"note":"14 days for teams"}],"timestamp":1706000130}
 ```
 
-The last `choice` is usually the final pick, but the trail can reveal hesitation worth asking about. If the file does not exist, the user did not click; use their terminal text only.
+`wait-answers.mjs` prints the newest `submit` line from the screen shown now. Answers sent from another file, or from this file before its content changed, do not count. Each `answers` entry is one `data-question` block: `choices` lists the `data-choice` slugs selected in it, and `note` holds the text typed into its textarea. The clicks on the same screen before the send show the path the user took, and hesitation there can be worth asking about.
 
 ## Cleaning Up
 
@@ -197,3 +215,4 @@ Sessions started with `--project-dir` keep their mockups on disk. Only `/tmp` se
 
 - Frame template (CSS reference): `scripts/frame-template.html`
 - Client helper: `scripts/helper.js`
+- Answer waiter: `scripts/wait-answers.mjs`

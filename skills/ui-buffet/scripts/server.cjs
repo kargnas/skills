@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { isRegularFileInsideContentDir, currentScreen } = require('./screen.cjs');
 
 // ========== WebSocket Protocol (RFC 6455) ==========
 
@@ -185,7 +186,12 @@ location.replace('/');
 
 const frameTemplate = fs.readFileSync(path.join(__dirname, 'frame-template.html'), 'utf-8');
 const helperScript = fs.readFileSync(path.join(__dirname, 'helper.js'), 'utf-8');
-const helperInjection = '<script>\n' + helperScript + '\n</script>';
+// The helper reads the served screen's id (see currentScreen in screen.cjs) from its own tag and
+// puts it on every event, so wait-answers.mjs can ignore answers sent from another screen.
+function helperInjection(screenId) {
+  const attr = String(screenId).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  return '<script data-screen="' + attr + '">\n' + helperScript + '\n</script>';
+}
 
 // ========== Helper Functions ==========
 
@@ -196,19 +202,6 @@ function isFullDocument(html) {
 
 function wrapInFrame(content) {
   return frameTemplate.replace('<!-- CONTENT -->', () => content);
-}
-
-function getNewestScreen() {
-  const files = fs.readdirSync(CONTENT_DIR)
-    .filter(f => !f.startsWith('.') && f.endsWith('.html'))
-    .map(f => {
-      const fp = path.join(CONTENT_DIR, f);
-      if (!isRegularFileInsideContentDir(fp)) return null;
-      return { path: fp, mtime: fs.statSync(fp).mtime.getTime() };
-    })
-    .filter(Boolean)
-    .sort((a, b) => b.mtime - a.mtime);
-  return files.length > 0 ? files[0].path : null;
 }
 
 function urlHostForHttp(host) {
@@ -233,21 +226,6 @@ function browserLauncherForPlatform(url, {
   }
   if (env.DISPLAY || env.WAYLAND_DISPLAY) return { bin: 'xdg-open', args: [url] };
   return null;
-}
-
-function isRegularFileInsideContentDir(filePath) {
-  let stat, realContentDir, realFilePath;
-  try {
-    stat = fs.lstatSync(filePath);
-    if (stat.isSymbolicLink()) return false;
-    if (!stat.isFile()) return false;
-    if (stat.nlink !== 1) return false;
-    realContentDir = fs.realpathSync(CONTENT_DIR);
-    realFilePath = fs.realpathSync(filePath);
-  } catch (e) {
-    return false;
-  }
-  return realFilePath.startsWith(realContentDir + path.sep);
 }
 
 // ========== Authentication ==========
@@ -322,6 +300,9 @@ function handleRequest(req, res) {
     return;
   }
   touchActivity(); // only authorized requests count as activity
+  // wait-answers.mjs checks that the server answering this URL belongs to its own session: a restart
+  // starts a new session on the same port and key.
+  res.setHeader('X-Preview-Session', path.basename(SESSION_DIR));
 
   // Mirror the key into a cookie so same-origin subresources (/files/*) can
   // authenticate after bootstrap. HttpOnly keeps it away from page scripts; the
@@ -335,16 +316,15 @@ function handleRequest(req, res) {
     res.writeHead(200, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
     res.end(bootstrapPage(keyFromQuery));
   } else if (req.method === 'GET' && pathname === '/') {
-    const screenFile = getNewestScreen();
-    let html = screenFile
-      ? (raw => isFullDocument(raw) ? raw : wrapInFrame(raw))(fs.readFileSync(screenFile, 'utf-8'))
-      : waitingPage();
+    const screen = currentScreen(CONTENT_DIR);
+    let html = screen.raw === null
+      ? waitingPage()
+      : isFullDocument(screen.raw) ? screen.raw : wrapInFrame(screen.raw);
 
-    if (html.includes('</body>')) {
-      html = html.replace('</body>', helperInjection + '\n</body>');
-    } else {
-      html += helperInjection;
-    }
+    // The helper goes after the whole document. A screen can contain the text `</body>` earlier, in
+    // a comment or a script string, and a helper inserted there would never run. Browsers move a
+    // script after `</html>` into the body and run it once everything before it is parsed.
+    html += helperInjection(screen.id);
 
     res.writeHead(200, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
     res.end(html);
@@ -353,7 +333,7 @@ function handleRequest(req, res) {
     const filePath = path.join(CONTENT_DIR, fileName);
     // Reject empty/dotfile names and anything that isn't a regular file —
     // `/files/` would otherwise resolve to CONTENT_DIR and crash readFileSync (EISDIR).
-    if (!fileName || fileName.startsWith('.') || !isRegularFileInsideContentDir(filePath)) {
+    if (!fileName || fileName.startsWith('.') || !isRegularFileInsideContentDir(CONTENT_DIR, filePath)) {
       res.writeHead(404, securityHeaders());
       res.end('Not found');
       return;
@@ -388,6 +368,9 @@ function handleUpgrade(req, socket) {
 
   let buffer = Buffer.alloc(0);
   clients.add(socket);
+  // A page that was disconnected when the screen changed missed the watcher's broadcast, and answers
+  // sent from it would never count. Tell every page that connects which screen is shown now.
+  socket.write(encodeFrame(OPCODES.TEXT, Buffer.from(JSON.stringify({ type: 'screen', screen: currentScreen(CONTENT_DIR).id }))));
 
   socket.on('data', (chunk) => {
     buffer = Buffer.concat([buffer, chunk]);
@@ -405,7 +388,7 @@ function handleUpgrade(req, socket) {
 
       switch (result.opcode) {
         case OPCODES.TEXT:
-          handleMessage(result.payload.toString());
+          handleMessage(result.payload.toString(), socket);
           break;
         case OPCODES.CLOSE:
           socket.end(encodeFrame(OPCODES.CLOSE, Buffer.alloc(0)));
@@ -431,7 +414,7 @@ function handleUpgrade(req, socket) {
   socket.on('error', () => clients.delete(socket));
 }
 
-function handleMessage(text) {
+function handleMessage(text, socket) {
   let event;
   try {
     event = JSON.parse(text);
@@ -441,9 +424,26 @@ function handleMessage(text) {
   }
   touchActivity();
   console.log(JSON.stringify({ source: 'user-event', ...event }));
-  if (event && event.choice) {
+  const submitted = Boolean(event && event.type === 'submit');
+  // A page that has not yet heard of a screen change can still send from the old screen. Those
+  // answers would never count, so the server keeps and acknowledges a submission only for the screen
+  // it shows, or while it shows none (after a restart, before the agent copies the screen back). The
+  // page that sent it hears which screen is shown now and reloads to it.
+  const shown = submitted ? currentScreen(CONTENT_DIR).id : '';
+  if (shown && event.screen !== shown) {
+    const screenNow = encodeFrame(OPCODES.TEXT, Buffer.from(JSON.stringify({ type: 'screen', screen: shown })));
+    try { socket.write(screenNow); } catch (e) { /* the page hears the screen again when it reconnects */ }
+    return;
+  }
+  if (event && (event.choice || submitted)) {
     const eventsFile = path.join(STATE_DIR, 'events');
     fs.appendFileSync(eventsFile, JSON.stringify(event) + '\n');
+  }
+  // The answers are on disk for wait-answers.mjs now. Only the page that sent them hears so, with the
+  // submission's id, because another open page (desktop next to phone) sent nothing.
+  if (submitted) {
+    const ack = encodeFrame(OPCODES.TEXT, Buffer.from(JSON.stringify({ type: 'answers-received', id: event.id })));
+    try { socket.write(ack); } catch (e) { /* the page sends again once it reconnects */ }
   }
 }
 
@@ -522,15 +522,15 @@ function startServer() {
 
       if (!knownFiles.has(filename)) {
         knownFiles.add(filename);
-        const eventsFile = path.join(STATE_DIR, 'events');
-        if (fs.existsSync(eventsFile)) fs.unlinkSync(eventsFile);
         console.log(JSON.stringify({ type: 'screen-added', file: filePath }));
         maybeOpenBrowser();
       } else {
         console.log(JSON.stringify({ type: 'screen-updated', file: filePath }));
       }
 
-      broadcast({ type: 'reload' });
+      // Pages compare this with their own screen and reload only for a different one, so a file
+      // written again with the same content, as a restart copies it back, keeps their picks.
+      broadcast({ type: 'screen', screen: currentScreen(CONTENT_DIR).id });
     }, 100));
   });
   watcher.on('error', (err) => console.error('fs.watch error:', err.message));
