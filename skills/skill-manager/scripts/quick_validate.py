@@ -4,7 +4,8 @@ Validate a skill directory against the Agent Skills spec and the documented
 behavior of the agents that load skills.
 
 Levels:
-  ERROR      Exit 1. The skill breaks a spec rule that clients enforce.
+  ERROR      Exit 1. SKILL.md or its frontmatter cannot be read, or `name` or
+             `description` breaks the spec.
   WARNING    Exit 0. A client ignores, drops, or rejects part of the skill.
   RECOMMEND  Exit 0. Authoring guidance from the spec and vendor docs.
 
@@ -53,6 +54,10 @@ TOC_MIN_LINES = 100
 MIN_DESCRIPTION = 30
 MAX_LISTED_LINKS = 5
 RESERVED_NAME_WORDS = ("anthropic", "claude")
+# Anthropic's package_skill.py leaves these folders out of a .skill archive, so
+# a SKILL.md inside them never reaches an upload.
+UNPACKAGED_DIRS = {"__pycache__", "node_modules"}
+UNPACKAGED_ROOT_DIRS = {"evals"}
 VAGUE_NAMES = {"helper", "utils", "tools", "documents", "data", "files"}
 
 # The closing match stays as loose as the original validator's `\n---`, so no
@@ -119,6 +124,7 @@ def collect_findings(skill_path):
     body = text[match.end():]
     _check_body(text, body, add)
     _check_references(skill_dir, body, add)
+    _check_extra_skill_md(skill_dir, add)
     _check_openai_yaml(skill_dir, add)
     return findings
 
@@ -229,11 +235,13 @@ def _check_optional_fields(frontmatter, add):
     if "compatibility" in frontmatter:
         compatibility = frontmatter["compatibility"]
         if not isinstance(compatibility, str):
-            add("error", "compatibility-type",
-                f"`compatibility` must be a string, got {type(compatibility).__name__} (spec)")
+            add("warning", "compatibility-type",
+                f"`compatibility` must be a string, got {type(compatibility).__name__}; skills-ref and claude.ai "
+                f"uploads reject it (spec)")
         elif not 1 <= len(compatibility.strip()) <= MAX_COMPATIBILITY:
-            add("error", "compatibility-length",
-                f"`compatibility` must have 1-{MAX_COMPATIBILITY} characters; it has {len(compatibility.strip())} (spec)")
+            add("warning", "compatibility-length",
+                f"`compatibility` has {len(compatibility.strip())} characters; the spec allows 1-{MAX_COMPATIBILITY}, "
+                f"and skills-ref and claude.ai uploads reject longer values (spec)")
 
     if "license" in frontmatter and not isinstance(frontmatter["license"], str):
         add("warning", "license-type", "`license` should be a license name or the name of a bundled license file (spec)")
@@ -356,6 +364,21 @@ def _listing(items, limit=3):
 
 def _has_toc(head):
     return any(TOC_HEADING.match(line) for line in head) or sum("](#" in line for line in head) >= 3
+
+
+def _check_extra_skill_md(skill_dir, add):
+    top = os.fspath(skill_dir)
+    extras = []
+    for folder, subfolders, files in os.walk(top):
+        subfolders[:] = sorted(name for name in subfolders if name not in UNPACKAGED_DIRS
+                               and not (folder == top and name in UNPACKAGED_ROOT_DIRS))
+        if folder != top and "SKILL.md" in files:
+            extras.append(os.path.relpath(os.path.join(folder, "SKILL.md"), top))
+    if extras:
+        add("warning", "extra-skill-md",
+            f"The skill holds more SKILL.md files: {_listing(extras)}. claude.ai uploads and the Skills API accept "
+            f"one SKILL.md per skill; rename supporting docs or package each skill on its own. "
+            f"(Anthropic skill-creator)")
 
 
 def _check_openai_yaml(skill_dir, add):

@@ -33,12 +33,16 @@ class QuickValidateTest(unittest.TestCase):
         extra = 'license: Apache-2.0\ncompatibility: Requires Python 3.14+ and uv\nmetadata:\n  version: "1.0"\n'
         self.assertEqual(validate(skill_md(extra)), (True, "Skill is valid!"))
 
-    def test_unknown_keys_warn_without_failing(self):
-        valid, report = validate(skill_md("when_to_use: Use for PDFs.\nversion: 1.2.0\n"))
+    def test_upload_rejections_warn_without_failing(self):
+        extra = f"when_to_use: Use for PDFs.\nversion: 1.2.0\ncompatibility: {'x' * 501}\n"
+        files = {"sub/SKILL.md": "---\nname: sub\n---\n", "node_modules/pkg/SKILL.md": ""}
+        valid, report = validate(skill_md(extra), files=files)
         self.assertTrue(valid)
         self.assertRegex(report, r"WARNING .*\[claude-code-field\] `when_to_use` .*Codex")
         self.assertRegex(report, r"WARNING .*\[unknown-field\] `version` .*metadata")
-        self.assertTrue(report.splitlines()[-1].startswith("Skill is valid! (2 warnings"))
+        self.assertIn("[compatibility-length]", report)
+        self.assertIn("more SKILL.md files: sub/SKILL.md.", report)
+        self.assertTrue(report.splitlines()[-1].startswith("Skill is valid! (4 warnings"))
 
     def test_misspelled_key_suggests_the_field(self):
         valid, report = validate(skill_md("when_tu_use: Use for PDFs.\n"))
@@ -50,7 +54,6 @@ class QuickValidateTest(unittest.TestCase):
             "missing description": "---\nname: pdf-processing\n---\n\nBody\n",
             "uppercase name": skill_md(name="PDF-Processing"),
             "long description": skill_md(description="x" * 1025),
-            "long compatibility": skill_md(f"compatibility: {'x' * 501}\n"),
         }
         for label, content in cases.items():
             with self.subTest(label):

@@ -46,12 +46,14 @@ def package_skill(skill_path, output_dir=None):
 
     # Run validation before packaging
     print("🔍 Validating skill...")
-    valid, message = validate_skill(skill_path)
+    # The report lists errors, warnings, and recommendations, one per line.
+    # Warnings name the fields that claude.ai uploads reject, so print them all.
+    valid, report = validate_skill(skill_path)
+    print(report)
     if not valid:
-        print(f"❌ Validation failed: {message}")
-        print("   Please fix the validation errors before packaging.")
+        print("❌ Fix the errors above before packaging.")
         return None
-    print(f"✅ {message}\n")
+    print()
 
     # Determine output location
     skill_name = skill_path.name
