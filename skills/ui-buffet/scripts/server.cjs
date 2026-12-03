@@ -441,10 +441,13 @@ function handleMessage(text) {
   }
   touchActivity();
   console.log(JSON.stringify({ source: 'user-event', ...event }));
-  if (event && event.choice) {
+  const submitted = Boolean(event && event.type === 'submit');
+  if (event && (event.choice || submitted)) {
     const eventsFile = path.join(STATE_DIR, 'events');
     fs.appendFileSync(eventsFile, JSON.stringify(event) + '\n');
   }
+  // The answers are on disk for wait-answers.mjs now, so the page can tell the user they arrived.
+  if (submitted) broadcast({ type: 'answers-received' });
 }
 
 function broadcast(msg) {

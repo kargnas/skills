@@ -95,6 +95,7 @@
       let data;
       try { data = JSON.parse(msg.data); } catch (e) { return; }
       if (data.type === 'reload') window.location.reload();
+      if (data.type === 'answers-received') markSent();
     };
 
     ws.onclose = () => {
@@ -154,5 +155,44 @@
     window.selectedChoice = el.dataset.choice;
   };
 
+  // Every [data-question] block is one question. A screen with any of them gets a send
+  // button at the end, which sends all picks and free text as one 'submit' event; the
+  // server stores it, and the agent waiting in wait-answers.mjs continues with it.
+  const ko = navigator.language.startsWith('ko');
+  let sendButton = null;
+
+  function collectAnswers() {
+    return Array.from(document.querySelectorAll('[data-question]'), (block) => ({
+      question: block.dataset.question,
+      choices: Array.from(block.querySelectorAll('[data-choice].selected'), (el) => el.dataset.choice),
+      note: Array.from(block.querySelectorAll('textarea'), (el) => el.value.trim()).filter(Boolean).join('\n')
+    }));
+  }
+
+  function markSent() {
+    if (!sendButton) return;
+    sendButton.textContent = ko ? '보냈습니다 ✓' : 'Sent ✓';
+    sendButton.style.background = 'var(--success, #34c759)';
+  }
+
+  function addSendButton() {
+    if (!document.querySelector('[data-question]')) return;
+    sendButton = document.createElement('button');
+    sendButton.type = 'button';
+    sendButton.textContent = ko ? '답변 보내기' : 'Send answers';
+    // Self-styled like the tombstone, so it looks the same on framed and full-document screens.
+    sendButton.style.cssText = 'display:block;width:100%;min-height:48px;margin-top:2rem;padding:0.75rem 1rem;' +
+      'border:0;border-radius:12px;background:var(--accent, #0071e3);color:#fff;font:inherit;font-weight:600;cursor:pointer';
+    sendButton.onclick = () => {
+      // One send per screen: the agent continues with the first answers it receives.
+      sendButton.disabled = true;
+      sendButton.style.cursor = 'default';
+      sendButton.textContent = ko ? '보내는 중…' : 'Sending…';
+      sendEvent({ type: 'submit', answers: collectAnswers() });
+    };
+    (document.getElementById('frame-content') || document.body).appendChild(sendButton);
+  }
+
+  addSendButton();
   connect();
 })();

@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+// Waits for the answers the user sends with the preview page's send button. The server
+// appends them to <state_dir>/events as a 'submit' event; this prints the newest one as
+// one JSON line and exits 0. Pushing a new screen clears that file, so only answers to
+// the current screen count.
+//
+// Exit 3: --timeout passed without answers; run it again to keep waiting.
+// Exit 2: the server stopped answering; restart it and run this again.
+//
+// Usage: wait-answers.mjs <state_dir> [--timeout <seconds>]
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const args = process.argv.slice(2);
+const flag = args.indexOf('--timeout');
+const timeoutMs = flag === -1 ? Infinity : Number(args[flag + 1]) * 1000;
+const stateDir = args.find((arg, i) => !arg.startsWith('--') && (flag === -1 || i !== flag + 1));
+if (!stateDir || !(timeoutMs > 0)) {
+  console.error('usage: wait-answers.mjs <state_dir> [--timeout <seconds>]');
+  process.exit(1);
+}
+
+function newestSubmit() {
+  let lines;
+  try {
+    lines = readFileSync(join(stateDir, 'events'), 'utf-8').trim().split('\n');
+  } catch {
+    return null; // nothing clicked or sent on this screen yet
+  }
+  return lines.reverse().find((line) => {
+    try { return JSON.parse(line).type === 'submit'; } catch { return false; }
+  }) ?? null;
+}
+
+// A killed server leaves server-info behind, so only a request proves that it runs. The
+// request also counts as activity, so the server does not stop for idleness while the user decides.
+async function serverAnswers() {
+  try {
+    const { url } = JSON.parse(readFileSync(join(stateDir, 'server-info'), 'utf-8'));
+    return (await fetch(url, { signal: AbortSignal.timeout(5000) })).ok;
+  } catch {
+    return false;
+  }
+}
+
+const started = Date.now();
+for (let tick = 0; ; tick++) {
+  const answers = newestSubmit();
+  if (answers) {
+    console.log(answers);
+    process.exit(0);
+  }
+  if (tick % 10 === 0 && !(await serverAnswers())) {
+    console.error(`wait-answers.mjs: the preview server for ${stateDir} is not answering`);
+    process.exit(2);
+  }
+  if (Date.now() - started >= timeoutMs) process.exit(3);
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+}
