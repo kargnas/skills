@@ -8,7 +8,7 @@
 //
 // Usage: wait-answers.mjs <state_dir> [--timeout <seconds>]
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import screens from './screen.cjs';
 
 const args = process.argv.slice(2);
@@ -49,12 +49,15 @@ function newestSubmit() {
   }) ?? null;
 }
 
-// A killed server leaves server-info behind, so only a request proves that it runs. The
-// request also counts as activity, so the server does not stop for idleness while the user decides.
+// A killed server leaves server-info behind, so only a request proves that it runs. The answer must
+// come from this session's server: a restart starts a new session on the same port and key, and pages
+// then send to that session's events, which this waiter never reads. The request also counts as
+// activity, so the server does not stop for idleness while the user decides.
 async function serverAnswers() {
   try {
     const { url } = JSON.parse(readFileSync(join(stateDir, 'server-info'), 'utf-8'));
-    return (await fetch(url, { signal: AbortSignal.timeout(5000) })).ok;
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    return res.ok && res.headers.get('x-preview-session') === basename(resolve(stateDir, '..'));
   } catch {
     return false;
   }

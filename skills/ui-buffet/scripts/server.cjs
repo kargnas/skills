@@ -300,6 +300,9 @@ function handleRequest(req, res) {
     return;
   }
   touchActivity(); // only authorized requests count as activity
+  // wait-answers.mjs checks that the server answering this URL belongs to its own session: a restart
+  // starts a new session on the same port and key.
+  res.setHeader('X-Preview-Session', path.basename(SESSION_DIR));
 
   // Mirror the key into a cookie so same-origin subresources (/files/*) can
   // authenticate after bootstrap. HttpOnly keeps it away from page scripts; the
@@ -422,6 +425,16 @@ function handleMessage(text, socket) {
   touchActivity();
   console.log(JSON.stringify({ source: 'user-event', ...event }));
   const submitted = Boolean(event && event.type === 'submit');
+  // A page that has not yet heard of a screen change can still send from the old screen. Those
+  // answers would never count, so the server keeps and acknowledges a submission only for the screen
+  // it shows, or while it shows none (after a restart, before the agent copies the screen back). The
+  // page that sent it hears which screen is shown now and reloads to it.
+  const shown = submitted ? currentScreen(CONTENT_DIR).id : '';
+  if (shown && event.screen !== shown) {
+    const screenNow = encodeFrame(OPCODES.TEXT, Buffer.from(JSON.stringify({ type: 'screen', screen: shown })));
+    try { socket.write(screenNow); } catch (e) { /* the page hears the screen again when it reconnects */ }
+    return;
+  }
   if (event && (event.choice || submitted)) {
     const eventsFile = path.join(STATE_DIR, 'events');
     fs.appendFileSync(eventsFile, JSON.stringify(event) + '\n');

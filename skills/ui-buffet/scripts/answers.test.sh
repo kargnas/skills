@@ -6,9 +6,10 @@
 # ignores files that the server never shows, keeps the answers when the same content is written
 # again, and does not count them once the content changes or a new screen appears (exit 3 at
 # --timeout). Once the server is gone it exits 2 instead of waiting forever, but it first reads
-# the answers that the server stored right before it stopped. Last comes the
-# documented restart: the new session starts empty, a page that reconnects before the screen is
-# copied back hears no screen and resends its answers, and the copy names the same screen.
+# the answers that the server stored right before it stopped. A submission from an older screen is
+# neither stored nor acknowledged. Last comes the documented restart: the new session starts empty,
+# a page that reconnects before the screen is copied back hears no screen and resends its answers,
+# the copy names the same screen, and a waiter left on the old session exits 2.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -142,6 +143,27 @@ if (named.at(-1) !== shown || named.some((s) => s && s !== shown)) {
 process.exit(0);
 NODE
 
+# A page that has not heard of a screen change yet sends from an older screen. The server must not
+# acknowledge answers that will never count; it tells that page which screen is shown now instead.
+cat > "$TMP/stale.mjs" <<'NODE'
+import { connect, sleep } from './page.mjs';
+
+const [url, stale] = process.argv.slice(2);
+const page = await connect(url);
+await sleep(200);
+const shown = page.frames.find((f) => f.type === 'screen')?.screen;
+const before = page.frames.length;
+page.send({ type: 'submit', id: 's1', screen: stale, timestamp: Date.now(), answers: [] });
+await sleep(500);
+const acked = page.frames.some((f) => f.type === 'answers-received');
+const told = page.frames.slice(before).some((f) => f.type === 'screen' && f.screen === shown);
+if (!shown || shown === stale || acked || !told) {
+  console.error('answers from an older screen were acknowledged: ' + JSON.stringify(page.frames));
+  process.exit(1);
+}
+process.exit(0);
+NODE
+
 # The server stores answers before it acknowledges them and can stop right after. This fake server
 # stores a submission when the waiter checks on it and then drops the connection, so the waiter
 # sees a dead server; it must still print the answers instead of exiting 2 without them.
@@ -225,6 +247,8 @@ waiter --timeout 1 >/dev/null || status=$?
 [ "$status" = 3 ] || fail "expected exit 3 for a new screen without answers, got $status"
 SHOWN=$(curl -s -b "$jar" "${URL%%\?*}" | grep -o 'data-screen="[^"]*"' | cut -d'"' -f2 || true)
 case "$SHOWN" in concepts-v2.html#*) ;; *) fail "unexpected screen before the restart: $SHOWN" ;; esac
+node "$TMP/stale.mjs" "$URL" "concepts.html#000000000000" || fail "the older-screen check failed"
+if grep -q '"id":"s1"' "$STATE_DIR/events"; then fail "answers from an older screen were stored"; fi
 # stop-server.sh deletes a session under /tmp, as on Linux CI, so keep the screen to copy back.
 cp "$SCREEN_DIR/concepts-v2.html" "$TMP/shown.html"
 
@@ -243,4 +267,12 @@ case "$answers" in
   *'"id":"r1"'*) ;;
   *) fail "unexpected answers after the restart: $answers" ;;
 esac
+
+# A waiter still bound to the old session after a restart: a killed server leaves server-info behind,
+# and its URL now reaches the new session's server. The waiter must exit 2, not read old events forever.
+mkdir -p "$TMP/old-session/state" "$TMP/old-session/content"
+cp "$STATE_DIR/server-info" "$TMP/old-session/state/server-info"
+status=0
+node "$SCRIPT_DIR/wait-answers.mjs" "$TMP/old-session/state" --timeout 3 >/dev/null 2>&1 || status=$?
+[ "$status" = 2 ] || fail "a waiter for the old session followed the new server, exit $status"
 echo "answers.test.sh: ok"
