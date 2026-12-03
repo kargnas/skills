@@ -1,10 +1,9 @@
 ---
 name: minimal-frontend
-description: A default fallback design system for app UI and standalone HTML report pages, covering theme tokens, type and density scale, status colors, container-first responsive rules, anti-slop, and accessibility.
-when_to_use: Use when starting frontend work in a project with no existing design system, when asked to make a report.
+description: A default fallback design system for app UI and standalone HTML report pages, covering theme tokens, type and density scale, status colors, container-first responsive rules, anti-slop, and accessibility. Use when starting frontend work in a project with no existing design system, when asked to make a report.
 metadata:
   author: kargnas
-  version: "0.16.1"
+  version: "0.16.2"
   argument-hint: <file-or-pattern>
 ---
 
