@@ -176,12 +176,18 @@ NODE
 node "$TMP/late.mjs" "$SCRIPT_DIR" "$TMP/late" || fail "answers stored right before the server stopped were lost"
 
 start
-echo '<section data-question="concept"><div class="cards"></div></section>' > "$SCREEN_DIR/concepts.html"
+# A screen can contain the text </body> before its end, here in a comment. The helper must still come
+# after the whole screen, or it lands in the comment and the page gets no send button.
+echo '<!-- an earlier </body> --><section data-question="concept"><div class="cards"></div></section>' > "$SCREEN_DIR/concepts.html"
 sleep 0.5 # the server notices a new screen after a 100 ms debounce
 
 jar="$TMP/cookies"
 curl -s -o /dev/null -c "$jar" "$URL"
-curl -s -b "$jar" "${URL%%\?*}" | grep -q 'data-screen="concepts.html#' || fail "the page does not name its screen"
+page=$(curl -s -b "$jar" "${URL%%\?*}")
+case "$page" in
+  *'data-question="concept"'*'<script data-screen="concepts.html#'*'</script>') ;;
+  *) fail "the page does not end with the helper that names its screen" ;;
+esac
 
 status=0
 waiter --timeout 1 >/dev/null || status=$?

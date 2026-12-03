@@ -219,6 +219,9 @@
     (document.getElementById('frame-content') || document.body).appendChild(sendButton);
   }
 
-  addSendButton();
+  // Add the button once the document is parsed, so that blocks which the screen's own scripts add
+  // while it loads get it too.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addSendButton);
+  else addSendButton();
   connect();
 })();

@@ -318,13 +318,10 @@ function handleRequest(req, res) {
       ? waitingPage()
       : isFullDocument(screen.raw) ? screen.raw : wrapInFrame(screen.raw);
 
-    const injection = helperInjection(screen.id);
-    if (html.includes('</body>')) {
-      // A function replacement, so a `$` in the screen name or the helper is not read as a pattern.
-      html = html.replace('</body>', () => injection + '\n</body>');
-    } else {
-      html += injection;
-    }
+    // The helper goes after the whole document. A screen can contain the text `</body>` earlier, in
+    // a comment or a script string, and a helper inserted there would never run. Browsers move a
+    // script after `</html>` into the body and run it once everything before it is parsed.
+    html += helperInjection(screen.id);
 
     res.writeHead(200, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
     res.end(html);
