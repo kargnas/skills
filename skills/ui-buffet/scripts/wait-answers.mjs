@@ -7,8 +7,9 @@
 // Exit 2: the server stopped answering; restart it and run this again.
 //
 // Usage: wait-answers.mjs <state_dir> [--timeout <seconds>]
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import screens from './screen.cjs';
 
 const args = process.argv.slice(2);
 const flag = args.indexOf('--timeout');
@@ -19,16 +20,12 @@ if (!stateDir || !(timeoutMs > 0)) {
   process.exit(1);
 }
 
-// The screen the server shows: the newest .html file in the session's content folder, the
-// rule getNewestScreen() in server.cjs uses. The events file keeps earlier screens' events,
-// so only a submission that names this screen answers it.
-function currentScreen() {
-  const dir = join(stateDir, '..', 'content');
+// The events file keeps earlier screens' events, so only a submission that names the screen
+// shown now answers it. screen.cjs decides that screen for the server too. Reading the session's
+// files instead of asking the server still finds answers that a server stopped after storing.
+function shownScreen() {
   try {
-    return readdirSync(dir)
-      .filter((name) => !name.startsWith('.') && name.endsWith('.html'))
-      .map((name) => ({ name, mtime: statSync(join(dir, name)).mtimeMs }))
-      .sort((a, b) => b.mtime - a.mtime)[0]?.name ?? null;
+    return screens.currentScreen(join(stateDir, '..', 'content')).id;
   } catch {
     return null;
   }
@@ -41,7 +38,7 @@ function newestSubmit() {
   } catch {
     return null; // nothing clicked or sent on this screen yet
   }
-  const screen = currentScreen();
+  const screen = shownScreen();
   return lines.reverse().find((line) => {
     try {
       const event = JSON.parse(line);

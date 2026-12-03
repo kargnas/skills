@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { isRegularFileInsideContentDir, currentScreen } = require('./screen.cjs');
 
 // ========== WebSocket Protocol (RFC 6455) ==========
 
@@ -185,10 +186,10 @@ location.replace('/');
 
 const frameTemplate = fs.readFileSync(path.join(__dirname, 'frame-template.html'), 'utf-8');
 const helperScript = fs.readFileSync(path.join(__dirname, 'helper.js'), 'utf-8');
-// The helper reads the served screen's name from its own tag and puts it on a submission, so
-// wait-answers.mjs can ignore answers sent from an older screen.
-function helperInjection(screenName) {
-  const attr = String(screenName).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+// The helper reads the served screen's id (see currentScreen in screen.cjs) from its own tag and
+// puts it on every event, so wait-answers.mjs can ignore answers sent from another screen.
+function helperInjection(screenId) {
+  const attr = String(screenId).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
   return '<script data-screen="' + attr + '">\n' + helperScript + '\n</script>';
 }
 
@@ -201,19 +202,6 @@ function isFullDocument(html) {
 
 function wrapInFrame(content) {
   return frameTemplate.replace('<!-- CONTENT -->', () => content);
-}
-
-function getNewestScreen() {
-  const files = fs.readdirSync(CONTENT_DIR)
-    .filter(f => !f.startsWith('.') && f.endsWith('.html'))
-    .map(f => {
-      const fp = path.join(CONTENT_DIR, f);
-      if (!isRegularFileInsideContentDir(fp)) return null;
-      return { path: fp, mtime: fs.statSync(fp).mtime.getTime() };
-    })
-    .filter(Boolean)
-    .sort((a, b) => b.mtime - a.mtime);
-  return files.length > 0 ? files[0].path : null;
 }
 
 function urlHostForHttp(host) {
@@ -238,21 +226,6 @@ function browserLauncherForPlatform(url, {
   }
   if (env.DISPLAY || env.WAYLAND_DISPLAY) return { bin: 'xdg-open', args: [url] };
   return null;
-}
-
-function isRegularFileInsideContentDir(filePath) {
-  let stat, realContentDir, realFilePath;
-  try {
-    stat = fs.lstatSync(filePath);
-    if (stat.isSymbolicLink()) return false;
-    if (!stat.isFile()) return false;
-    if (stat.nlink !== 1) return false;
-    realContentDir = fs.realpathSync(CONTENT_DIR);
-    realFilePath = fs.realpathSync(filePath);
-  } catch (e) {
-    return false;
-  }
-  return realFilePath.startsWith(realContentDir + path.sep);
 }
 
 // ========== Authentication ==========
@@ -340,12 +313,12 @@ function handleRequest(req, res) {
     res.writeHead(200, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
     res.end(bootstrapPage(keyFromQuery));
   } else if (req.method === 'GET' && pathname === '/') {
-    const screenFile = getNewestScreen();
-    let html = screenFile
-      ? (raw => isFullDocument(raw) ? raw : wrapInFrame(raw))(fs.readFileSync(screenFile, 'utf-8'))
-      : waitingPage();
+    const screen = currentScreen(CONTENT_DIR);
+    let html = screen.raw === null
+      ? waitingPage()
+      : isFullDocument(screen.raw) ? screen.raw : wrapInFrame(screen.raw);
 
-    const injection = helperInjection(screenFile ? path.basename(screenFile) : '');
+    const injection = helperInjection(screen.id);
     if (html.includes('</body>')) {
       // A function replacement, so a `$` in the screen name or the helper is not read as a pattern.
       html = html.replace('</body>', () => injection + '\n</body>');
@@ -360,7 +333,7 @@ function handleRequest(req, res) {
     const filePath = path.join(CONTENT_DIR, fileName);
     // Reject empty/dotfile names and anything that isn't a regular file —
     // `/files/` would otherwise resolve to CONTENT_DIR and crash readFileSync (EISDIR).
-    if (!fileName || fileName.startsWith('.') || !isRegularFileInsideContentDir(filePath)) {
+    if (!fileName || fileName.startsWith('.') || !isRegularFileInsideContentDir(CONTENT_DIR, filePath)) {
       res.writeHead(404, securityHeaders());
       res.end('Not found');
       return;
@@ -395,6 +368,9 @@ function handleUpgrade(req, socket) {
 
   let buffer = Buffer.alloc(0);
   clients.add(socket);
+  // A page that was disconnected when the screen changed missed the 'reload' broadcast, and answers
+  // sent from it would never count. Tell every page that connects which screen is shown now.
+  socket.write(encodeFrame(OPCODES.TEXT, Buffer.from(JSON.stringify({ type: 'screen', screen: currentScreen(CONTENT_DIR).id }))));
 
   socket.on('data', (chunk) => {
     buffer = Buffer.concat([buffer, chunk]);

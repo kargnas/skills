@@ -2,9 +2,10 @@
   const MIN_RECONNECT_MS = 500;
   const MAX_RECONNECT_MS = 30000;
   const TOMBSTONE_AFTER_MS = 15000; // show the "paused" overlay after this long disconnected
-  // server.cjs names the screen it served on this script tag. Every event carries the name, so
-  // wait-answers.mjs can ignore answers that an older screen sent. Read it now: currentScript is null later.
-  const screen = (document.currentScript && document.currentScript.dataset.screen) || null;
+  // server.cjs puts the id of the screen it served (file name and content hash) on this script tag.
+  // Every event carries it, so wait-answers.mjs can ignore answers that another screen sent. The
+  // waiting page has an empty id. Read it now: currentScript is null later.
+  const screen = (document.currentScript && document.currentScript.dataset.screen) || '';
 
   // Next backoff delay (doubles, capped).
   function nextReconnectDelay(current, max) {
@@ -34,7 +35,9 @@
     return scheme + window.location.host + (key ? '/?key=' + encodeURIComponent(key) : '');
   }
 
-  function reloadAfterRecovery() {
+  // Reload through the keyed bootstrap when possible, so the cookie is refreshed before the
+  // visible URL returns to bare /.
+  function reloadWithKey() {
     const key = sessionKey();
     if (key) {
       window.location.replace('/?key=' + encodeURIComponent(key));
@@ -80,25 +83,26 @@
     ws = new WebSocket(websocketUrl());
 
     ws.onopen = () => {
-      const recovered = tombstoneShown;
       everConnected = true;
       disconnectedSince = null;
       reconnectDelay = MIN_RECONNECT_MS;
       tombstoneShown = false;
+      const tombstone = document.getElementById('bs-tombstone');
+      if (tombstone) tombstone.remove();
       setStatus('connected');
       eventQueue.forEach(e => ws.send(JSON.stringify(e)));
       eventQueue = [];
       sendAnswers();
-      // Recovered from a tombstoned outage (e.g. the server restarted on the same
-      // port) — reload through the keyed bootstrap when possible so the cookie is
-      // refreshed before the visible URL returns to bare /.
-      if (recovered) reloadAfterRecovery();
     };
 
     ws.onmessage = (msg) => {
       let data;
       try { data = JSON.parse(msg.data); } catch (e) { return; }
       if (data.type === 'reload') window.location.reload();
+      // The server names the screen it shows now on every connect. The page stays when that is
+      // still its own screen, so an outage (even a server restart) keeps the picks and a pending
+      // submission; a page that missed a screen change reloads to the screen the agent waits on.
+      if (data.type === 'screen' && data.screen !== screen) reloadWithKey();
       if (data.type === 'answers-received' && pendingAnswers && data.id === pendingAnswers.id) {
         pendingAnswers = null;
         markSent();

@@ -192,15 +192,15 @@ Add `data-multiselect` to the container to allow several selections.
 
 ## Browser Events Format
 
-Clicks and the send are appended to `$STATE_DIR/events`, one JSON object per line. Each names the `screen` file it came from, and the file keeps the events of earlier screens too.
+Clicks and the send are appended to `$STATE_DIR/events`, one JSON object per line. Each names the `screen` it came from: the file name and a hash of the file's content. The file keeps the events of earlier screens too.
 
 ```jsonl
-{"type":"click","choice":"recommended","text":"1. My recommendation …","screen":"concepts.html","timestamp":1706000101}
-{"type":"click","choice":"7-days","text":"A 7 days …","screen":"concepts.html","timestamp":1706000108}
-{"type":"submit","id":"m2k7q1x9f3","screen":"concepts.html","answers":[{"question":"concept","choices":["recommended"],"note":""},{"question":"trial-length","choices":["7-days"],"note":"14 days for teams"}],"timestamp":1706000130}
+{"type":"click","choice":"recommended","text":"1. My recommendation …","screen":"concepts.html#3b7f0c9e21aa","timestamp":1706000101}
+{"type":"click","choice":"7-days","text":"A 7 days …","screen":"concepts.html#3b7f0c9e21aa","timestamp":1706000108}
+{"type":"submit","id":"m2k7q1x9f3","screen":"concepts.html#3b7f0c9e21aa","answers":[{"question":"concept","choices":["recommended"],"note":""},{"question":"trial-length","choices":["7-days"],"note":"14 days for teams"}],"timestamp":1706000130}
 ```
 
-`wait-answers.mjs` prints the newest `submit` line from the screen shown now. Each `answers` entry is one `data-question` block: `choices` lists the `data-choice` slugs selected in it, and `note` holds the text typed into its textarea. The clicks on the same screen before the send show the path the user took, and hesitation there can be worth asking about.
+`wait-answers.mjs` prints the newest `submit` line from the screen shown now. Answers sent from another file, or from this file before its content changed, do not count. Each `answers` entry is one `data-question` block: `choices` lists the `data-choice` slugs selected in it, and `note` holds the text typed into its textarea. The clicks on the same screen before the send show the path the user took, and hesitation there can be worth asking about.
 
 ## Cleaning Up
 
