@@ -185,6 +185,8 @@ waiter --timeout 1 >/dev/null || status=$?
 [ "$status" = 3 ] || fail "expected exit 3 for a new screen without answers, got $status"
 SHOWN=$(curl -s -b "$jar" "${URL%%\?*}" | grep -o 'data-screen="[^"]*"' | cut -d'"' -f2 || true)
 case "$SHOWN" in concepts-v2.html#*) ;; *) fail "unexpected screen before the restart: $SHOWN" ;; esac
+# stop-server.sh deletes a session under /tmp, as on Linux CI, so keep the screen to copy back.
+cp "$SCREEN_DIR/concepts-v2.html" "$TMP/shown.html"
 
 bash "$SCRIPT_DIR/stop-server.sh" "$SESSION_DIR" >/dev/null
 SESSION_DIR=""
@@ -193,10 +195,9 @@ waiter --timeout 30 >/dev/null 2>&1 || status=$?
 [ "$status" = 2 ] || fail "expected exit 2 after the server stopped, got $status"
 
 OLD_URL=$URL
-OLD_SCREEN_DIR=$SCREEN_DIR
 start
 [ "$URL" = "$OLD_URL" ] || fail "the restart did not reuse the port and key"
-node "$TMP/restart.mjs" "$URL" "$SHOWN" "$OLD_SCREEN_DIR/concepts-v2.html" "$SCREEN_DIR/concepts-v2.html" || fail "the restart check failed"
+node "$TMP/restart.mjs" "$URL" "$SHOWN" "$TMP/shown.html" "$SCREEN_DIR/concepts-v2.html" || fail "the restart check failed"
 answers=$(waiter --timeout 5) || fail "expected the waiter to print the answers resent after the restart"
 case "$answers" in
   *'"id":"r1"'*) ;;
