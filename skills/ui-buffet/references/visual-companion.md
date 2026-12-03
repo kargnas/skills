@@ -49,10 +49,11 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
    - The server serves the newest file automatically.
 
 2. **Tell the user what to expect, then wait for the answers:**
-   - Repeat the URL every time, not only the first.
+   - Repeat the URL every time, not only the first. The user must be able to read it before you start waiting: where your host shows text written before a tool call only as a summary, show this message with the host's tool for that (T3 Code: `send_to_user`).
    - Summarize what is on screen in one line.
    - Ask them to pick and press the send button at the bottom of the page.
-   - Run `node scripts/wait-answers.mjs "$STATE_DIR"` in the foreground. It returns when the user sends the answers, prints them as one JSON line, and exits 0. If your harness limits how long one command may run, pass `--timeout <seconds>` a little under that limit and run it again each time it exits 3. Exit 2 means the server stopped answering: restart it as step 1 says, then run the waiter again.
+   - Run `node scripts/wait-answers.mjs "$STATE_DIR" --timeout 300` in the foreground, and run it again each time it exits 3. It returns when the user sends the answers, prints them as one JSON line, and exits 0. Exit 2 means the server stopped answering: restart it as step 1 says, then run the waiter again. If your harness limits one command to less than 300 seconds, pass a little under that limit instead.
+   - Keep each run short because many harnesses hand you a message the user writes in the conversation only between tool calls, so a reply there reaches you when a run ends. Stay in the foreground: a host such as T3 Code stops the session's processes, including the preview server, soon after your turn ends.
 
 3. **Read the answers.** The JSON line holds one entry per question block (see Browser Events Format). When the user also wrote in the conversation, that message wins over the page.
 

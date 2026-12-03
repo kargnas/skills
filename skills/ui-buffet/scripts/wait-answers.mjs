@@ -62,12 +62,16 @@ async function serverAnswers() {
 
 const started = Date.now();
 for (let tick = 0; ; tick++) {
+  // Check the server before reading: it stores answers before it acknowledges them, so this read
+  // still finds answers that it stored and acknowledged right before it stopped. A restart starts
+  // a new session folder, where they would be lost.
+  const alive = tick % 10 !== 0 || (await serverAnswers());
   const answers = newestSubmit();
   if (answers) {
     console.log(answers);
     process.exit(0);
   }
-  if (tick % 10 === 0 && !(await serverAnswers())) {
+  if (!alive) {
     console.error(`wait-answers.mjs: the preview server for ${stateDir} is not answering`);
     process.exit(2);
   }

@@ -44,7 +44,7 @@ Assume a mature codebase with years of history unless the project shows otherwis
    - Draw where a new person arrives through the feature and what they can do there.
    - Keep the main task as short as it is without the feature; the click badge counts only the main task. Give each concept with such a feature a second badge in the form `Growth: <feature> · watch: <number that shows it works>`.
    - If the main task gives the user no such reason, add the feature to no concept and say so once in the subtitle. If only some concepts have a place for it, say so once on each card without one.
-7. **Wait for the answers.** Give the user the URL and a one-line summary, and ask them to pick and press the send button at the bottom of the page. Then wait with `scripts/wait-answers.mjs` as `references/visual-companion.md` (The Loop) describes. A reply in the conversation answers too.
+7. **Wait for the answers.** Give the user the URL and a one-line summary, and ask them to pick and press the send button at the bottom of the page. Then wait with `scripts/wait-answers.mjs` in short foreground runs, as `references/visual-companion.md` (The Loop) describes. A reply in the conversation answers too, and it reaches you when a run ends.
 8. **Once the answers arrive**, push the waiting screen, then carry the build through plan, audit, and verification without asking the user. Stop and ask before committing, pushing, or deleting anything the user did not request.
 9. **Verify** by running the project's tests and lint and confirming the chosen concept renders in the app.
 

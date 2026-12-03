@@ -5,7 +5,8 @@
 # acknowledgement; and wait-answers.mjs prints the answers for the screen shown now. The waiter
 # ignores files that the server never shows, keeps the answers when the same content is written
 # again, and does not count them once the content changes or a new screen appears (exit 3 at
-# --timeout). Once the server is gone it exits 2 instead of waiting forever. Last comes the
+# --timeout). Once the server is gone it exits 2 instead of waiting forever, but it first reads
+# the answers that the server stored right before it stopped. Last comes the
 # documented restart: the new session starts empty, a page that reconnects before the screen is
 # copied back hears no screen and resends its answers, and the copy names the same screen.
 set -euo pipefail
@@ -140,6 +141,39 @@ if (named.at(-1) !== shown || named.some((s) => s && s !== shown)) {
 }
 process.exit(0);
 NODE
+
+# The server stores answers before it acknowledges them and can stop right after. This fake server
+# stores a submission when the waiter checks on it and then drops the connection, so the waiter
+# sees a dead server; it must still print the answers instead of exiting 2 without them.
+cat > "$TMP/late.mjs" <<'NODE'
+import { spawn } from 'node:child_process';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+
+const [scripts, dir] = process.argv.slice(2);
+const { currentScreen } = createRequire(import.meta.url)(`${scripts}/screen.cjs`);
+mkdirSync(`${dir}/content`, { recursive: true });
+mkdirSync(`${dir}/state`, { recursive: true });
+writeFileSync(`${dir}/content/late.html`, '<p>late</p>');
+const screen = currentScreen(`${dir}/content`).id;
+const server = http.createServer((req) => {
+  appendFileSync(`${dir}/state/events`, JSON.stringify({ type: 'submit', id: 'late1', screen, answers: [] }) + '\n');
+  req.socket.destroy();
+});
+server.listen(0, '127.0.0.1', () => {
+  writeFileSync(`${dir}/state/server-info`, JSON.stringify({ url: `http://127.0.0.1:${server.address().port}/?key=k` }));
+  const waiter = spawn(process.execPath, [`${scripts}/wait-answers.mjs`, `${dir}/state`, '--timeout', '5'], { stdio: ['ignore', 'pipe', 'inherit'] });
+  let out = '';
+  waiter.stdout.on('data', (chunk) => { out += chunk; });
+  waiter.on('exit', (code) => {
+    const ok = code === 0 && out.includes('"id":"late1"');
+    if (!ok) console.error(`the waiter exited ${code} without the answers stored before the server stopped`);
+    process.exit(ok ? 0 : 1);
+  });
+});
+NODE
+node "$TMP/late.mjs" "$SCRIPT_DIR" "$TMP/late" || fail "answers stored right before the server stopped were lost"
 
 start
 echo '<section data-question="concept"><div class="cards"></div></section>' > "$SCREEN_DIR/concepts.html"
