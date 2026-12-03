@@ -98,11 +98,11 @@
     ws.onmessage = (msg) => {
       let data;
       try { data = JSON.parse(msg.data); } catch (e) { return; }
-      if (data.type === 'reload') window.location.reload();
-      // The server names the screen it shows now on every connect. The page stays when that is
-      // still its own screen, so an outage (even a server restart) keeps the picks and a pending
-      // submission; a page that missed a screen change reloads to the screen the agent waits on.
-      if (data.type === 'screen' && data.screen !== screen) reloadWithKey();
+      // The server names the screen it shows on every connect and after every screen change, and
+      // the page reloads only to show a different screen. An empty id means a restarted server has
+      // no screen yet, and the same id means an unchanged screen or one copied back after a restart,
+      // so in both cases the picks and a pending submission stay.
+      if (data.type === 'screen' && data.screen && data.screen !== screen) reloadWithKey();
       if (data.type === 'answers-received' && pendingAnswers && data.id === pendingAnswers.id) {
         pendingAnswers = null;
         markSent();

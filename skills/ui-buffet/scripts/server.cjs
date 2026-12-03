@@ -368,7 +368,7 @@ function handleUpgrade(req, socket) {
 
   let buffer = Buffer.alloc(0);
   clients.add(socket);
-  // A page that was disconnected when the screen changed missed the 'reload' broadcast, and answers
+  // A page that was disconnected when the screen changed missed the watcher's broadcast, and answers
   // sent from it would never count. Tell every page that connects which screen is shown now.
   socket.write(encodeFrame(OPCODES.TEXT, Buffer.from(JSON.stringify({ type: 'screen', screen: currentScreen(CONTENT_DIR).id }))));
 
@@ -518,7 +518,9 @@ function startServer() {
         console.log(JSON.stringify({ type: 'screen-updated', file: filePath }));
       }
 
-      broadcast({ type: 'reload' });
+      // Pages compare this with their own screen and reload only for a different one, so a file
+      // written again with the same content, as a restart copies it back, keeps their picks.
+      broadcast({ type: 'screen', screen: currentScreen(CONTENT_DIR).id });
     }, 100));
   });
   watcher.on('error', (err) => console.error('fs.watch error:', err.message));

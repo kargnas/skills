@@ -5,7 +5,9 @@
 # acknowledgement; and wait-answers.mjs prints the answers for the screen shown now. The waiter
 # ignores files that the server never shows, keeps the answers when the same content is written
 # again, and does not count them once the content changes or a new screen appears (exit 3 at
-# --timeout). Once the server is gone it exits 2 instead of waiting forever.
+# --timeout). Once the server is gone it exits 2 instead of waiting forever. Last comes the
+# documented restart: the new session starts empty, a page that reconnects before the screen is
+# copied back hears no screen and resends its answers, and the copy names the same screen.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -19,33 +21,24 @@ trap cleanup EXIT
 
 fail() { echo "answers.test.sh: $1" >&2; exit 1; }
 field() { node -e 'process.stdout.write(String(JSON.parse(process.argv[1])[process.argv[2]]))' "$started" "$1"; }
-
-started=$(bash "$SCRIPT_DIR/start-server.sh" --project-dir "$TMP" --background) || fail "start failed: $started"
-STATE_DIR=$(field state_dir)
-SCREEN_DIR=$(field screen_dir)
-URL=$(field url)
-SESSION_DIR=$(dirname "$STATE_DIR")
+start() {
+  started=$(bash "$SCRIPT_DIR/start-server.sh" --project-dir "$TMP" --background) || fail "start failed: $started"
+  STATE_DIR=$(field state_dir)
+  SCREEN_DIR=$(field screen_dir)
+  URL=$(field url)
+  SESSION_DIR=$(dirname "$STATE_DIR")
+}
 waiter() { node "$SCRIPT_DIR/wait-answers.mjs" "$STATE_DIR" "$@"; }
 
-echo '<section data-question="concept"><div class="cards"></div></section>' > "$SCREEN_DIR/concepts.html"
-sleep 0.5 # the server notices a new screen after a 100 ms debounce
-
-jar="$TMP/cookies"
-curl -s -o /dev/null -c "$jar" "$URL"
-curl -s -b "$jar" "${URL%%\?*}" | grep -q 'data-screen="concepts.html#' || fail "the page does not name its screen"
-
-status=0
-waiter --timeout 1 >/dev/null || status=$?
-[ "$status" = 3 ] || fail "expected exit 3 before any answer, got $status"
-
-# Two open pages, as with the preview on a desktop and a phone. Page A sends what the send
-# button sends; only A may hear the acknowledgement, and only for its own id.
-node --input-type=module - "$URL" <<'NODE' || fail "the WebSocket check failed"
+# What the preview page does over the WebSocket, without a browser.
+cat > "$TMP/page.mjs" <<'NODE'
 import crypto from 'node:crypto';
 import http from 'node:http';
 
-const url = new URL(process.argv[2]);
-function connect() {
+export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export function connect(pageUrl) {
+  const url = new URL(pageUrl);
   return new Promise((resolve, reject) => {
     const req = http.request({
       hostname: '127.0.0.1', port: url.port, path: '/?key=' + url.searchParams.get('key'),
@@ -76,35 +69,91 @@ function connect() {
       };
       read(Buffer.alloc(0));
       socket.on('data', read);
-      resolve({ socket, frames });
+      // A browser masks every frame it sends; payloads from 126 bytes on carry a 16-bit length.
+      const send = (message) => {
+        const payload = Buffer.from(JSON.stringify(message));
+        const length = payload.length < 126 ? [0x80 | payload.length] : [0x80 | 126, payload.length >> 8, payload.length & 0xff];
+        const mask = crypto.randomBytes(4);
+        socket.write(Buffer.concat([Buffer.from([0x81, ...length]), mask, payload.map((byte, i) => byte ^ mask[i % 4])]));
+      };
+      resolve({ frames, send });
     });
     req.on('error', reject);
     req.end();
   });
 }
-const a = await connect();
-const b = await connect();
-await new Promise((resolve) => setTimeout(resolve, 200));
+NODE
+
+# Two open pages, as with the preview on a desktop and a phone. Page A sends what the send
+# button sends; only A may hear the acknowledgement, and only for its own id. Each script exits
+# explicitly, because the open sockets would keep node running.
+cat > "$TMP/ack.mjs" <<'NODE'
+import { connect, sleep } from './page.mjs';
+
+const a = await connect(process.argv[2]);
+const b = await connect(process.argv[2]);
+await sleep(200);
 const screen = a.frames.find((f) => f.type === 'screen')?.screen ?? '';
 if (!screen.startsWith('concepts.html#')) {
   console.error('a connecting page did not hear the screen shown now: ' + JSON.stringify(a.frames));
   process.exit(1);
 }
-const payload = Buffer.from(JSON.stringify({
+a.send({
   type: 'submit', id: 'a1', screen, timestamp: Date.now(),
   answers: [{ question: 'concept', choices: ['recommended'], note: '답변 메모' }],
-}));
-// A browser masks every frame it sends; payloads from 126 bytes on carry a 16-bit length.
-const length = payload.length < 126 ? [0x80 | payload.length] : [0x80 | 126, payload.length >> 8, payload.length & 0xff];
-const mask = crypto.randomBytes(4);
-a.socket.write(Buffer.concat([Buffer.from([0x81, ...length]), mask, payload.map((byte, i) => byte ^ mask[i % 4])]));
-await new Promise((resolve) => setTimeout(resolve, 500));
+});
+await sleep(500);
 const acked = a.frames.some((f) => f.type === 'answers-received' && f.id === 'a1');
 const leaked = b.frames.some((f) => f.type === 'answers-received');
 if (!acked || leaked) console.error('the acknowledgement did not reach only the sending page');
-// Exit explicitly: the two open sockets would keep node running.
 process.exit(acked && !leaked ? 0 : 1);
 NODE
+
+# The documented restart: the new session starts empty, and the agent copies the screen back
+# afterwards. A page that reconnects before the copy must hear an empty screen, which it does not
+# reload for, and its resent answers must be received. The copy must then name the page's own
+# screen, so the page keeps its picks.
+cat > "$TMP/restart.mjs" <<'NODE'
+import { copyFileSync } from 'node:fs';
+import { connect, sleep } from './page.mjs';
+
+const [url, shown, from, to] = process.argv.slice(2);
+const page = await connect(url);
+const fail = (message) => {
+  console.error(message + ': ' + JSON.stringify(page.frames));
+  process.exit(1);
+};
+await sleep(200);
+if (!page.frames.some((f) => f.type === 'screen' && f.screen === '')) fail('the restarted server did not say that it has no screen yet');
+page.send({
+  type: 'submit', id: 'r1', screen: shown, timestamp: Date.now(),
+  answers: [{ question: 'concept', choices: ['restarted'], note: '' }],
+});
+await sleep(300);
+if (!page.frames.some((f) => f.type === 'answers-received' && f.id === 'r1')) fail('the resent answers were not received');
+copyFileSync(from, to);
+// The server hears of the copy from its file watcher, which took up to 1.6 s on macOS.
+for (let i = 0; i < 100 && !page.frames.some((f) => f.type === 'screen' && f.screen); i++) await sleep(50);
+const named = page.frames.filter((f) => f.type === 'screen').map((f) => f.screen);
+if (named.at(-1) !== shown || named.some((s) => s && s !== shown)) {
+  fail('the copy did not name the same screen');
+}
+process.exit(0);
+NODE
+
+start
+echo '<section data-question="concept"><div class="cards"></div></section>' > "$SCREEN_DIR/concepts.html"
+sleep 0.5 # the server notices a new screen after a 100 ms debounce
+
+jar="$TMP/cookies"
+curl -s -o /dev/null -c "$jar" "$URL"
+curl -s -b "$jar" "${URL%%\?*}" | grep -q 'data-screen="concepts.html#' || fail "the page does not name its screen"
+
+status=0
+waiter --timeout 1 >/dev/null || status=$?
+[ "$status" = 3 ] || fail "expected exit 3 before any answer, got $status"
+
+node "$TMP/ack.mjs" "$URL" || fail "the acknowledgement check failed"
 
 answers=$(waiter --timeout 5) || fail "expected the waiter to print the answers"
 case "$answers" in
@@ -134,10 +183,23 @@ echo '<section data-question="concept"><div class="cards"></div></section>' > "$
 status=0
 waiter --timeout 1 >/dev/null || status=$?
 [ "$status" = 3 ] || fail "expected exit 3 for a new screen without answers, got $status"
+SHOWN=$(curl -s -b "$jar" "${URL%%\?*}" | grep -o 'data-screen="[^"]*"' | cut -d'"' -f2 || true)
+case "$SHOWN" in concepts-v2.html#*) ;; *) fail "unexpected screen before the restart: $SHOWN" ;; esac
 
 bash "$SCRIPT_DIR/stop-server.sh" "$SESSION_DIR" >/dev/null
 SESSION_DIR=""
 status=0
 waiter --timeout 30 >/dev/null 2>&1 || status=$?
 [ "$status" = 2 ] || fail "expected exit 2 after the server stopped, got $status"
+
+OLD_URL=$URL
+OLD_SCREEN_DIR=$SCREEN_DIR
+start
+[ "$URL" = "$OLD_URL" ] || fail "the restart did not reuse the port and key"
+node "$TMP/restart.mjs" "$URL" "$SHOWN" "$OLD_SCREEN_DIR/concepts-v2.html" "$SCREEN_DIR/concepts-v2.html" || fail "the restart check failed"
+answers=$(waiter --timeout 5) || fail "expected the waiter to print the answers resent after the restart"
+case "$answers" in
+  *'"id":"r1"'*) ;;
+  *) fail "unexpected answers after the restart: $answers" ;;
+esac
 echo "answers.test.sh: ok"
