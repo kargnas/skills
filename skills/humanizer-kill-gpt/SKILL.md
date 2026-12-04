@@ -295,6 +295,7 @@ Check `아마`, `혹시`, `어쩌면`, `다소`, and `충분히`. Remove them wh
 | `-합시다` | Mechanical suggestion | `-하면 좋겠습니다`, `-해주세요`, `어떻게 생각하세요?` |
 | `-라고 봅니다` | Translationese judgment | `-라고 생각합니다` or a direct assertion |
 | `-쪽`, `-쪽으로`, `-쪽입니다` | Padding | Delete it or use `~로` |
+| A period after every sentence of a community post, comment, or chat message | People type one mostly between two sentences on one line, out of habit, or on purpose for weight, and rarely notice it. The last sentence usually has none | Drop the period after the last sentence and after each sentence that ends its line. Keep periods between sentences on one line, and in a curt reply such as `알겠음.` |
 
 ### B6. Artificial narrative structure
 
@@ -304,6 +305,7 @@ These patterns are structurally theatrical even when each word is grammatical.
 - **Physical motion assigned to abstract actors:** Replace `저희 도구는 작업 안에서 움직입니다` with the actual meaning, such as `저희 도구는 작업 중에 실시간으로 함께 작동합니다`.
 - **Dramatic subject reveal:** Put the subject before the judgment. Replace `그중 제일 잘한 건 인정합니다. 제품 X는...` with `그중 제품 X는 솔직히 잘 만들었습니다`.
 - **Dropped object particles:** Restore `을/를` when headline-style omission makes the sentence sound generated: `보이스 라인업을 준비 중입니다`.
+- **Count line above a list:** Delete a line that announces how many items follow, such as `두 개만 물어봄` or `세 가지 여쭤봅니다` above a numbered list. The numbers already show the count. Fold two or three short items into one sentence, or keep a lead-in without the number in the post's own speech level, such as `궁금한 거` or `여쭤볼 게 있어요`.
 
 ### B7. Defensive echoing
 
