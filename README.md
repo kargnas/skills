@@ -57,7 +57,7 @@ npx -y skills add kargnas/skills --skill skill-prompter
 
 ### `humanizer-kill-gpt`
 
-영어와 한국어 글에서 반복되는 GPT·LLM 특유의 문장 구조, 번역체, 과잉 설명을 제거합니다.
+영어와 한국어 글에서 반복되는 GPT·LLM 특유의 문장 구조, 번역체, 과잉 설명을 제거합니다. 커뮤니티 글과 댓글에서는 문장마다 찍은 마침표도 정리합니다.
 
 ```bash
 npx -y skills add kargnas/skills --skill humanizer-kill-gpt
