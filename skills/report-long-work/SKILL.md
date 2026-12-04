@@ -7,6 +7,8 @@ description: Reports work that an agent finished (a migration, a cutover, a clea
 
 The reader was not there. The report tells them what changed, how that was checked, what was destroyed, and what they must do now. It is built from records saved while the work ran, so start step 1 as soon as a request says to report at the end.
 
+The report should be super easy-to-read and easy to proofread, so visual elements like node graphs, screenshots, and clear purpose colors are used effectively.
+
 Two tools come with this skill. Execute [scripts/report.py](scripts/report.py); its `--help` lists the commands. Source [scripts/evidence.sh](scripts/evidence.sh) from a script.
 
 In the commands, `T` is the task folder (default `<project>/.agents/ai-tasks/<YYYYMMDD-HHmm-slug>/`) and `S` is the absolute path of the `scripts/` folder next to this `SKILL.md`. Write `uv run --no-project --no-config python $S/report.py <command>` out in full each time: a variable that holds the whole command does not split in zsh.
