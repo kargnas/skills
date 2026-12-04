@@ -118,7 +118,7 @@ Then:
 ## Lists, cards, and images
 
 - A list row holds at most 3 clickable elements.
-- A row with a checkbox, radio, or switch is one hit area: the whole row toggles. Besides its control, it holds only a link (`View terms`) and icon buttons that act on that row's own setting (reset to default). Each of them stops propagation, so pressing it doesn't toggle the row, and keeps `gap-2` from the control.
+- A form or settings row with a checkbox, radio, or switch is one hit area: the whole row toggles. Besides its control, it holds only a link (`View terms`) and icon buttons that act on that row's own setting (reset to default). Each of them stops propagation, so pressing it doesn't toggle the row, and keeps `gap-2` from the control.
 - Nested corners: the inner radius is the outer radius minus the padding between them (16px - 6px = 10px).
 - A single-select list has at least 2 items, and one group never mixes single and multiple selection.
 - An `Accordion` has at least 2 items; a single item becomes a `Collapsible`. All items start closed, a panel never scrolls inside, and the whole header row is the trigger, not only the chevron.
@@ -128,6 +128,15 @@ Then:
 - Tags are keywords that fit one line, all the same size. When space runs out, the lowest-priority tags truncate first.
   - 한국어의 경우: a tag takes 6-10 characters, without 조사 or 접속어.
 - A container that clips content at a scroll edge fades that edge with `mask-image`. The fade stays visible whether or not the user is scrolling, because toggling it on scroll start and stop flickers. Its depth equals the container's end padding (`p-4`), so the last item can scroll clear of the fade.
+
+## Bulk selection in lists
+
+For a list, table, or grid whose items open on click and can also be checked for bulk actions (mail, files, orders):
+
+- Until any item is checked, every item works as a plain link (`<a href>`), and clicks with a modifier key go to the browser: ⌘-click (Ctrl-click elsewhere) opens the item in a new tab. Checking starts from the item's checkbox.
+- Once any item is checked, a mouse click still opens the item, ⌘/Ctrl-click toggles it instead, and Shift-click checks every item from the last toggled one to the clicked one.
+- Right-click on a checked item opens a `ContextMenu` whose actions apply to every checked item (`Delete 3 items`). On an unchecked item the menu stays `disabled` (on the Root in Base UI, on the Trigger in Radix), which leaves the browser's menu (Open in new tab, Copy link). The same actions sit in a bar with the checked count, because touch has no right-click.
+- For touch input (`pointerType === "touch"`), a 500ms press checks the item, and while any item is checked, a tap toggles an item instead of opening it. That press opens no menu: shadcn's `ContextMenu` also opens on a touch long-press (Base UI after 500ms, Radix after 700ms), so it stays `disabled` for touch, and the browser's own long-press menu is blocked with `-webkit-touch-callout: none` and `preventDefault` on a touch `contextmenu`.
 
 ## Empty and result screens
 
