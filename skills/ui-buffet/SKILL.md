@@ -5,7 +5,7 @@ description: Previews several UI/UX design concepts in the browser and builds th
 
 # UI Buffet
 
-Goal: Preview distinct UI/UX concepts and build the user’s pick.
+Goal: Preview distinct UI/UX concepts and build the user's pick.
 
 ## Context
 
@@ -22,7 +22,7 @@ Assume a mature codebase with years of history unless the project shows otherwis
    - Example with a timer (translate as needed): `UI Buffet can show design concepts in your browser before anything is built. It takes about 5–10 minutes, but I strongly recommend it: you see the industry and global standard approaches next to UIs you might never have imagined. Shall I run it? If I don't hear back in 5 minutes, I'll continue without it.`
 2. **Explore project context.** First read the project's design rules and design tokens, for example a `DESIGN.md`, a design-system doc, a Tailwind theme, CSS custom properties, or a tokens JSON, plus any design guidance the project's agent instructions point to. If the project has none, say so, infer the tokens from its existing UI, and state what you assumed; do not create a design file unless the user asks. Then read the files, docs, and recent commits around the surface being changed so the concepts fit the existing flow.
 3. **Clarify only if the capability itself is ambiguous**, because those answers change what you draw. One question per message, multiple choice when possible. Put any other question you need the user to answer on the concept page instead (step 6). Do not ask about scope, token cost, or whether to open the preview.
-4. **Start the clean-context subagent** for Fresh Eyes (see below), then go straight to step 5. Draft the other concepts outside `screen_dir` while it runs. Write the screen file once Fresh Eyes is drawn or reported missing.
+4. **Start the clean-context subagent** for [Fresh Eyes](#the-fresh-eyes-concept), then go straight to step 5. Draft the other concepts outside `screen_dir` while it runs. Write the screen file once Fresh Eyes is drawn or reported missing.
 5. **Show the concepts in the live preview** started with `scripts/start-server.sh`. It serves the page and receives the answers the user sends from it. `references/visual-companion.md` covers starting it, reaching it from another machine over Tailscale, and the page markup. Reaching this step is the approval: never ask before starting the preview, never mention token cost, and prefer an HTML preview over ASCII.
 6. **Create nine distinct UI/UX concepts** (override the count only if the user asks for a specific number). Match the preview's fidelity and presentation to the design question using `references/visual-companion.md`, and make every concept available for comparison before the user chooses. Put the concepts in one question block and the questions from step 3 after it, so one send answers them all. Give the screen a `<title>` that names what you generated so the browser tab shows it; `references/visual-companion.md` says where it goes. Label each concept card with a badge counting the clicks and inputs needed to finish the main task (e.g. `3 clicks · 1 input`):
    1. Your own recommendation
@@ -33,11 +33,11 @@ Assume a mature codebase with years of history unless the project shows otherwis
    6. Korean design practice
    7. Chinese design practice
    8. Japanese design practice
-   9. Fresh Eyes from the clean-context subagent (omit if unavailable; see below).
+   9. [Fresh Eyes](#the-fresh-eyes-concept) from the clean-context subagent; omit if unavailable.
 
-   For 6–8, keep the user, task, data and UI language fixed. Cite comparable local products that share each design choice; label unverified patterns as hypotheses.
+   Compare 6–8 with the same user, task, data and base UI language. On each card, cite comparable local products that share the pattern or label it a hypothesis.
 
-   If a supported language’s text, reading direction or observed use favors a different layout, recommend it and preview both languages at the same width within one concept.
+   When a supported language's text, reading direction or observed use warrants a different layout, recommend it and show it beside the base language at the same width on one card.
 
    Draw every concept with the project's design tokens from step 2:
    - The tokens never change, however far a concept departs from the design rules: borders, fonts, corner radius, and every other token value stay exactly as the project defines them.
