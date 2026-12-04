@@ -2,6 +2,10 @@
   const MIN_RECONNECT_MS = 500;
   const MAX_RECONNECT_MS = 30000;
   const TOMBSTONE_AFTER_MS = 15000; // show the "paused" overlay after this long disconnected
+  // server.cjs puts the id of the screen it served (file name and content hash) on this script tag.
+  // Every event carries it, so wait-answers.mjs can ignore answers that another screen sent. The
+  // waiting page has an empty id. Read it now: currentScript is null later.
+  const screen = (document.currentScript && document.currentScript.dataset.screen) || '';
 
   // Next backoff delay (doubles, capped).
   function nextReconnectDelay(current, max) {
@@ -31,7 +35,9 @@
     return scheme + window.location.host + (key ? '/?key=' + encodeURIComponent(key) : '');
   }
 
-  function reloadAfterRecovery() {
+  // Reload through the keyed bootstrap when possible, so the cookie is refreshed before the
+  // visible URL returns to bare /.
+  function reloadWithKey() {
     const key = sessionKey();
     if (key) {
       window.location.replace('/?key=' + encodeURIComponent(key));
@@ -77,24 +83,30 @@
     ws = new WebSocket(websocketUrl());
 
     ws.onopen = () => {
-      const recovered = tombstoneShown;
       everConnected = true;
       disconnectedSince = null;
       reconnectDelay = MIN_RECONNECT_MS;
       tombstoneShown = false;
+      const tombstone = document.getElementById('bs-tombstone');
+      if (tombstone) tombstone.remove();
       setStatus('connected');
       eventQueue.forEach(e => ws.send(JSON.stringify(e)));
       eventQueue = [];
-      // Recovered from a tombstoned outage (e.g. the server restarted on the same
-      // port) — reload through the keyed bootstrap when possible so the cookie is
-      // refreshed before the visible URL returns to bare /.
-      if (recovered) reloadAfterRecovery();
+      sendAnswers();
     };
 
     ws.onmessage = (msg) => {
       let data;
       try { data = JSON.parse(msg.data); } catch (e) { return; }
-      if (data.type === 'reload') window.location.reload();
+      // The server names the screen it shows on every connect and after every screen change, and
+      // the page reloads only to show a different screen. An empty id means a restarted server has
+      // no screen yet, and the same id means an unchanged screen or one copied back after a restart,
+      // so in both cases the picks and a pending submission stay.
+      if (data.type === 'screen' && data.screen && data.screen !== screen) reloadWithKey();
+      if (data.type === 'answers-received' && pendingAnswers && data.id === pendingAnswers.id) {
+        pendingAnswers = null;
+        markSent();
+      }
     };
 
     ws.onclose = () => {
@@ -115,6 +127,7 @@
   }
 
   function sendEvent(event) {
+    event.screen = screen;
     event.timestamp = Date.now();
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(event));
@@ -154,5 +167,61 @@
     window.selectedChoice = el.dataset.choice;
   };
 
+  // Every [data-question] block is one question. A screen with any of them gets a send
+  // button at the end, which sends all picks and free text as one 'submit' event; the
+  // server stores it, and the agent waiting in wait-answers.mjs continues with it.
+  const ko = navigator.language.startsWith('ko');
+  let sendButton = null;
+  // The submission stays pending until the server acknowledges its id. The socket can close after
+  // ws.send() returns, so onopen sends it again; until then the button keeps saying it is sending.
+  let pendingAnswers = null;
+
+  function sendAnswers() {
+    if (pendingAnswers && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(pendingAnswers));
+  }
+
+  function collectAnswers() {
+    return Array.from(document.querySelectorAll('[data-question]'), (block) => ({
+      question: block.dataset.question,
+      choices: Array.from(block.querySelectorAll('[data-choice].selected'), (el) => el.dataset.choice),
+      note: Array.from(block.querySelectorAll('textarea'), (el) => el.value.trim()).filter(Boolean).join('\n')
+    }));
+  }
+
+  function markSent() {
+    if (!sendButton) return;
+    sendButton.textContent = ko ? '보냈습니다 ✓' : 'Sent ✓';
+    sendButton.style.background = 'var(--success, #34c759)';
+  }
+
+  function addSendButton() {
+    if (!document.querySelector('[data-question]')) return;
+    sendButton = document.createElement('button');
+    sendButton.type = 'button';
+    sendButton.textContent = ko ? '답변 보내기' : 'Send answers';
+    // Self-styled like the tombstone, so it looks the same on framed and full-document screens.
+    sendButton.style.cssText = 'display:block;width:100%;min-height:48px;margin-top:2rem;padding:0.75rem 1rem;' +
+      'border:0;border-radius:12px;background:var(--accent, #0071e3);color:#fff;font:inherit;font-weight:600;cursor:pointer';
+    sendButton.onclick = () => {
+      // One send per screen: the agent continues with the first answers it receives.
+      sendButton.disabled = true;
+      sendButton.style.cursor = 'default';
+      sendButton.textContent = ko ? '보내는 중…' : 'Sending…';
+      pendingAnswers = {
+        type: 'submit',
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+        screen,
+        answers: collectAnswers(),
+        timestamp: Date.now()
+      };
+      sendAnswers();
+    };
+    (document.getElementById('frame-content') || document.body).appendChild(sendButton);
+  }
+
+  // Add the button once the document is parsed, so that blocks which the screen's own scripts add
+  // while it loads get it too.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addSendButton);
+  else addSendButton();
   connect();
 })();

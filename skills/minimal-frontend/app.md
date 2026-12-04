@@ -17,7 +17,7 @@ Two modes, both grounded in the design system in SKILL.md and the rules below:
 - **Build mode** — writing/editing UI code: apply the design system directly.
 - **Review mode** — asked to review/audit UI: check code against the design system AND the fetched Vercel guidelines, output findings as terse `file:line` entries.
 
-Before building or reviewing any of these, MUST read [app/components.md](app/components.md) for their counts, behavior, and copy limits: badges, dialogs, sheets, side panels, button rows, tabs, back and close navigation, pagination, selection controls (select, radio, checkbox, switch, chips, segmented control, slider, stepper), date and time pickers, forms, lists, cards, images, accordions, dividers, empty and result screens, and icons.
+Before building or reviewing any of these, MUST read [app/components.md](app/components.md) for their counts, behavior, and copy limits: badges, dialogs, sheets, side panels, button rows, tabs, back and close navigation, pagination, selection controls (select, radio, checkbox, switch, chips, segmented control, slider, stepper), date and time pickers, forms, lists and their bulk selection, cards, images, accordions, dividers, empty and result screens, and icons.
 
 Before building or reviewing a settings screen (preferences, account settings, app options), MUST read [app/screens/settings.md](app/screens/settings.md) for its layout, routes, rows, and per-setting reset.
 
