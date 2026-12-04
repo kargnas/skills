@@ -70,7 +70,7 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
 
 ## Presenting Concepts
 
-Choose the presentation that makes the design decision clear: cards for compact comparisons, side-by-side mockups for layouts, or full-size screens for detailed inspection. Put all eight concepts in one screen file with in-page navigation (tabs, anchors, or scroll sections) so the user can inspect and revisit them before choosing: the server shows only the newest file, and answers sent from an earlier file no longer count. Write a new file only for a new iteration. Keep each concept's `data-choice` slug stable across views.
+Choose the presentation that makes the design decision clear: cards for compact comparisons, side-by-side mockups for layouts, or full-size screens for detailed inspection. Put all concepts in one screen file with in-page navigation (tabs, anchors, or scroll sections) so the user can inspect and revisit them before choosing: the server shows only the newest file, and answers sent from an earlier file no longer count. Write a new file only for a new iteration. Keep each concept's `data-choice` slug stable across views.
 
 For a card comparison, place the mockup inside `.card-image` and the concept name and rationale in `.card-body`:
 
