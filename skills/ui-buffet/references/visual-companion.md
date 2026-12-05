@@ -114,15 +114,20 @@ Before the subagents start, write three files:
 
 A draft holds no `<!DOCTYPE>`, `<html>`, `<head>`, `<body>`, `<title>`, or external script, so nine cards share one page without clashing. Ask for a mockup that really responds to the interaction its concept is about, and for one re-read of the file to catch unbalanced tags.
 
-When every subagent has finished, join the drafts in concept order and list the cards before the page reaches the server:
+When every subagent has finished, count the tags each draft opens and closes, join the drafts in concept order, and list the cards before the page reaches the server:
 
 ```bash
 DRAFTS_DIR="$(dirname "$SCREEN_DIR")/drafts"
-cd "$DRAFTS_DIR" && cat head.html c{1..9}.html tail.html > concepts.html
+cd "$DRAFTS_DIR"
+count() { grep -o "$1" "$2" | grep -c ''; }
+for f in c[0-9]*.html; do
+  echo "$f: div $(count '<div[ >]' "$f")/$(count '</div>' "$f"), style $(count '<style' "$f")/$(count '</style>' "$f"), script $(count '<script' "$f")/$(count '</script>' "$f")"
+done
+cat head.html c1.html c2.html c3.html c4.html c5.html c6.html c7.html c8.html c9.html tail.html > concepts.html
 grep -o 'data-choice="c[0-9]*"' concepts.html | sort -u
 ```
 
-A number missing from the list is a missing card. The list and the subagents' replies are the whole check: each subagent has re-read its own card, and the user is about to compare the cards on the page, so do not render or test them yourself. Draw a missing card, or one whose subagent reported a problem, yourself and join again. Then run `mv concepts.html "$SCREEN_DIR/"`. Both folders sit in the same session folder, so the move is a rename, and the server never shows half a page.
+Each pair of counts must match, because one unclosed tag in a card breaks every card after it. A number missing from the list is a missing card. The counts, the list, and the subagents' replies are the whole check: each subagent has re-read its own card, and the user is about to compare the cards on the page, so do not render or test them yourself. Draw a missing or unbalanced card, or one whose subagent reported a problem, yourself and join again. Then run `mv concepts.html "$SCREEN_DIR/"`. Both folders sit in the same session folder, so the move is a rename, and the server never shows half a page.
 
 ## Questions and the Send Button
 
