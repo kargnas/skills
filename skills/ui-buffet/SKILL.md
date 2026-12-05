@@ -39,6 +39,8 @@ Assume a mature codebase with years of history unless the project shows otherwis
 
    When a supported language's text, reading direction or observed use warrants a different layout, recommend it and show it beside the base language at the same width on one card.
 
+   Open each mockup in the state that shows its concept at work, such as the user's choice made and its result on screen, because the user compares the cards before clicking anything. Clicks in the mockup can still show the other states.
+
    Draw every concept with the project's design tokens from step 2:
    - The tokens never change, however far a concept departs from the design rules: borders, fonts, corner radius, and every other token value stay exactly as the project defines them.
    - Take every visual value from the tokens. If a concept needs a value they leave out, such as a modal scrim, derive it from a token or from the project's existing UI and state that assumption; never invent a new look.
@@ -52,7 +54,7 @@ Assume a mature codebase with years of history unless the project shows otherwis
 
    Have subagents draw the concepts, one subagent per concept, all at the same time:
    - First decide every concept yourself in a few sentences: what the user sees, how it works, which rules it breaks, its growth feature, and the products it cites or that it is a hypothesis.
-   - Write the page head, the page tail, and one brief file for all of them as `references/visual-companion.md` (Cards Drawn by Subagents) describes. A subagent gets nothing but the brief and its concept, so the brief carries the design question, the project's tokens and design rules, this step's card rules (badge, citations, `Breaks:`, growth badge), the rules in NEVER do for design, the language of the card text, and exact sample content that every card shows and that puts the design question to the test.
+   - Write the page head, the page tail, and one brief file for all of them as `references/visual-companion.md` (Cards Drawn by Subagents) describes. A subagent gets nothing but the brief and its concept, so the brief carries the design question, the project's tokens and design rules, this step's card rules (the state each mockup opens in, badge, citations, `Breaks:`, growth badge), the rules in NEVER do for design, the language of the card text, and exact sample content that every card shows and that puts the design question to the test.
    - Start all of them at once, in one message where your tools allow it, and wait for them. Each prompt holds only the brief's absolute path, its own concept, and the path of its draft. Never add your conversation, and never paste the brief into each prompt: writing it out once per subagent takes minutes before the last one starts. If your runtime caps how many run together, start the next one as each finishes.
    - Run each on your own model at medium reasoning effort. With such a brief, medium effort matched the blind-review quality of one agent drawing every concept at a higher effort; lower effort lost quality, and maximum effort took several times longer.
    - Concept 9's subagent gets the checked Fresh Eyes answer as its concept. If Fresh Eyes is still running when the others start, start it once the answer is checked.
