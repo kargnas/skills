@@ -101,7 +101,7 @@ Before the subagents start, write three files:
 
 - `drafts/head.html`: everything before the first card. That is the `<title>`, one `<style>` that sets the project's tokens on a class (here `.tokens`) and gives its buttons and inputs `font: inherit`, the `h2`, the subtitle, and the opening tags of the concept block. The frame's card column is at least 280px wide. When a mockup is wider, set the minimum to the mockup width here, for example `.cards { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); }` for a 375px phone.
 - `drafts/tail.html`: the closing tags of the concept block, its `<textarea>`, and the other question blocks.
-- `drafts/brief.md`: the brief from SKILL.md step 6. It tells concept N's subagent that `drafts/cN.html` is the only file it may create or change, that it may read `head.html` for the token names, and that it starts no other agent. It also includes this contract:
+- `drafts/brief.md`: the brief from SKILL.md step 6. It tells concept N's subagent that `drafts/cN.html` is the only file it may create or change, that it may read `head.html` for the token names, and that it starts no other agent. It also includes this contract, the card from [Presenting Concepts](#presenting-concepts) scoped to one concept:
 
 ```html
 <div class="card" data-choice="cN" onclick="toggleSelect(this)">
@@ -114,20 +114,13 @@ Before the subagents start, write three files:
 
 A draft holds no `<!DOCTYPE>`, `<html>`, `<head>`, `<body>`, `<title>`, or external script, so nine cards share one page without clashing. Ask for a mockup that really responds to the interaction its concept is about, and for one re-read of the file to catch unbalanced tags.
 
-When every subagent has finished, count the tags each draft opens and closes, join the drafts in concept order, and list the cards before the page reaches the server:
+When every subagent has finished, publish the page under a new file name, with the numbers of the concepts you started a subagent for, in page order:
 
 ```bash
-DRAFTS_DIR="$(dirname "$SCREEN_DIR")/drafts"
-cd "$DRAFTS_DIR"
-count() { grep -o "$1" "$2" | grep -c ''; }
-for f in c[0-9]*.html; do
-  echo "$f: div $(count '<div[ >]' "$f")/$(count '</div>' "$f"), style $(count '<style' "$f")/$(count '</style>' "$f"), script $(count '<script' "$f")/$(count '</script>' "$f")"
-done
-cat head.html $(ls c[0-9]*.html | sort -t c -k 2 -n) tail.html > concepts.html
-grep -o 'data-choice="c[0-9]*"' concepts.html
+node scripts/join-drafts.mjs "$SCREEN_DIR" concepts.html 1 2 3 4 5 6 7 8 9
 ```
 
-Each pair of counts must match, because one unclosed tag in a card breaks every card after it. The join takes every draft in number order, so the list must show, in that order, each concept you started a subagent for. A number missing from it is a missing card. The counts, the list, and the subagents' replies are the whole check: each subagent has re-read its own card, and the user is about to compare the cards on the page, so do not render or test them yourself. Draw a missing or unbalanced card, or one whose subagent reported a problem, yourself and join again. Then run `mv concepts.html "$SCREEN_DIR/"`. Both folders sit in the same session folder, so the move is a rename, and the server never shows half a page.
+It checks that each `drafts/cN.html` exists, closes every `<div>`, `<style>`, and `<script>` tag it opens, and names its own card with `data-choice="cN"`, because one unclosed tag in a card breaks every card after it. Only when every draft passes does it join `head.html`, the drafts in the order given, and `tail.html`, and rename the page into `screen_dir`. Both folders sit in the same session folder, so the server never shows half a page. Otherwise it names each problem, publishes nothing, and exits 1; draw each rejected card as SKILL.md step 6 says and run it again. It refuses a file name that `screen_dir` already holds, with exit 2. The script and the subagents' replies are the whole check: each subagent has re-read its own card, and the user is about to compare the cards on the page, so do not render or test them yourself.
 
 ## Questions and the Send Button
 
