@@ -214,6 +214,7 @@ These rules hold in every language. A `한국어의 경우:` line adds the Korea
 | New tab/panel component with no route | Register the route in the same PR; open the URL in a fresh tab to verify |
 | Every router request replaces the page with one spinner | Track pending state at the interaction and replace only the data-dependent region |
 | Two-way `Light / Dark` toggle, or a language list without Auto | `System / Light / Dark` and `Auto` + languages, System/Auto as defaults |
+| Language and theme selects laid out open in a page footer | Rows in the settings screen when the app has one; otherwise submenus of the top bar's account or `…` menu |
 | Dialog with both a header X and a footer Cancel | Input and edit dialogs: footer Cancel with `showCloseButton={false}`; view dialogs: X only |
 | Outline Cancel next to a filled Save | `variant="secondary"` for the dismiss action |
 | Phone number split into three inputs | One field with auto-formatting |
