@@ -45,7 +45,7 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
    - Confirm that the server still answers with `curl -fsS -o /dev/null "<url>"`, using the `url` in `$STATE_DIR/server-info`. A killed server leaves `server-info` behind, so only the request proves that it runs. If `server-info` is gone or the request fails, restart with `start-server.sh` and the **same `--project-dir`**: it reuses the port and key, so the open tab reconnects on its own. When another process holds that port, the server starts on a random port with a new key instead, so compare the new `url` with the old one. When they differ, give the user the new complete URL, and over Tailscale stop the old `tailscale serve` task and start one for the new port. The restart opens a new session, so read the new `screen_dir` and `state_dir` from its output and copy the current screen and the files it loads into the new `screen_dir`; clicks now go to the new `state_dir/events`. Copy the screen unchanged: the open page keeps the user's picks and resends answers that the old server had not received, and those answers count only for the same content. Over Tailscale, request the tailnet URL the same way and start the `tailscale serve` task again when it fails. The server exits after 4 hours idle (`--idle-timeout-minutes`) or when the session ends.
    - Use semantic filenames: `concepts.html`, `concepts-v2.html`. **Never reuse a filename.**
    - Give every concept screen a `<title>` that names what you generated, e.g. `<title>Duo finder matching conditions</title>`. In a fragment, put it first at the top level, not inside a wrapper element; the frame shows it in the browser tab before the brand. In a full document, put it in `<head>`, because the server treats a file as a full document only when it starts with `<!DOCTYPE` or `<html`.
-   - Write the file with your file-creation tool. A heredoc dumps the whole HTML into the terminal.
+   - Write the file with your file-creation tool, or join drafted cards as [Cards Drawn by Subagents](#cards-drawn-by-subagents) describes. Never write HTML through a heredoc, which dumps the whole page into the terminal.
    - The server serves the newest file automatically.
 
 2. **Tell the user what to expect, then wait for the answers:**
@@ -92,6 +92,37 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
   </div>
 </section>
 ```
+
+## Cards Drawn by Subagents
+
+When subagents draw the concepts (SKILL.md step 6), each one writes one card to its own draft file, and you join the drafts into one screen. Keep the drafts in a `drafts` folder beside `screen_dir`, not inside it, because the server shows the newest file in `screen_dir`.
+
+Before the subagents start, write three files:
+
+- `drafts/head.html`: everything before the first card. That is the `<title>`, one `<style>` that sets the project's tokens on a class (here `.tokens`) and gives its buttons and inputs `font: inherit`, the `h2`, the subtitle, and the opening tags of the concept block. The frame's card column is at least 280px wide. When a mockup is wider, set the minimum to the mockup width here, for example `.cards { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); }` for a 375px phone.
+- `drafts/tail.html`: the closing tags of the concept block, its `<textarea>`, and the other question blocks.
+- `drafts/brief.md`: the brief from SKILL.md step 6. It tells concept N's subagent that `drafts/cN.html` is the only file it may create or change, that it may read `head.html` for the token names, and that it starts no other agent. It also includes this contract:
+
+```html
+<div class="card" data-choice="cN" onclick="toggleSelect(this)">
+  <div class="card-image"><div class="tokens cN-root"><!-- mockup --></div></div>
+  <div class="card-body"><!-- number and name, explanation, badges, citation, Breaks, pros and cons --></div>
+</div>
+<style>/* every selector starts with .cN- or .cN-root */</style>
+<script>(() => { const root = document.querySelector('.cN-root'); /* query only inside root */ })();</script>
+```
+
+A draft holds no `<!DOCTYPE>`, `<html>`, `<head>`, `<body>`, `<title>`, or external script, so nine cards share one page without clashing. Ask for a mockup that really responds to the interaction its concept is about, and for one re-read of the file to catch unbalanced tags.
+
+When every subagent has finished, join the drafts in concept order and list the cards before the page reaches the server:
+
+```bash
+DRAFTS_DIR="$(dirname "$SCREEN_DIR")/drafts"
+cd "$DRAFTS_DIR" && cat head.html c{1..9}.html tail.html > concepts.html
+grep -o 'data-choice="c[0-9]*"' concepts.html | sort -u
+```
+
+A number missing from the list is a missing card. The list and the subagents' replies are the whole check: each subagent has re-read its own card, and the user is about to compare the cards on the page, so do not render or test them yourself. Draw a missing card, or one whose subagent reported a problem, yourself and join again. Then run `mv concepts.html "$SCREEN_DIR/"`. Both folders sit in the same session folder, so the move is a rename, and the server never shows half a page.
 
 ## Questions and the Send Button
 
