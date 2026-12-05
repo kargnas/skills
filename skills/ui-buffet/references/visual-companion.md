@@ -76,7 +76,7 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
 
 ```html
 <title>Matchup advice layout</title>
-<h2>Which layout makes matchup advice easier to scan?</h2>
+<h2>Q1. Which layout makes matchup advice easier to scan?</h2>
 <p class="subtitle">Compare how each concept presents the opponent and recommended action.</p>
 
 <section class="section" data-question="concept">
@@ -99,7 +99,7 @@ Every question on a screen sits in an element with a `data-question` slug: the c
 
 ```html
 <section class="section" data-question="trial-length">
-  <h3>How long should the free trial last?</h3>
+  <h3>Q2. How long should the free trial last?</h3>
   <div class="options">
     <div class="option" data-choice="7-days" onclick="toggleSelect(this)">
       <div class="letter">A</div>
@@ -110,6 +110,8 @@ Every question on a screen sits in an element with a `data-question` slug: the c
   <textarea placeholder="Another answer or a note"></textarea>
 </section>
 ```
+
+Label every answer so the user can name it in the conversation, such as "Q1 4, Q2 B". Start each question heading with `Q1.`, `Q2.` in page order, counting from `Q1` on every screen. Concept cards keep their concept numbers (`1.`–`9.`), and each `.option` gets a `.letter` (A, B, C).
 
 A screen with a `data-question` element gets a send button below its content. The button sends every block's picks and text at once, then shows that the server received them; its label is Korean in a Korean browser and English otherwise. Write the questions, choices, and placeholders in the user's language.
 
