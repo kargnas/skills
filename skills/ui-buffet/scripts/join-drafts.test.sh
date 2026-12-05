@@ -17,7 +17,7 @@ mkdir -p "$D" "$S"
 printf '<h2>Q1</h2>\n<div class="cards">\n' > "$D/head.html"
 printf '</div>\n' > "$D/tail.html"
 card() {
-  printf '<div class="card selected" data-choice="c%s" onclick="toggleSelect(this)"><div class="card-image"><!-- <div> --></div><div class="card-body"></div></div>\n<style>.c%s-root {}</style>\n<script>(() => { const html = "<div>"; })();</script>\n' "$1" "$1" > "$D/c$1.html"
+  printf '<div class="card selected" data-choice="c%s" onclick="toggleSelect(this, event)"><div class="card-image"><!-- <div> --></div><div class="card-body"></div></div>\n<style>.c%s-root {}</style>\n<script>(() => { const html = "<div>"; })();</script>\n' "$1" "$1" > "$D/c$1.html"
 }
 publish() { node "$SCRIPT_DIR/join-drafts.mjs" "$S" concepts.html "$@" > "$TMP/out" 2>&1; }
 rejects() {

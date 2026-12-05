@@ -81,7 +81,7 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
 
 <section class="section" data-question="concept">
   <div class="cards">
-    <div class="card" data-choice="recommended" onclick="toggleSelect(this)">
+    <div class="card" data-choice="recommended" onclick="toggleSelect(this, event)">
       <div class="card-image"><!-- mockup --></div>
       <div class="card-body">
         <h3>1. My recommendation</h3>
@@ -92,6 +92,8 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
   </div>
 </section>
 ```
+
+Pass `event` to `toggleSelect`: a click inside `.card-image` tries the mockup and leaves the pick alone, so the user can try every mockup before picking one by its `.card-body`.
 
 ## Cards Drawn by Subagents
 
@@ -104,7 +106,7 @@ Before the subagents start, write three files:
 - `drafts/brief.md`: the brief from SKILL.md step 6. It tells concept N's subagent that `drafts/cN.html` is the only file it may create or change, that it may read `head.html` for the token names, and that it starts no other agent. It also includes this contract, the card from [Presenting Concepts](#presenting-concepts) scoped to one concept:
 
 ```html
-<div class="card" data-choice="cN" onclick="toggleSelect(this)">
+<div class="card" data-choice="cN" onclick="toggleSelect(this, event)">
   <div class="card-image"><div class="tokens cN-root"><!-- mockup --></div></div>
   <div class="card-body"><!-- number and name, explanation, badges, citation, Breaks, pros and cons --></div>
 </div>
@@ -132,7 +134,7 @@ Every question on a screen sits in an element with a `data-question` slug: the c
 <section class="section" data-question="trial-length">
   <h3>Q2. How long should the free trial last?</h3>
   <div class="options">
-    <div class="option" data-choice="7-days" onclick="toggleSelect(this)">
+    <div class="option" data-choice="7-days" onclick="toggleSelect(this, event)">
       <div class="letter">A</div>
       <div class="content"><h3>7 days</h3><p>Shortest path to a paid decision</p></div>
     </div>
@@ -162,7 +164,7 @@ Put every `.cards` or `.options` container inside a `data-question` block; picks
 
 ```html
 <div class="cards">
-  <div class="card" data-choice="slug" onclick="toggleSelect(this)">
+  <div class="card" data-choice="slug" onclick="toggleSelect(this, event)">
     <div class="card-image"><!-- mockup --></div>
     <div class="card-body"><h3>Name</h3><p>Description</p></div>
   </div>
@@ -175,7 +177,7 @@ Add `data-multiselect` to the container to allow several selections.
 
 ```html
 <div class="options">
-  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+  <div class="option" data-choice="a" onclick="toggleSelect(this, event)">
     <div class="letter">A</div>
     <div class="content"><h3>Title</h3><p>Description</p></div>
   </div>
