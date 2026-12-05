@@ -127,7 +127,7 @@ Then:
 - Image corners follow the image size: 4px up to 24px wide, 6px up to 48px, and 8px above that. Full-bleed images are not rounded.
 - Tags are keywords that fit one line, all the same size. When space runs out, the lowest-priority tags truncate first.
   - 한국어의 경우: a tag takes 6-10 characters, without 조사 or 접속어.
-- A container that clips content at a scroll edge fades that edge with `mask-image`. The fade stays visible whether or not the user is scrolling, because toggling it on scroll start and stop flickers. Its depth equals the container's end padding (`p-4`), so the last item can scroll clear of the fade.
+- A container that clips content at a scroll edge fades each side that still hides content with `mask-image`, keeping the fade visible while idle as well as while scrolling (never toggle it on scroll start/stop, which flickers) and matching its depth to the container's end padding (`p-4`) so the last item scrolls clear of it. For horizontal scroll containers, pair the edge fade with the clipped-edge chevron cue and persistent progress rail in SKILL.md (Layout & Responsive).
 
 ## Bulk selection in lists
 
