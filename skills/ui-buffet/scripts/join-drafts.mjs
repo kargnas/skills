@@ -18,32 +18,49 @@ const target = path.join(screenDir, pageName);
 if (fs.existsSync(target)) usage(`${target} already exists; give this screen a new name`);
 
 const draftsDir = path.join(path.dirname(path.resolve(screenDir)), 'drafts');
-const TAGS = [
-  ['div', /<div[\s>]/g, /<\/div>/g],
-  ['style', /<style[\s>]/g, /<\/style>/g],
-  ['script', /<script[\s>]/g, /<\/script>/g],
-];
-const count = (text, pattern) => (text.match(pattern) ?? []).length;
+const TAG = /<(\/?)(div|style|script)\b[^>]*>/gi;
+const withClass = (name) => `class="(?:[^"]*\\s)?${name}(?:\\s[^"]*)?"`;
 const problems = [];
 const read = (name) => {
   const file = path.join(draftsDir, name);
   if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8');
   problems.push(`${name}: missing`);
-  return '';
+  return null;
+};
+
+const nestingProblem = (html) => {
+  let openDivs = 0;
+  let rawTag = null;
+  for (const [, closing, name] of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(TAG)) {
+    const tag = name.toLowerCase();
+    if (rawTag) {
+      if (closing && tag === rawTag) rawTag = null;
+    } else if (tag !== 'div') {
+      if (closing) return `</${tag}> without <${tag}>`;
+      rawTag = tag;
+    } else if (!closing) {
+      openDivs += 1;
+    } else if (openDivs-- === 0) {
+      return '</div> closes a tag outside the card';
+    }
+  }
+  if (rawTag) return `<${rawTag}> never closed`;
+  return openDivs > 0 ? `${openDivs} <div> never closed` : null;
 };
 
 const head = read('head.html');
 const cards = numbers.map((n) => {
   const name = `c${n}.html`;
-  const text = read(name);
-  if (!text) return '';
-  for (const [tag, open, close] of TAGS) {
-    const opened = count(text, open);
-    const closed = count(text, close);
-    if (opened !== closed) problems.push(`${name}: ${opened} <${tag}> opened, ${closed} closed`);
+  const html = read(name);
+  if (html === null) return '';
+  const nesting = nestingProblem(html);
+  if (nesting) problems.push(`${name}: ${nesting}`);
+  const cardDiv = new RegExp(`<div\\b(?=[^>]*\\bdata-choice="c${n}")(?=[^>]*\\b${withClass('card')})[^>]*>`);
+  if (html.split(`data-choice="c${n}"`).length !== 2 || !cardDiv.test(html)) problems.push(`${name}: needs exactly one <div class="card" data-choice="c${n}">`);
+  for (const part of ['card-image', 'card-body']) {
+    if (!new RegExp(withClass(part)).test(html)) problems.push(`${name}: needs a ${part}`);
   }
-  if (count(text, new RegExp(`data-choice="c${n}"`, 'g')) !== 1) problems.push(`${name}: needs exactly one data-choice="c${n}"`);
-  return text;
+  return html;
 });
 const tail = read('tail.html');
 

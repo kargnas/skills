@@ -114,13 +114,15 @@ Before the subagents start, write three files:
 
 A draft holds no `<!DOCTYPE>`, `<html>`, `<head>`, `<body>`, `<title>`, or external script, so nine cards share one page without clashing. Ask for a mockup that really responds to the interaction its concept is about, and for one re-read of the file to catch unbalanced tags.
 
-When every subagent has finished, publish the page under a new file name, with the numbers of the concepts you started a subagent for, in page order:
+When every subagent has finished, publish the page under a new file name, followed by the numbers of the concepts you started a subagent for, in page order:
 
 ```bash
-node scripts/join-drafts.mjs "$SCREEN_DIR" concepts.html 1 2 3 4 5 6 7 8 9
+node scripts/join-drafts.mjs "$SCREEN_DIR" <new page name> <concept numbers>
 ```
 
-It checks that each `drafts/cN.html` exists, closes every `<div>`, `<style>`, and `<script>` tag it opens, and names its own card with `data-choice="cN"`, because one unclosed tag in a card breaks every card after it. Only when every draft passes does it join `head.html`, the drafts in the order given, and `tail.html`, and rename the page into `screen_dir`. Both folders sit in the same session folder, so the server never shows half a page. Otherwise it names each problem, publishes nothing, and exits 1; draw each rejected card as SKILL.md step 6 says and run it again. It refuses a file name that `screen_dir` already holds, with exit 2. The script and the subagents' replies are the whole check: each subagent has re-read its own card, and the user is about to compare the cards on the page, so do not render or test them yourself.
+For example, `node scripts/join-drafts.mjs "$SCREEN_DIR" concepts.html 1 2 3 4 5 6 7 8 9` publishes nine concepts. Never list a number you did not start a subagent for or draw yourself.
+
+It checks that each `drafts/cN.html` exists, closes its `<div>`, `<style>`, and `<script>` tags in order, and holds one `<div class="card" data-choice="cN">` with a `card-image` and a `card-body`, because one unclosed tag in a card breaks every card after it. Only when every draft passes does it join `head.html`, the drafts in the order given, and `tail.html`, and rename the page into `screen_dir`. Both folders sit in the same session folder, so the server never shows half a page. Otherwise it names each problem, publishes nothing, and exits 1; draw each rejected card as SKILL.md step 6 says and run it again. It refuses a file name that `screen_dir` already holds, with exit 2. The script and the subagents' replies are the whole check: each subagent has re-read its own card, and the user is about to compare the cards on the page, so do not render or test them yourself.
 
 ## Questions and the Send Button
 
