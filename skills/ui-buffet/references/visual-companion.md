@@ -84,7 +84,7 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
     <div class="card" data-choice="recommended" onclick="toggleSelect(this, event)">
       <div class="card-image"><!-- mockup --></div>
       <div class="card-body">
-        <h3>1. My recommendation</h3>
+        <h3>A. My recommendation</h3>
         <p>Why this fits our users</p>
       </div>
     </div>
@@ -144,7 +144,7 @@ Every question on a screen sits in an element with a `data-question` slug: the c
 </section>
 ```
 
-Label every answer so the user can name it in the conversation, such as "Q1 4, Q2 B". Start each question heading with `Q1.`, `Q2.` in page order, counting from `Q1` on every screen. Concept cards keep their concept numbers (`1.`–`9.`), and each `.option` gets a `.letter` (A, B, C).
+Label every answer so the user can name it in the conversation, such as "Q1 D, Q2 B". Start each question heading with `Q1.`, `Q2.` in page order, counting from `Q1` on every screen. Label every answer with a letter in page order, starting from A in each question: concept cards start their `<h3>` with `A.`, `B.`, and each `.option` gets a `.letter` (A, B, C).
 
 A screen with a `data-question` element gets a send button below its content. The button sends every block's picks and text at once, then shows that the server received them; its label is Korean in a Korean browser and English otherwise. Write the questions, choices, and placeholders in the user's language.
 
@@ -166,7 +166,7 @@ Put every `.cards` or `.options` container inside a `data-question` block; picks
 <div class="cards">
   <div class="card" data-choice="slug" onclick="toggleSelect(this, event)">
     <div class="card-image"><!-- mockup --></div>
-    <div class="card-body"><h3>Name</h3><p>Description</p></div>
+    <div class="card-body"><h3>A. Name</h3><p>Description</p></div>
   </div>
 </div>
 ```
@@ -231,7 +231,7 @@ Add `data-multiselect` to the container to allow several selections.
 Clicks and the send are appended to `$STATE_DIR/events`, one JSON object per line. Each names the `screen` it came from: the file name and a hash of the file's content. The file keeps the events of earlier screens too.
 
 ```jsonl
-{"type":"click","choice":"recommended","text":"1. My recommendation …","screen":"concepts.html#3b7f0c9e21aa","timestamp":1706000101}
+{"type":"click","choice":"recommended","text":"A. My recommendation …","screen":"concepts.html#3b7f0c9e21aa","timestamp":1706000101}
 {"type":"click","choice":"7-days","text":"A 7 days …","screen":"concepts.html#3b7f0c9e21aa","timestamp":1706000108}
 {"type":"submit","id":"m2k7q1x9f3","screen":"concepts.html#3b7f0c9e21aa","answers":[{"question":"concept","choices":["recommended"],"note":""},{"question":"trial-length","choices":["7-days"],"note":"14 days for teams"}],"timestamp":1706000130}
 ```
