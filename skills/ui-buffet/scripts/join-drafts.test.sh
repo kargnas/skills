@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Self-check for join-drafts.mjs: it publishes the joined page into screen_dir only when every
-# requested draft exists, closes its div, style, and script tags in order, and holds its own
-# card with a card-image and a card-body, and its CSS and scripts stay inside that card; otherwise
+# requested draft exists, closes its div, style, and script tags in order, and holds one card root with one
+# data-choice, a card-image and a card-body, and its CSS and scripts stay inside that card; otherwise
 # it names each problem and publishes nothing. Markup inside a script does not count as tags. Cards follow the order given, so c10 lands
 # after c9, and a page name that screen_dir already holds is refused, as are bad arguments.
 set -euo pipefail
@@ -43,6 +43,11 @@ printf '<div class="card" data-choice="c8"><div class="card-image"></div><div cl
 printf '<span data-choice="c11"><div class="card-image"></div><div class="card-body"></div></span>\n' > "$D/c11.html"
 printf '<div class="card" data-choice="c12"><div class="card-image"></div></div>\n' > "$D/c12.html"
 printf '<div class="card" data-choice="c26" onclick="toggleSelect(this)"><div class="card-image"></div><div class="card-body"></div></div>\n' > "$D/c26.html"
+printf '<div class="card" data-choice="c27" onclick="toggleSelect(this, event)"><div class="card-image"></div><div class="card-body"></div><div class="card" data-choice="c3"><div class="card-image"></div><div class="card-body"></div></div></div>\n' > "$D/c27.html"
+printf '<div class="card" data-choice="c28" onclick="toggleSelect(this, event)"><div class="card-image"></div><div class="card-body"></div><div data-choice="c3"></div></div>\n' > "$D/c28.html"
+printf '<div class="card" data-choice="c4" onclick="toggleSelect(this, event)"><div class="card-image"></div><div class="card-body"></div></div>\n' > "$D/c29.html"
+printf '<div class="card" data-choice="c30" onclick="toggleSelect(this, event)"><div class="card-image"></div><div class="card-body"></div><div class="card"></div></div>\n' > "$D/c30.html"
+printf '<div class="card" onclick="toggleSelect(this, event)"><div class="card-image"></div><div class="card-body"></div></div>\n' > "$D/c31.html"
 
 isolated 13 '<style>.card { color: red }</style>'
 isolated 14 '<style>.c14-root a, button {}</style>'
@@ -60,13 +65,18 @@ isolated 25 "<script>const root = document.querySelector('.c25-root'); root.owne
 
 rejects 'c3.html: 3 <div> never closed' 1 2 3
 rejects 'c4.html: missing' 1 2 4
-rejects 'c5.html: needs exactly one <div class="card" data-choice="c5">' 1 5
-rejects 'c6.html: needs exactly one <div class="card" data-choice="c6">' 1 6
+rejects 'c5.html: the card holds data-choice="c1" instead of "c5"' 1 5
+rejects 'c6.html: needs one <div class="card" data-choice="c6">' 1 6
 rejects 'c7.html: 1 <div> never closed' 1 7
 rejects 'c8.html: </div> closes a tag outside the card' 1 8
-rejects 'c11.html: needs exactly one <div class="card" data-choice="c11">' 1 11
+rejects 'c11.html: needs one <div class="card" data-choice="c11">' 1 11
 rejects 'c12.html: needs a card-body' 1 12
 rejects 'c26.html: the card needs onclick="toggleSelect(this, event)"' 1 26
+rejects 'c27.html: needs exactly one card root, and it holds other card elements' 1 27
+rejects 'c28.html: needs exactly one data-choice, and it holds others' 1 28
+rejects 'c29.html: the card holds data-choice="c4" instead of "c29"' 1 29
+rejects 'c30.html: needs exactly one card root, and it holds other card elements' 1 30
+rejects 'c31.html: the card has no data-choice="c31"' 1 31
 rejects 'c13.html: selector ".card" does not start with .c13-' 1 13
 rejects 'c14.html: selector "button" does not start with .c14-' 1 14
 rejects "c15.html: script reaches outside .c15-root: document.querySelectorAll('.card'" 1 15

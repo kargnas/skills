@@ -28,6 +28,17 @@ const DOCUMENT_USE = /\bdocument\b(?:\s*\.\s*(\w+)(\s*\(\s*(?:(['"`])([^'"`]*)\3
 const CREATES_NODE = /^create(Element|ElementNS|TextNode|DocumentFragment)$/;
 const CLIMBS_OUT = /\.parent(?:Element|Node)\s*\??\.\s*parent(?:Element|Node)\b|\.ownerDocument\b|\.getRootNode\b|\.closest\s*\(\s*(['"`])[^'"`]*(?:\.cards?\b|\[data-(?:choice|question)\b)[^'"`]*\1/g;
 const problems = [];
+
+const cardTags = (html) => {
+  const found = [];
+  for (const [tag] of html.matchAll(/<[a-z][^>]*>/gi)) {
+    const choice = tag.match(/\sdata-choice\s*=\s*["']?([^"'\s>]+)/i)?.[1] ?? null;
+    const classes = tag.match(/\sclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i);
+    const isCard = (classes?.[1] ?? classes?.[2] ?? classes?.[3] ?? '').split(/\s+/).includes('card');
+    if (choice !== null || isCard) found.push({ tag, choice, isCard });
+  }
+  return found;
+};
 const read = (name) => {
   const file = path.join(draftsDir, name);
   if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8');
@@ -87,10 +98,16 @@ const cards = numbers.map((n) => {
   const nesting = nestingProblem(html);
   if (nesting) problems.push(`${name}: ${nesting}`);
   for (const problem of isolationProblems(html, n)) problems.push(`${name}: ${problem}`);
-  const cardDiv = new RegExp(`<div\\b(?=[^>]*\\bdata-choice="c${n}")(?=[^>]*\\b${withClass('card')})[^>]*>`);
-  const cardTag = html.match(cardDiv)?.[0];
-  if (html.split(`data-choice="c${n}"`).length !== 2 || !cardTag) problems.push(`${name}: needs exactly one <div class="card" data-choice="c${n}">`);
-  else if (!PICK_HANDLER.test(cardTag)) problems.push(`${name}: the card needs onclick="toggleSelect(this, event)"`);
+  const choices = `data-choice="c${n}"`;
+  const found = cardTags(html.replace(/<!--[\s\S]*?-->/g, ''));
+  const cards = found.filter((one) => one.isCard);
+  const rootCard = cards.length === 1 ? cards[0] : null;
+  if (cards.length > 1) problems.push(`${name}: needs exactly one card root, and it holds other card elements`);
+  else if (!rootCard) problems.push(`${name}: needs one <div class="card" data-choice="c${n}">`);
+  else if (rootCard.choice === null) problems.push(`${name}: the card has no ${choices}`);
+  else if (rootCard.choice !== `c${n}`) problems.push(`${name}: the card holds data-choice="${rootCard.choice}" instead of "c${n}"`);
+  else if (found.filter((one) => one.choice !== null).length > 1) problems.push(`${name}: needs exactly one data-choice, and it holds others`);
+  else if (!PICK_HANDLER.test(rootCard.tag)) problems.push(`${name}: the card needs onclick="toggleSelect(this, event)"`);
   for (const part of ['card-image', 'card-body']) {
     if (!new RegExp(withClass(part)).test(html)) problems.push(`${name}: needs a ${part}`);
   }
