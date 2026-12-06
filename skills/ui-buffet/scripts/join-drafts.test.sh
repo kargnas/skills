@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Self-check for join-drafts.mjs: it publishes the joined page into screen_dir only when every
-# requested draft exists, closes its div, style, and script tags in order, and holds one card root with one
-# data-choice, a card-image and a card-body, and its CSS and scripts stay inside that card; otherwise
-# it names each problem and publishes nothing. Markup inside a script does not count as tags. Cards follow the order given, so c10 lands
-# after c9, and a page name that screen_dir already holds is refused, as are bad arguments.
+# requested draft exists, closes its div, style, and script tags in order, holds one card root with one
+# data-choice, a card-image and a card-body, and keeps its CSS, scripts, inline handlers, and page-level
+# resources inside that card; otherwise it names each problem and publishes nothing. Markup inside a
+# script does not count as tags. Cards follow the order given, so c10 lands after c9, and a page name
+# that screen_dir already holds is refused, as are bad arguments.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -49,6 +50,12 @@ printf '<div class="card" data-choice="c28" onclick="toggleSelect(this, event)">
 printf '<div class="card" data-choice="c4" onclick="toggleSelect(this, event)"><div class="card-image"></div><div class="card-body"></div></div>\n' > "$D/c29.html"
 printf '<div class="card" data-choice="c30" onclick="toggleSelect(this, event)"><div class="card-image"></div><div class="card-body"></div><div class="card"></div></div>\n' > "$D/c30.html"
 printf '<div class="card" onclick="toggleSelect(this, event)"><div class="card-image"></div><div class="card-body"></div></div>\n' > "$D/c31.html"
+card 33
+printf "<script>const sample = '<div class=\"card\" data-choice=\"c3\">';</script>\n" >> "$D/c33.html"
+isolated 34 "<div onclick=\"document.querySelectorAll('.card')\">x</div>"
+isolated 35 "<div onclick=\"this.parentElement.parentElement.querySelectorAll('.card')\">x</div>"
+isolated 36 '<link rel="stylesheet" href="https://example.com/x.css">'
+isolated 37 '<style>@import url("https://example.com/x.css");</style>'
 
 isolated 13 '<style>.card { color: red }</style>'
 isolated 14 '<style>.c14-root a, button {}</style>'
@@ -79,6 +86,10 @@ rejects 'c29.html: the card holds data-choice="c4" instead of "c29"' 1 29
 rejects 'c30.html: needs exactly one card root, and it holds other card elements' 1 30
 rejects 'c31.html: the card has no data-choice="c31"' 1 31
 rejects 'c32.html: needs one <div class="card" data-choice="c32">' 1 32
+rejects "c34.html: inline handler reaches outside .c34-root: document.querySelectorAll('.card'" 1 34
+rejects 'c35.html: inline handler climbs above .c35-root: .parentElement.parentElement' 1 35
+rejects 'c36.html: holds <link, which only a whole page may hold' 1 36
+rejects 'c37.html: style holds @import url("https://example.com/x.css"), which loads a page-level stylesheet' 1 37
 rejects 'c13.html: selector ".card" does not start with .c13-' 1 13
 rejects 'c14.html: selector "button" does not start with .c14-' 1 14
 rejects "c15.html: script reaches outside .c15-root: document.querySelectorAll('.card'" 1 15
@@ -105,6 +116,8 @@ refuses 2 'page name must look like concepts.html' concepts 1 2
 refuses 2 'concept numbers must be distinct positive integers' concepts.html 1 1
 refuses 2 'concept numbers must be distinct positive integers' concepts.html 0 1
 refuses 2 'missing arguments' concepts.html
+
+node "$SCRIPT_DIR/join-drafts.mjs" "$S" snippet.html 33 > "$TMP/out" 2>&1 || fail "a script string counted as a card: $(cat "$TMP/out")"
 
 publish 1 2 9 10 || fail "valid drafts rejected: $(cat "$TMP/out")"
 order=$(grep -o 'data-choice="c[0-9]*"' "$S/concepts.html" | tr '\n' ' ')

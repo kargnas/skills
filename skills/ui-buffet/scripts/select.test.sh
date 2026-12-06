@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Self-check for card selection in helper.js: a click inside a card's mockup (.card-image) tries
 # the mockup and leaves the pick alone, in single and multiple choice, while a click on the rest
-# of the card picks it. helper.js runs in node with stand-ins for the few browser objects it
-# touches.
+# of the card picks it. A call without an event still picks or unpicks the card. helper.js runs in
+# node with stand-ins for the few browser objects it touches.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -62,6 +62,8 @@ click(b.button, b.root);
 if (picked(a, b) !== 'a' || window.selectedChoice !== 'a') fail(`a click in b's mockup changed the pick to: ${picked(a, b)}`);
 click(b.body, b.root);
 if (picked(a, b) !== 'b' || window.selectedChoice !== 'b') fail(`a click on b's text did not pick b: ${picked(a, b)}`);
+window.toggleSelect(a.root);
+if (picked(a, b) !== 'a' || window.selectedChoice !== 'a') fail(`a call without an event did not pick a: ${picked(a, b)}`);
 
 const multi = element(['cards'], null);
 multi.dataset.multiselect = '';
@@ -70,6 +72,10 @@ click(c.body, c.root);
 click(d.body, d.root);
 click(c.button, c.root);
 if (picked(c, d) !== 'c d') fail(`a click in c's mockup changed the multiple choice to: ${picked(c, d)}`);
+window.toggleSelect(c.root);
+if (picked(c, d) !== 'd') fail(`a call without an event did not unpick c: ${picked(c, d)}`);
+window.toggleSelect(c.root);
+if (picked(c, d) !== 'c d') fail(`a second call without an event did not pick c again: ${picked(c, d)}`);
 EOF
 
 echo "select.test.sh: ok"
