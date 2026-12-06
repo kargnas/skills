@@ -20,7 +20,7 @@ card() {
   local n=$1
   printf '<div class="card selected" data-choice="c%s" onclick="toggleSelect(this, event)"><div class="card-image"><!-- <div> --></div><div class="card-body"></div></div>\n' "$n" > "$D/c$n.html"
   printf '<style>.c%s-root {} .c%s-root button, .c%s-tab:hover {} @media (max-width: 400px) { .c%s-root {} } @keyframes c%s-pulse { from {} 50%% {} }</style>\n' "$n" "$n" "$n" "$n" "$n" >> "$D/c$n.html"
-  printf '<script>(() => { const root = document.querySelector(".c%s-root"); root.append(document.createElement("p")); const html = "<div>"; })();</script>\n' "$n" >> "$D/c$n.html"
+  printf '<script>(() => { const root = document.querySelector(".c%s-root"); const tag = "p"; root.append(document.createElement(tag), document.createTextNode(tag)); root.querySelector("li").parentElement.dataset.x = "1"; root.querySelector("li").closest("[data-act]"); const html = "<div>"; })();</script>\n' "$n" >> "$D/c$n.html"
 }
 isolated() { card "$1"; printf '%s\n' "$2" >> "$D/c$1.html"; }
 publish() { node "$SCRIPT_DIR/join-drafts.mjs" "$S" concepts.html "$@" > "$TMP/out" 2>&1; }
@@ -51,6 +51,9 @@ isolated 19 '<script src="https://example.com/x.js"></script>'
 isolated 20 "<script>const d = document; d.querySelectorAll('.card');</script>"
 isolated 21 "<script>document['querySelectorAll']('.card');</script>"
 isolated 22 '<script>document.body.append("x");</script>'
+isolated 23 "<script>const root = document.querySelector('.c23-root'); root.parentElement.parentElement.querySelectorAll('.card');</script>"
+isolated 24 "<script>const root = document.querySelector('.c24-root'); root.closest('.cards').remove();</script>"
+isolated 25 "<script>const root = document.querySelector('.c25-root'); root.ownerDocument.title = 'x';</script>"
 
 rejects 'c3.html: 3 <div> never closed' 1 2 3
 rejects 'c4.html: missing' 1 2 4
@@ -70,6 +73,9 @@ rejects 'c19.html: holds <script src=, which only a whole page may hold' 1 19
 rejects 'c20.html: script reaches outside .c20-root: document' 1 20
 rejects "c21.html: script reaches outside .c21-root: document" 1 21
 rejects 'c22.html: script reaches outside .c22-root: document.body' 1 22
+rejects 'c23.html: script climbs above .c23-root: .parentElement.parentElement' 1 23
+rejects "c24.html: script climbs above .c24-root: .closest('.cards'" 1 24
+rejects 'c25.html: script climbs above .c25-root: .ownerDocument' 1 25
 
 mv "$D/head.html" "$D/head.saved"
 rejects 'head.html: missing' 1 2

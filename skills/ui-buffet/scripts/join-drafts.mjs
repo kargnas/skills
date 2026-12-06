@@ -23,8 +23,9 @@ const TAG = /<(\/?)(div|style|script)\b[^>]*>/gi;
 const withClass = (name) => `class="(?:[^"]*\\s)?${name}(?:\\s[^"]*)?"`;
 const WHOLE_PAGE_ONLY = /<!doctype|<html\b|<head\b|<body\b|<title\b|<script\b[^>]*\bsrc=/i;
 const KEYFRAME_STEP = /^(from|to|\d+(\.\d+)?%)$/i;
-const DOCUMENT_USE = /\bdocument\b(\s*\.\s*(\w+)(\s*\(\s*(['"`])([^'"`]*)\4)?)?/g;
+const DOCUMENT_USE = /\bdocument\b(?:\s*\.\s*(\w+)(\s*\(\s*(?:(['"`])([^'"`]*)\3)?)?)?/g;
 const CREATES_NODE = /^create(Element|ElementNS|TextNode|DocumentFragment)$/;
+const CLIMBS_OUT = /\.parent(?:Element|Node)\s*\??\.\s*parent(?:Element|Node)\b|\.ownerDocument\b|\.getRootNode\b|\.closest\s*\(\s*(['"`])[^'"`]*(?:\.cards?\b|\[data-(?:choice|question)\b)[^'"`]*\1/g;
 const problems = [];
 const read = (name) => {
   const file = path.join(draftsDir, name);
@@ -68,10 +69,11 @@ const isolationProblems = (html, n) => {
     }
   }
   for (const [, js] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
-    for (const [use, , member = '', call, , query] of js.matchAll(DOCUMENT_USE)) {
+    for (const [use, member = '', call, , query] of js.matchAll(DOCUMENT_USE)) {
       const startsAtOwnRoot = /^querySelector(All)?$/.test(member) && ownRoot.test(query ?? '');
       if (!(startsAtOwnRoot || (CREATES_NODE.test(member) && call))) found.push(`script reaches outside .c${n}-root: ${use.trim()}`);
     }
+    for (const [climb] of js.matchAll(CLIMBS_OUT)) found.push(`script climbs above .c${n}-root: ${climb}`);
   }
   return [...new Set(found)];
 };

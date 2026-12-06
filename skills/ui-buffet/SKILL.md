@@ -82,7 +82,7 @@ Sending only that prompt does not make the context clean: a subagent can still i
 - It starts in a new empty directory under the system temporary directory, so no project instruction file sits in that directory or above it.
 - It runs in the background under a 10-minute time limit, with its output redirected to a file in that directory.
 
-A fresh agent CLI process started in the background from that directory meets all three. Use another subagent mechanism only if it meets all three as well. If your runtime lets you set the reasoning effort, keep it below the maximum so the answer arrives while you draft the other concepts.
+A fresh agent CLI process started in the background from that directory meets all three. Use another subagent mechanism only if it meets all three as well. If your runtime lets you set the reasoning effort, keep it below the maximum: concept 9 is drawn only after the answer arrives, and the screen waits for concept 9.
 
 When the run ends, read the answer and delete the directory. Check the answer for anything the prompt did not give it: file paths, repository or project names, project rules, or details of the current UI. User-level agent instructions can still reach a fresh process, so such content can come from them as well as from the project.
 
