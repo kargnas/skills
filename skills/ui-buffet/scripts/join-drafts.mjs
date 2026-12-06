@@ -23,7 +23,8 @@ const TAG = /<(\/?)(div|style|script)\b[^>]*>/gi;
 const withClass = (name) => `class="(?:[^"]*\\s)?${name}(?:\\s[^"]*)?"`;
 const WHOLE_PAGE_ONLY = /<!doctype|<html\b|<head\b|<body\b|<title\b|<script\b[^>]*\bsrc=/i;
 const KEYFRAME_STEP = /^(from|to|\d+(\.\d+)?%)$/i;
-const DOCUMENT_REACH = /\bdocument\s*\.\s*(querySelectorAll|querySelector|getElement\w*|body|documentElement|head|addEventListener)\b(\s*\(\s*(['"`])([^'"`]*)\3)?/g;
+const DOCUMENT_USE = /\bdocument\b(\s*\.\s*(\w+)(\s*\(\s*(['"`])([^'"`]*)\4)?)?/g;
+const CREATES_NODE = /^create(Element|ElementNS|TextNode|DocumentFragment)$/;
 const problems = [];
 const read = (name) => {
   const file = path.join(draftsDir, name);
@@ -67,8 +68,9 @@ const isolationProblems = (html, n) => {
     }
   }
   for (const [, js] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
-    for (const [call, member, , , query] of js.matchAll(DOCUMENT_REACH)) {
-      if (!(member.startsWith('querySelector') && ownRoot.test(query ?? ''))) found.push(`script reaches outside .c${n}-root: ${call}`);
+    for (const [use, , member = '', call, , query] of js.matchAll(DOCUMENT_USE)) {
+      const startsAtOwnRoot = /^querySelector(All)?$/.test(member) && ownRoot.test(query ?? '');
+      if (!(startsAtOwnRoot || (CREATES_NODE.test(member) && call))) found.push(`script reaches outside .c${n}-root: ${use.trim()}`);
     }
   }
   return [...new Set(found)];

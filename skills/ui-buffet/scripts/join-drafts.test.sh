@@ -48,6 +48,9 @@ isolated 16 "<script>document.querySelector('.c16-root, .card');</script>"
 isolated 17 '<script>document.addEventListener("keydown", () => {});</script>'
 isolated 18 '<!DOCTYPE html>'
 isolated 19 '<script src="https://example.com/x.js"></script>'
+isolated 20 "<script>const d = document; d.querySelectorAll('.card');</script>"
+isolated 21 "<script>document['querySelectorAll']('.card');</script>"
+isolated 22 '<script>document.body.append("x");</script>'
 
 rejects 'c3.html: 3 <div> never closed' 1 2 3
 rejects 'c4.html: missing' 1 2 4
@@ -64,6 +67,16 @@ rejects "c16.html: script reaches outside .c16-root: document.querySelector('.c1
 rejects 'c17.html: script reaches outside .c17-root: document.addEventListener' 1 17
 rejects 'c18.html: holds <!DOCTYPE, which only a whole page may hold' 1 18
 rejects 'c19.html: holds <script src=, which only a whole page may hold' 1 19
+rejects 'c20.html: script reaches outside .c20-root: document' 1 20
+rejects "c21.html: script reaches outside .c21-root: document" 1 21
+rejects 'c22.html: script reaches outside .c22-root: document.body' 1 22
+
+mv "$D/head.html" "$D/head.saved"
+rejects 'head.html: missing' 1 2
+mv "$D/head.saved" "$D/head.html"
+mv "$D/tail.html" "$D/tail.saved"
+rejects 'tail.html: missing' 1 2
+mv "$D/tail.saved" "$D/tail.html"
 
 bad_arguments() {
   local expected=$1
