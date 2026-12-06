@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Usage: node join-drafts.mjs <screen_dir> <page name> <concept number>...
-// Checks drafts/c<N>.html beside screen_dir for each number, joins head.html, the drafts in the
-// order given, and tail.html, and renames the page into screen_dir under a name it never had.
+// Checks drafts/c<N>.html beside screen_dir for each number, including that its CSS and scripts stay
+// inside its own card, joins head.html, the drafts in the order given, and tail.html, and renames the
+// page into screen_dir under a name it never had.
 // Any problem publishes nothing. Exit codes: 0 published, 1 a draft failed the check, 2 bad arguments.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +21,9 @@ if (fs.existsSync(target)) usage(`${target} already exists; give this screen a n
 const draftsDir = path.join(path.dirname(path.resolve(screenDir)), 'drafts');
 const TAG = /<(\/?)(div|style|script)\b[^>]*>/gi;
 const withClass = (name) => `class="(?:[^"]*\\s)?${name}(?:\\s[^"]*)?"`;
+const WHOLE_PAGE_ONLY = /<!doctype|<html\b|<head\b|<body\b|<title\b|<script\b[^>]*\bsrc=/i;
+const KEYFRAME_STEP = /^(from|to|\d+(\.\d+)?%)$/i;
+const DOCUMENT_REACH = /\bdocument\s*\.\s*(querySelectorAll|querySelector|getElement\w*|body|documentElement|head|addEventListener)\b(\s*\(\s*(['"`])([^'"`]*)\3)?/g;
 const problems = [];
 const read = (name) => {
   const file = path.join(draftsDir, name);
@@ -48,6 +52,28 @@ const nestingProblem = (html) => {
   return openDivs > 0 ? `${openDivs} <div> never closed` : null;
 };
 
+const isolationProblems = (html, n) => {
+  const found = [];
+  const ownRoot = new RegExp(`^\\.c${n}-root(\\s[^,]*)?$`);
+  const wholePage = html.match(WHOLE_PAGE_ONLY);
+  if (wholePage) found.push(`holds ${wholePage[0]}, which only a whole page may hold`);
+  for (const [, css] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+    for (const [, prelude] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{/g)) {
+      const selectors = prelude.trim();
+      if (selectors.startsWith('@')) continue;
+      for (const selector of selectors.split(',').map((one) => one.trim())) {
+        if (!selector.startsWith(`.c${n}-`) && !KEYFRAME_STEP.test(selector)) found.push(`selector "${selector}" does not start with .c${n}-`);
+      }
+    }
+  }
+  for (const [, js] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
+    for (const [call, member, , , query] of js.matchAll(DOCUMENT_REACH)) {
+      if (!(member.startsWith('querySelector') && ownRoot.test(query ?? ''))) found.push(`script reaches outside .c${n}-root: ${call}`);
+    }
+  }
+  return [...new Set(found)];
+};
+
 const head = read('head.html');
 const cards = numbers.map((n) => {
   const name = `c${n}.html`;
@@ -55,6 +81,7 @@ const cards = numbers.map((n) => {
   if (html === null) return '';
   const nesting = nestingProblem(html);
   if (nesting) problems.push(`${name}: ${nesting}`);
+  for (const problem of isolationProblems(html, n)) problems.push(`${name}: ${problem}`);
   const cardDiv = new RegExp(`<div\\b(?=[^>]*\\bdata-choice="c${n}")(?=[^>]*\\b${withClass('card')})[^>]*>`);
   if (html.split(`data-choice="c${n}"`).length !== 2 || !cardDiv.test(html)) problems.push(`${name}: needs exactly one <div class="card" data-choice="c${n}">`);
   for (const part of ['card-image', 'card-body']) {
