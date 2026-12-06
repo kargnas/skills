@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Self-check for card selection in helper.js: a click inside a card's mockup (.card-image) tries
+# the mockup and leaves the pick alone, in single and multiple choice, while a click on the rest
+# of the card picks it. helper.js runs in node with stand-ins for the few browser objects it
+# touches.
+set -euo pipefail
+
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
+
+node - "$SCRIPT_DIR/helper.js" <<'EOF'
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const noop = () => {};
+const all = [];
+function element(classes, parent, choice) {
+  const node = {
+    parent,
+    classes: new Set(classes),
+    dataset: choice ? { choice } : {},
+    classList: {
+      add: (name) => node.classes.add(name),
+      remove: (name) => node.classes.delete(name),
+      toggle: (name) => (node.classes.has(name) ? node.classes.delete(name) : node.classes.add(name)),
+    },
+    closest(selector) {
+      for (let at = node; at; at = at.parent) if (at.classes.has(selector.slice(1))) return at;
+      return null;
+    },
+    querySelectorAll(selector) {
+      const names = selector.split(',').map((part) => part.trim().slice(1));
+      return all.filter((candidate) => {
+        for (let at = candidate.parent; at; at = at.parent) if (at === node) return names.some((name) => candidate.classes.has(name));
+        return false;
+      });
+    },
+  };
+  all.push(node);
+  return node;
+}
+function card(container, choice) {
+  const root = element(['card'], container, choice);
+  const image = element(['card-image'], root);
+  return { root, button: element([], image), body: element(['card-body'], root) };
+}
+
+const window = { location: { protocol: 'http:', host: 'test', reload: noop }, sessionStorage: { getItem: () => null, setItem: noop }, addEventListener: noop };
+const document = { currentScript: null, readyState: 'loading', addEventListener: noop, querySelector: () => null, querySelectorAll: () => [] };
+class WebSocket { send() {} close() {} }
+vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), vm.createContext({
+  window, document, WebSocket, navigator: { language: 'en' }, setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0, console,
+}));
+
+const fail = (message) => { console.error(`select.test.sh: ${message}`); process.exit(1); };
+const click = (part, root) => window.toggleSelect(root, { target: part });
+const picked = (...cards) => cards.filter((c) => c.root.classes.has('selected')).map((c) => c.root.dataset.choice).join(' ');
+
+const single = element(['cards'], null);
+const [a, b] = [card(single, 'a'), card(single, 'b')];
+click(a.body, a.root);
+click(b.button, b.root);
+if (picked(a, b) !== 'a' || window.selectedChoice !== 'a') fail(`a click in b's mockup changed the pick to: ${picked(a, b)}`);
+click(b.body, b.root);
+if (picked(a, b) !== 'b' || window.selectedChoice !== 'b') fail(`a click on b's text did not pick b: ${picked(a, b)}`);
+
+const multi = element(['cards'], null);
+multi.dataset.multiselect = '';
+const [c, d] = [card(multi, 'c'), card(multi, 'd')];
+click(c.body, c.root);
+click(d.body, d.root);
+click(c.button, c.root);
+if (picked(c, d) !== 'c d') fail(`a click in c's mockup changed the multiple choice to: ${picked(c, d)}`);
+EOF
+
+echo "select.test.sh: ok"

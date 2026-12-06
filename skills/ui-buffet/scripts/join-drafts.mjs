@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+// Usage: node join-drafts.mjs <screen_dir> <page name> <concept number>...
+// Checks drafts/c<N>.html beside screen_dir for each number, including that its CSS and scripts stay
+// inside its own card, joins head.html, the drafts in the order given, and tail.html, and renames the
+// page into screen_dir under a name it never had.
+// Any problem publishes nothing. Exit codes: 0 published, 1 a draft failed the check, 2 bad arguments.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const usage = (message) => {
+  console.error(`${message}\nusage: node join-drafts.mjs <screen_dir> <page name> <concept number>...`);
+  process.exit(2);
+};
+const [screenDir, pageName, ...numbers] = process.argv.slice(2);
+if (!screenDir || numbers.length === 0) usage('missing arguments');
+if (!/^[\w-]+\.html$/.test(pageName)) usage(`page name must look like concepts.html: ${pageName}`);
+if (numbers.some((n) => !/^[1-9]\d*$/.test(n)) || new Set(numbers).size !== numbers.length) usage('concept numbers must be distinct positive integers');
+const target = path.join(screenDir, pageName);
+if (fs.existsSync(target)) usage(`${target} already exists; give this screen a new name`);
+
+const draftsDir = path.join(path.dirname(path.resolve(screenDir)), 'drafts');
+const TAG = /<(\/?)(div|style|script)\b[^>]*>/gi;
+const withClass = (name) => `class="(?:[^"]*\\s)?${name}(?:\\s[^"]*)?"`;
+const WHOLE_PAGE_ONLY = /<!doctype|<html\b|<head\b|<body\b|<title\b|<script\b[^>]*\bsrc=/i;
+const KEYFRAME_STEP = /^(from|to|\d+(\.\d+)?%)$/i;
+const DOCUMENT_USE = /\bdocument\b(?:\s*\.\s*(\w+)(\s*\(\s*(?:(['"`])([^'"`]*)\3)?)?)?/g;
+const CREATES_NODE = /^create(Element|ElementNS|TextNode|DocumentFragment)$/;
+const CLIMBS_OUT = /\.parent(?:Element|Node)\s*\??\.\s*parent(?:Element|Node)\b|\.ownerDocument\b|\.getRootNode\b|\.closest\s*\(\s*(['"`])[^'"`]*(?:\.cards?\b|\[data-(?:choice|question)\b)[^'"`]*\1/g;
+const problems = [];
+const read = (name) => {
+  const file = path.join(draftsDir, name);
+  if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8');
+  problems.push(`${name}: missing`);
+  return null;
+};
+
+const nestingProblem = (html) => {
+  let openDivs = 0;
+  let rawTag = null;
+  for (const [, closing, name] of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(TAG)) {
+    const tag = name.toLowerCase();
+    if (rawTag) {
+      if (closing && tag === rawTag) rawTag = null;
+    } else if (tag !== 'div') {
+      if (closing) return `</${tag}> without <${tag}>`;
+      rawTag = tag;
+    } else if (!closing) {
+      openDivs += 1;
+    } else if (openDivs-- === 0) {
+      return '</div> closes a tag outside the card';
+    }
+  }
+  if (rawTag) return `<${rawTag}> never closed`;
+  return openDivs > 0 ? `${openDivs} <div> never closed` : null;
+};
+
+const isolationProblems = (html, n) => {
+  const found = [];
+  const ownRoot = new RegExp(`^\\.c${n}-root(\\s[^,]*)?$`);
+  const wholePage = html.match(WHOLE_PAGE_ONLY);
+  if (wholePage) found.push(`holds ${wholePage[0]}, which only a whole page may hold`);
+  for (const [, css] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+    for (const [, prelude] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{/g)) {
+      const selectors = prelude.trim();
+      if (selectors.startsWith('@')) continue;
+      for (const selector of selectors.split(',').map((one) => one.trim())) {
+        if (!selector.startsWith(`.c${n}-`) && !KEYFRAME_STEP.test(selector)) found.push(`selector "${selector}" does not start with .c${n}-`);
+      }
+    }
+  }
+  for (const [, js] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
+    for (const [use, member = '', call, , query] of js.matchAll(DOCUMENT_USE)) {
+      const startsAtOwnRoot = /^querySelector(All)?$/.test(member) && ownRoot.test(query ?? '');
+      if (!(startsAtOwnRoot || (CREATES_NODE.test(member) && call))) found.push(`script reaches outside .c${n}-root: ${use.trim()}`);
+    }
+    for (const [climb] of js.matchAll(CLIMBS_OUT)) found.push(`script climbs above .c${n}-root: ${climb}`);
+  }
+  return [...new Set(found)];
+};
+
+const head = read('head.html');
+const cards = numbers.map((n) => {
+  const name = `c${n}.html`;
+  const html = read(name);
+  if (html === null) return '';
+  const nesting = nestingProblem(html);
+  if (nesting) problems.push(`${name}: ${nesting}`);
+  for (const problem of isolationProblems(html, n)) problems.push(`${name}: ${problem}`);
+  const cardDiv = new RegExp(`<div\\b(?=[^>]*\\bdata-choice="c${n}")(?=[^>]*\\b${withClass('card')})[^>]*>`);
+  if (html.split(`data-choice="c${n}"`).length !== 2 || !cardDiv.test(html)) problems.push(`${name}: needs exactly one <div class="card" data-choice="c${n}">`);
+  for (const part of ['card-image', 'card-body']) {
+    if (!new RegExp(withClass(part)).test(html)) problems.push(`${name}: needs a ${part}`);
+  }
+  return html;
+});
+const tail = read('tail.html');
+
+if (problems.length > 0) {
+  console.error(problems.join('\n'));
+  console.error('Nothing was published.');
+  process.exit(1);
+}
+
+const joined = path.join(draftsDir, pageName);
+fs.writeFileSync(joined, head + cards.join('') + tail);
+fs.renameSync(joined, target);
+console.log(`published ${target}: ${numbers.map((n) => `c${n}`).join(' ')}`);

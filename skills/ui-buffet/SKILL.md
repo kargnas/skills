@@ -22,8 +22,8 @@ Assume a mature codebase with years of history unless the project shows otherwis
    - Example with a timer (translate as needed): `UI Buffet can show design concepts in your browser before anything is built. It takes about 5–10 minutes, but I strongly recommend it: you see the industry and global standard approaches next to UIs you might never have imagined. Shall I run it? If I don't hear back in 5 minutes, I'll continue without it.`
 2. **Explore project context.** First read the project's design rules and design tokens, for example a `DESIGN.md`, a design-system doc, a Tailwind theme, CSS custom properties, or a tokens JSON, plus any design guidance the project's agent instructions point to. If the project has none, say so, infer the tokens from its existing UI, and state what you assumed; do not create a design file unless the user asks. Then read the files, docs, and recent commits around the surface being changed so the concepts fit the existing flow.
 3. **Clarify only if the capability itself is ambiguous**, because those answers change what you draw. One question per message, multiple choice when possible. Put any other question you need the user to answer on the concept page instead (step 6). Do not ask about scope, token cost, or whether to open the preview.
-4. **Start the clean-context subagent** for [Fresh Eyes](#the-fresh-eyes-concept), then go straight to step 5. Draft the other concepts outside `screen_dir` while it runs. Write the screen file once Fresh Eyes is drawn or reported missing.
-5. **Show the concepts in the live preview** started with `scripts/start-server.sh`. It serves the page and receives the answers the user sends from it. `references/visual-companion.md` covers starting it, reaching it from another machine over Tailscale, and the page markup. Reaching this step is the approval: never ask before starting the preview, never mention token cost, and prefer an HTML preview over ASCII.
+4. **Start the clean-context subagent** for [Fresh Eyes](#the-fresh-eyes-concept), then go straight to step 5. Have the other concepts drawn while it runs (step 6), and write the screen file once Fresh Eyes is drawn or reported missing.
+5. **Show the concepts in the live preview** started with `scripts/start-server.sh`. It serves the page and receives the answers the user sends from it. Start it now, before the concepts exist: it shows a waiting page until step 6 publishes the screen, and the page switches to that screen by itself. `references/visual-companion.md` covers starting it, reaching it from another machine over Tailscale, and the page markup. Reaching this step is the approval: never ask before starting the preview, never mention token cost, and prefer an HTML preview over ASCII.
 6. **Create nine distinct UI/UX concepts** (override the count only if the user asks for a specific number). Match the preview's fidelity and presentation to the design question using `references/visual-companion.md`, and make every concept available for comparison before the user chooses. Put the concepts in one question block and the questions from step 3 after it, so one send answers them all. Give the screen a `<title>` that names what you generated so the browser tab shows it; `references/visual-companion.md` says where it goes. Label each concept card with a badge counting the clicks and inputs needed to finish the main task (e.g. `3 clicks · 1 input`):
    1. Your own recommendation
    2. The approach a market leader would most commonly use
@@ -39,6 +39,8 @@ Assume a mature codebase with years of history unless the project shows otherwis
 
    When a supported language's text, reading direction or observed use warrants a different layout, recommend it and show it beside the base language at the same width on one card.
 
+   Open each mockup in the state that shows its concept at work, such as the user's choice made and its result on screen, because the user compares the cards before clicking anything. Clicks in the mockup can still show the other states.
+
    Draw every concept with the project's design tokens from step 2:
    - The tokens never change, however far a concept departs from the design rules: borders, fonts, corner radius, and every other token value stay exactly as the project defines them.
    - Take every visual value from the tokens. If a concept needs a value they leave out, such as a modal scrim, derive it from a token or from the project's existing UI and state that assumption; never invent a new look.
@@ -49,6 +51,19 @@ Assume a mature codebase with years of history unless the project shows otherwis
    - Draw where a new person arrives through the feature and what they can do there.
    - Keep the main task as short as it is without the feature; the click badge counts only the main task. Give each concept with such a feature a second badge in the form `Growth: <feature> · watch: <number that shows it works>`.
    - If the main task gives the user no such reason, add the feature to no concept and say so once in the subtitle. If only some concepts have a place for it, say so once on each card without one.
+
+   Draw the concepts in parallel mode. Use single-agent mode instead when the user asks for it or when your runtime cannot start subagents.
+
+   **Parallel mode (default):** subagents design and draw the concepts, one subagent per concept, all at the same time.
+   - Do not decide the concepts yourself. Each subagent designs the concept for its own approach from the list above, then draws it, so the design work runs in parallel instead of before the first card.
+   - Write the page head, the page tail, and one brief file for all of them as `references/visual-companion.md` (Cards Drawn by Subagents) describes. A subagent gets nothing but the brief and its approach, so the brief carries the design question, what step 2 found about the current UI and the flow around it, the project's tokens and design rules, the whole list of approaches so that each subagent keeps its concept clearly different from what the others will design, this step's concept rules (comparing 6–8, citations or a hypothesis label, the language-specific layout, the tokens, the growth feature), this step's card rules (the state each mockup opens in, badge, `Breaks:`, growth badge), the rules in NEVER do for design, the language of the card text, and exact sample content that every card shows and that puts the design question to the test.
+   - Start all of them at once, in one message where your tools allow it, and wait for them. Each prompt holds only the brief's absolute path, its approach's number and name, and the path of its draft. Never add your conversation, and never paste the brief into each prompt: writing it out once per subagent takes minutes before the last one starts. If your runtime caps how many run together, start the next one as each finishes.
+   - Run each on your own model at medium reasoning effort. With such a brief, medium effort matched the blind-review quality of one agent drawing every concept at a higher effort; lower effort lost quality, and maximum effort took several times longer.
+   - Save the checked Fresh Eyes answer as `drafts/fresh-eyes.md`. Concept 9's prompt also holds that file's path, and its subagent draws the answer as returned. If Fresh Eyes is still running when the others start, start concept 9 once the answer is checked and saved.
+   - Draw a concept yourself when its subagent fails or reports a problem, or when `scripts/join-drafts.mjs` rejects its card.
+   - Once the page is published, read the card bodies and count the pairs of concepts that let the user express and choose the requested capability through the same core mechanism. A different style, layout, or label for the same mechanism still counts as a pair. When three or more pairs repeat, name them in the message that gives the URL and offer one more screen in single-agent mode. This is an offer, not a question the user must answer: leave it out when the user has already told you what comes next or no one is there to answer, and wait for the answers either way. If the user accepts, draw that screen under a new file name and wait for its answers.
+
+   **Single-agent mode:** decide every concept yourself, then draw them all yourself into one screen file. Before you draw, check that each concept expresses and chooses the requested capability through its own core mechanism, not only its own label or layout, and keep concept 9 as Fresh Eyes returned it. This mode takes longer, but one designer who sees every concept repeats fewer of them.
 7. **Wait for the answers.** Give the user the URL and a one-line summary, and ask them to pick and press the send button at the bottom of the page. Then wait with `scripts/wait-answers.mjs` in short foreground runs, as `references/visual-companion.md` (The Loop) describes. A reply in the conversation answers too, and it reaches you when a run ends.
 8. **Once the answers arrive**, push the waiting screen, then carry the build through plan, audit, and verification without asking the user. Stop and ask before committing, pushing, or deleting anything the user did not request.
 9. **Verify** by running the project's tests and lint and confirming the chosen concept renders in the app.
@@ -57,7 +72,7 @@ Assume a mature codebase with years of history unless the project shows otherwis
 
 This is the most important concept of this skill. The one concept must be produced by a clean-context subagent that never sees the user's conditions, feature list, or implementation choices. Because the user sometimes can't think outside of the plan, so need a super fresh eyes.
 
-You send the subagent ONE goal sentence followed by this fixed line, and nothing else, not even the project's design tokens; you apply them yourself when you draw its concept:
+You send the subagent ONE goal sentence followed by this fixed line, and nothing else, not even the project's design tokens; they reach its concept only through the brief of the subagent that draws it (step 6):
 
 `Answer in plain text with one concept. Do not read, search, or write any files.`
 
@@ -67,7 +82,7 @@ Sending only that prompt does not make the context clean: a subagent can still i
 - It starts in a new empty directory under the system temporary directory, so no project instruction file sits in that directory or above it.
 - It runs in the background under a 10-minute time limit, with its output redirected to a file in that directory.
 
-A fresh agent CLI process started in the background from that directory meets all three. Use another subagent mechanism only if it meets all three as well. If your runtime lets you set the reasoning effort, keep it below the maximum so the answer arrives while you draft the other concepts.
+A fresh agent CLI process started in the background from that directory meets all three. Use another subagent mechanism only if it meets all three as well. If your runtime lets you set the reasoning effort, keep it below the maximum: concept 9 is drawn only after the answer arrives, and the screen waits for concept 9.
 
 When the run ends, read the answer and delete the directory. Check the answer for anything the prompt did not give it: file paths, repository or project names, project rules, or details of the current UI. User-level agent instructions can still reach a fresh process, so such content can come from them as well as from the project.
 
