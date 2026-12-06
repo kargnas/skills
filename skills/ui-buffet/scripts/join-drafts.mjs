@@ -98,13 +98,12 @@ const cards = numbers.map((n) => {
   const nesting = nestingProblem(html);
   if (nesting) problems.push(`${name}: ${nesting}`);
   for (const problem of isolationProblems(html, n)) problems.push(`${name}: ${problem}`);
-  const choices = `data-choice="c${n}"`;
   const found = cardTags(html.replace(/<!--[\s\S]*?-->/g, ''));
   const cards = found.filter((one) => one.isCard);
-  const rootCard = cards.length === 1 ? cards[0] : null;
+  const rootCard = cards.length === 1 && /^<div\b/i.test(cards[0].tag) ? cards[0] : null;
   if (cards.length > 1) problems.push(`${name}: needs exactly one card root, and it holds other card elements`);
   else if (!rootCard) problems.push(`${name}: needs one <div class="card" data-choice="c${n}">`);
-  else if (rootCard.choice === null) problems.push(`${name}: the card has no ${choices}`);
+  else if (rootCard.choice === null) problems.push(`${name}: the card has no data-choice="c${n}"`);
   else if (rootCard.choice !== `c${n}`) problems.push(`${name}: the card holds data-choice="${rootCard.choice}" instead of "c${n}"`);
   else if (found.filter((one) => one.choice !== null).length > 1) problems.push(`${name}: needs exactly one data-choice, and it holds others`);
   else if (!PICK_HANDLER.test(rootCard.tag)) problems.push(`${name}: the card needs onclick="toggleSelect(this, event)"`);

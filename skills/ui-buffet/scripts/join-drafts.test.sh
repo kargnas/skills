@@ -41,6 +41,7 @@ cp "$D/c1.html" "$D/c5.html"
 printf '<div class="card" data-choice="c7"><div class="card-image"><style></div></style></div><div class="card-body"></div>\n' > "$D/c7.html"
 printf '<div class="card" data-choice="c8"><div class="card-image"></div><div class="card-body"></div></div></div>\n' > "$D/c8.html"
 printf '<span data-choice="c11"><div class="card-image"></div><div class="card-body"></div></span>\n' > "$D/c11.html"
+printf '<span class="card" data-choice="c32" onclick="toggleSelect(this, event)"><div class="card-image"></div><div class="card-body"></div></span>\n' > "$D/c32.html"
 printf '<div class="card" data-choice="c12"><div class="card-image"></div></div>\n' > "$D/c12.html"
 printf '<div class="card" data-choice="c26" onclick="toggleSelect(this)"><div class="card-image"></div><div class="card-body"></div></div>\n' > "$D/c26.html"
 printf '<div class="card" data-choice="c27" onclick="toggleSelect(this, event)"><div class="card-image"></div><div class="card-body"></div><div class="card" data-choice="c3"><div class="card-image"></div><div class="card-body"></div></div></div>\n' > "$D/c27.html"
@@ -77,6 +78,7 @@ rejects 'c28.html: needs exactly one data-choice, and it holds others' 1 28
 rejects 'c29.html: the card holds data-choice="c4" instead of "c29"' 1 29
 rejects 'c30.html: needs exactly one card root, and it holds other card elements' 1 30
 rejects 'c31.html: the card has no data-choice="c31"' 1 31
+rejects 'c32.html: needs one <div class="card" data-choice="c32">' 1 32
 rejects 'c13.html: selector ".card" does not start with .c13-' 1 13
 rejects 'c14.html: selector "button" does not start with .c14-' 1 14
 rejects "c15.html: script reaches outside .c15-root: document.querySelectorAll('.card'" 1 15
