@@ -27,9 +27,22 @@ const KEYFRAME_STEP = /^(from|to|\d+(\.\d+)?%)$/i;
 const DOCUMENT_USE = /\bdocument\b(?:\s*\.\s*(\w+)(\s*\(\s*(?:(['"`])([^'"`]*)\3)?)?)?/g;
 const CREATES_NODE = /^create(Element|ElementNS|TextNode|DocumentFragment)$/;
 const CLIMBS_OUT = /\.parent(?:Element|Node)\s*\??\.\s*parent(?:Element|Node)\b|\.ownerDocument\b|\.getRootNode\b|\.closest\s*\(\s*(['"`])[^'"`]*(?:\.cards?\b|\[data-(?:choice|question)\b)[^'"`]*\1/g;
-const INLINE_HANDLER = /\son[a-z]+\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+const INLINE_HANDLER = /\son[a-z]+\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
 const markupOf = (html) =>
   html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+
+const cardContent = (markup, cardTag) => {
+  const start = markup.indexOf(cardTag);
+  if (start < 0) return null;
+  const inner = markup.slice(start + cardTag.length);
+  let depth = 0;
+  for (const tag of inner.matchAll(/<(\/?)div\b[^>]*>/gi)) {
+    if (!tag[1]) depth += 1;
+    else if (depth === 0) return inner.slice(0, tag.index);
+    else depth -= 1;
+  }
+  return null;
+};
 const problems = [];
 
 const cardTags = (html) => {
@@ -99,8 +112,8 @@ const isolationProblems = (html, markup, n) => {
   for (const [, js] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
     for (const problem of reachProblems(js, ownRoot, n)) found.push(`script ${problem}`);
   }
-  for (const [, doubleQuoted, singleQuoted] of markup.matchAll(INLINE_HANDLER)) {
-    for (const problem of reachProblems(doubleQuoted ?? singleQuoted ?? '', ownRoot, n)) found.push(`inline handler ${problem}`);
+  for (const [, doubleQuoted, singleQuoted, unquoted] of markup.matchAll(INLINE_HANDLER)) {
+    for (const problem of reachProblems(doubleQuoted ?? singleQuoted ?? unquoted ?? '', ownRoot, n)) found.push(`inline handler ${problem}`);
   }
   return [...new Set(found)];
 };
@@ -123,8 +136,9 @@ const cards = numbers.map((n) => {
   else if (rootCard.choice !== `c${n}`) problems.push(`${name}: the card holds data-choice="${rootCard.choice}" instead of "c${n}"`);
   else if (found.filter((one) => one.choice !== null).length > 1) problems.push(`${name}: needs exactly one data-choice, and it holds others`);
   else if (!PICK_HANDLER.test(rootCard.tag)) problems.push(`${name}: the card needs onclick="toggleSelect(this, event)"`);
+  const content = rootCard ? cardContent(markup, rootCard.tag) : null;
   for (const part of ['card-image', 'card-body']) {
-    if (!new RegExp(withClass(part)).test(markup)) problems.push(`${name}: needs a ${part}`);
+    if (content !== null && !new RegExp(withClass(part)).test(content)) problems.push(`${name}: needs a ${part} inside the card`);
   }
   return html;
 });

@@ -56,6 +56,9 @@ isolated 34 "<div onclick=\"document.querySelectorAll('.card')\">x</div>"
 isolated 35 "<div onclick=\"this.parentElement.parentElement.querySelectorAll('.card')\">x</div>"
 isolated 36 '<link rel="stylesheet" href="https://example.com/x.css">'
 isolated 37 '<style>@import url("https://example.com/x.css");</style>'
+isolated 38 '<div onmouseover=document.body.remove()>x</div>'
+isolated 39 '<div onclick=showHelp()>x</div>'
+printf '<div class="card" data-choice="c40" onclick="toggleSelect(this, event)"><div class="tokens c40-root"></div></div><div class="card-image"></div><div class="card-body"></div>\n' > "$D/c40.html"
 
 isolated 13 '<style>.card { color: red }</style>'
 isolated 14 '<style>.c14-root a, button {}</style>'
@@ -78,7 +81,7 @@ rejects 'c6.html: needs one <div class="card" data-choice="c6">' 1 6
 rejects 'c7.html: 1 <div> never closed' 1 7
 rejects 'c8.html: </div> closes a tag outside the card' 1 8
 rejects 'c11.html: needs one <div class="card" data-choice="c11">' 1 11
-rejects 'c12.html: needs a card-body' 1 12
+rejects 'c12.html: needs a card-body inside the card' 1 12
 rejects 'c26.html: the card needs onclick="toggleSelect(this, event)"' 1 26
 rejects 'c27.html: needs exactly one card root, and it holds other card elements' 1 27
 rejects 'c28.html: needs exactly one data-choice, and it holds others' 1 28
@@ -90,6 +93,8 @@ rejects "c34.html: inline handler reaches outside .c34-root: document.querySelec
 rejects 'c35.html: inline handler climbs above .c35-root: .parentElement.parentElement' 1 35
 rejects 'c36.html: holds <link, which only a whole page may hold' 1 36
 rejects 'c37.html: style holds @import url("https://example.com/x.css"), which loads a page-level stylesheet' 1 37
+rejects 'c38.html: inline handler reaches outside .c38-root: document.body' 1 38
+rejects 'c40.html: needs a card-image inside the card' 1 40
 rejects 'c13.html: selector ".card" does not start with .c13-' 1 13
 rejects 'c14.html: selector "button" does not start with .c14-' 1 14
 rejects "c15.html: script reaches outside .c15-root: document.querySelectorAll('.card'" 1 15
@@ -117,7 +122,7 @@ refuses 2 'concept numbers must be distinct positive integers' concepts.html 1 1
 refuses 2 'concept numbers must be distinct positive integers' concepts.html 0 1
 refuses 2 'missing arguments' concepts.html
 
-node "$SCRIPT_DIR/join-drafts.mjs" "$S" snippet.html 33 > "$TMP/out" 2>&1 || fail "a script string counted as a card: $(cat "$TMP/out")"
+node "$SCRIPT_DIR/join-drafts.mjs" "$S" snippet.html 33 39 > "$TMP/out" 2>&1 || fail "a script string or a benign unquoted handler counted as a card: $(cat "$TMP/out")"
 
 publish 1 2 9 10 || fail "valid drafts rejected: $(cat "$TMP/out")"
 order=$(grep -o 'data-choice="c[0-9]*"' "$S/concepts.html" | tr '\n' ' ')
