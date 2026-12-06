@@ -108,7 +108,7 @@ Before the subagents start, write three files:
 ```html
 <div class="card" data-choice="cN" onclick="toggleSelect(this, event)">
   <div class="card-image"><div class="tokens cN-root"><!-- mockup --></div></div>
-  <div class="card-body"><!-- number and name, explanation, badges, citation, Breaks, pros and cons --></div>
+  <div class="card-body"><!-- letter and name (A for concept 1 through I for concept 9), explanation, badges, citation, Breaks, pros and cons --></div>
 </div>
 <style>/* every selector starts with .cN- or .cN-root */</style>
 <script>(() => { const root = document.querySelector('.cN-root'); /* query only inside root */ })();</script>
