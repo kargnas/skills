@@ -24,13 +24,15 @@ card() {
 }
 isolated() { card "$1"; printf '%s\n' "$2" >> "$D/c$1.html"; }
 publish() { node "$SCRIPT_DIR/join-drafts.mjs" "$S" concepts.html "$@" > "$TMP/out" 2>&1; }
-rejects() {
-  local expected=$1
-  shift
-  if publish "$@"; then fail "published despite: $expected"; fi
+refuses() {
+  local status=$1 expected=$2 code=0
+  shift 2
+  node "$SCRIPT_DIR/join-drafts.mjs" "$S" "$@" > "$TMP/out" 2>&1 || code=$?
+  [ "$code" -eq "$status" ] || fail "expected exit $status for '$expected', got $code: $(cat "$TMP/out")"
   grep -qF "$expected" "$TMP/out" || fail "expected '$expected', got: $(cat "$TMP/out")"
-  [ ! -e "$S/concepts.html" ] || fail "a page reached screen_dir after: $expected"
+  [ -z "$(ls -A "$S")" ] || fail "a page reached screen_dir after: $expected"
 }
+rejects() { local expected=$1; shift; refuses 1 "$expected" concepts.html "$@"; }
 
 for n in 1 2 9 10; do card "$n"; done
 printf '<div class="card" data-choice="c3"><div class="card-image"><div class="card-body">\n' > "$D/c3.html"
@@ -40,6 +42,7 @@ printf '<div class="card" data-choice="c7"><div class="card-image"><style></div>
 printf '<div class="card" data-choice="c8"><div class="card-image"></div><div class="card-body"></div></div></div>\n' > "$D/c8.html"
 printf '<span data-choice="c11"><div class="card-image"></div><div class="card-body"></div></span>\n' > "$D/c11.html"
 printf '<div class="card" data-choice="c12"><div class="card-image"></div></div>\n' > "$D/c12.html"
+printf '<div class="card" data-choice="c26" onclick="toggleSelect(this)"><div class="card-image"></div><div class="card-body"></div></div>\n' > "$D/c26.html"
 
 isolated 13 '<style>.card { color: red }</style>'
 isolated 14 '<style>.c14-root a, button {}</style>'
@@ -63,6 +66,7 @@ rejects 'c7.html: 1 <div> never closed' 1 7
 rejects 'c8.html: </div> closes a tag outside the card' 1 8
 rejects 'c11.html: needs exactly one <div class="card" data-choice="c11">' 1 11
 rejects 'c12.html: needs a card-body' 1 12
+rejects 'c26.html: the card needs onclick="toggleSelect(this, event)"' 1 26
 rejects 'c13.html: selector ".card" does not start with .c13-' 1 13
 rejects 'c14.html: selector "button" does not start with .c14-' 1 14
 rejects "c15.html: script reaches outside .c15-root: document.querySelectorAll('.card'" 1 15
@@ -84,20 +88,11 @@ mv "$D/tail.html" "$D/tail.saved"
 rejects 'tail.html: missing' 1 2
 mv "$D/tail.saved" "$D/tail.html"
 
-bad_arguments() {
-  local expected=$1
-  shift
-  local status=0
-  node "$SCRIPT_DIR/join-drafts.mjs" "$S" "$@" > "$TMP/out" 2>&1 || status=$?
-  [ "$status" -eq 2 ] || fail "expected exit 2 for '$expected', got $status: $(cat "$TMP/out")"
-  grep -qF "$expected" "$TMP/out" || fail "expected '$expected', got: $(cat "$TMP/out")"
-  [ -z "$(ls -A "$S")" ] || fail "a page reached screen_dir after: $expected"
-}
-bad_arguments 'page name must look like concepts.html' ../concepts.html 1 2
-bad_arguments 'page name must look like concepts.html' concepts 1 2
-bad_arguments 'concept numbers must be distinct positive integers' concepts.html 1 1
-bad_arguments 'concept numbers must be distinct positive integers' concepts.html 0 1
-bad_arguments 'missing arguments' concepts.html
+refuses 2 'page name must look like concepts.html' ../concepts.html 1 2
+refuses 2 'page name must look like concepts.html' concepts 1 2
+refuses 2 'concept numbers must be distinct positive integers' concepts.html 1 1
+refuses 2 'concept numbers must be distinct positive integers' concepts.html 0 1
+refuses 2 'missing arguments' concepts.html
 
 publish 1 2 9 10 || fail "valid drafts rejected: $(cat "$TMP/out")"
 order=$(grep -o 'data-choice="c[0-9]*"' "$S/concepts.html" | tr '\n' ' ')

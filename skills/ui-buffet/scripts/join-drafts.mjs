@@ -22,6 +22,7 @@ const draftsDir = path.join(path.dirname(path.resolve(screenDir)), 'drafts');
 const TAG = /<(\/?)(div|style|script)\b[^>]*>/gi;
 const withClass = (name) => `class="(?:[^"]*\\s)?${name}(?:\\s[^"]*)?"`;
 const WHOLE_PAGE_ONLY = /<!doctype|<html\b|<head\b|<body\b|<title\b|<script\b[^>]*\bsrc=/i;
+const PICK_HANDLER = /\bonclick="toggleSelect\(\s*this\s*,\s*event\s*\)"/;
 const KEYFRAME_STEP = /^(from|to|\d+(\.\d+)?%)$/i;
 const DOCUMENT_USE = /\bdocument\b(?:\s*\.\s*(\w+)(\s*\(\s*(?:(['"`])([^'"`]*)\3)?)?)?/g;
 const CREATES_NODE = /^create(Element|ElementNS|TextNode|DocumentFragment)$/;
@@ -87,7 +88,9 @@ const cards = numbers.map((n) => {
   if (nesting) problems.push(`${name}: ${nesting}`);
   for (const problem of isolationProblems(html, n)) problems.push(`${name}: ${problem}`);
   const cardDiv = new RegExp(`<div\\b(?=[^>]*\\bdata-choice="c${n}")(?=[^>]*\\b${withClass('card')})[^>]*>`);
-  if (html.split(`data-choice="c${n}"`).length !== 2 || !cardDiv.test(html)) problems.push(`${name}: needs exactly one <div class="card" data-choice="c${n}">`);
+  const cardTag = html.match(cardDiv)?.[0];
+  if (html.split(`data-choice="c${n}"`).length !== 2 || !cardTag) problems.push(`${name}: needs exactly one <div class="card" data-choice="c${n}">`);
+  else if (!PICK_HANDLER.test(cardTag)) problems.push(`${name}: the card needs onclick="toggleSelect(this, event)"`);
   for (const part of ['card-image', 'card-body']) {
     if (!new RegExp(withClass(part)).test(html)) problems.push(`${name}: needs a ${part}`);
   }
