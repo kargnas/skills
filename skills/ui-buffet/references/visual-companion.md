@@ -97,7 +97,7 @@ Pass `event` to `toggleSelect`: a click inside `.card-image` tries the mockup an
 
 ## Cards Drawn by Subagents
 
-When subagents draw the concepts (SKILL.md step 6), each one writes one card to its own draft file, and you join the drafts into one screen. Keep the drafts in a `drafts` folder beside `screen_dir`, not inside it, because the server shows the newest file in `screen_dir`.
+In Lite mode (SKILL.md step 6), subagents draw the concepts: each one writes one card to its own draft file, and you join the drafts into one screen. Keep the drafts in a `drafts` folder beside `screen_dir`, not inside it, because the server shows the newest file in `screen_dir`.
 
 Before the subagents start, write three files:
 
