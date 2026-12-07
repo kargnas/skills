@@ -153,7 +153,8 @@
   // Frame UI: selection tracking
   window.selectedChoice = null;
 
-  window.toggleSelect = function(el) {
+  window.toggleSelect = function(el, event) {
+    if (event && event.target.closest('.card-image')) return;
     const container = el.closest('.options') || el.closest('.cards');
     const multi = container && container.dataset.multiselect !== undefined;
     if (container && !multi) {
