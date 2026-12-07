@@ -35,9 +35,9 @@ Assume a mature codebase with years of history unless the project shows otherwis
    8. Japanese design practice
    9. [Fresh Eyes](#the-fresh-eyes-concept) from the clean-context subagent; omit if unavailable.
 
-   Write every text on the page, in the card bodies and in every mockup, in the user's language: the language the user writes to you in. Concepts 6–8 take only their region's layout, flow, and interaction patterns, never its language, so compare them with the same user, task, data, and UI text. On each card, cite comparable local products that share the pattern or label it a hypothesis.
+   Write every text you put on the page, in the card bodies and in every mockup, in the user's language: the language the user writes to you in. Concepts 6–8 take only their region's layout, flow, and interaction patterns, never its language, so compare them with the same user, task, data, and UI text. On each card, cite comparable local products that share the pattern or label it a hypothesis.
 
-   When a supported language's text, reading direction or observed use warrants a different layout, recommend it and show it beside the mockup in the user's language at the same width on one card. That second mockup is the only text on the page in another language.
+   When a supported language's text, reading direction or observed use warrants a different layout, recommend it and show it beside the mockup in the user's language at the same width on one card. That second mockup is the only text you put on the page in another language.
 
    Open each mockup in the state that shows its concept at work, such as the user's choice made and its result on screen, because the user compares the cards before clicking anything. Clicks in the mockup can still show the other states.
 
