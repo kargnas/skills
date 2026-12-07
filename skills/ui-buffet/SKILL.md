@@ -54,7 +54,7 @@ Assume a mature codebase with years of history unless the project shows otherwis
 
    Draw the concepts in single-agent mode. Use Lite mode instead when the user or their agent instructions ask for it and your runtime can start subagents.
 
-   **Single-agent mode (default):** decide every concept yourself, then draw them all yourself into one screen file. Before you draw, check that each concept expresses and chooses the requested capability through its own core mechanism, not only its own label or layout, and keep concept 9 as Fresh Eyes returned it. This mode takes longer, but one designer who sees every concept repeats fewer of them.
+   **Single-agent mode (default):** decide every concept except Fresh Eyes yourself, then draw them all yourself into one screen file. Before you draw, check that each concept expresses and chooses the requested capability through its own core mechanism, not only its own label or layout. Draw concept 9 as Fresh Eyes returned it. This mode takes longer, but one designer who sees every concept repeats fewer of them.
 
    **Lite mode:** subagents design and draw the concepts, one subagent per concept, all at the same time. The first screen arrives sooner, but subagents that cannot see each other repeat concepts more often.
    - Do not decide the concepts yourself. Each subagent designs the concept for its own approach from the list above, then draws it, so the design work runs in parallel instead of before the first card.
