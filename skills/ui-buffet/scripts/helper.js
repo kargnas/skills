@@ -166,6 +166,9 @@
   // button at the end, which sends all picks and free text as one 'submit' event; the
   // server stores it, and the agent waiting in wait-answers.mjs continues with it.
   const ko = navigator.language.startsWith('ko');
+  const t = ko
+    ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '카드 설명을 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨', own: '직접 입력', comment: '의견이나 덧붙일 말' }
+    : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a card description again to clear', write: 'or just write below', own: 'Write your own', comment: 'Comments or anything to add' };
   let sendButton = null;
   // The submission stays pending until the server acknowledges its id. The socket can close after
   // ws.send() returns, so onopen sends it again; until then the button keeps saying it is sending.
@@ -179,7 +182,7 @@
     return Array.from(document.querySelectorAll('[data-question]'), (block) => ({
       question: block.dataset.question,
       choices: Array.from(block.querySelectorAll('[data-choice].selected'), (el) => el.dataset.choice),
-      note: Array.from(block.querySelectorAll('.write-in.selected input, textarea'),(el) => el.value.trim()).filter(Boolean).join('\n')
+      note: Array.from(block.querySelectorAll('.write-in.selected input, textarea'), (el) => el.value.trim()).filter(Boolean).join('\n')
     }));
   }
 
@@ -189,9 +192,9 @@
     sendButton.style.background = 'var(--success, #34c759)';
   }
 
-  // Ends a text choice list with the user's own answer. Typing picks it, so in single choice it
-  // replaces the listed answers, and its text goes out as the block's note.
-  function addWriteIn(container, placeholder) {
+  // Ends a text choice list with the user's own answer. Only its text picks it, so in single choice
+  // typing replaces the listed answers, and its text goes out as the block's note.
+  function addWriteIn(container) {
     const option = document.createElement('div');
     option.className = 'option write-in';
     if (container.querySelector('.letter')) {
@@ -204,15 +207,15 @@
     content.className = 'content';
     const input = document.createElement('input');
     input.type = 'text';
-    input.placeholder = placeholder;
+    input.placeholder = t.own;
+    input.setAttribute('aria-label', t.own);
     // 1rem text keeps phone browsers from zooming in when it gets focus.
     input.style.cssText = 'width:100%;border:0;padding:0;background:transparent;color:inherit;font:inherit;font-size:1rem;outline:none';
     content.appendChild(input);
     option.appendChild(content);
     option.onclick = (event) => {
-      if (event.target === input && option.classList.contains('selected')) return;
-      window.toggleSelect(option, event);
-      if (option.classList.contains('selected')) input.focus();
+      if (event.target !== input && input.value.trim()) window.toggleSelect(option, event);
+      else input.focus();
     };
     input.oninput = () => {
       if (option.classList.contains('selected') !== Boolean(input.value.trim())) window.toggleSelect(option);
@@ -228,9 +231,6 @@
       const multi = container.dataset.multiselect !== undefined;
       const cards = container.classList.contains('cards');
       const block = container.closest('[data-question]');
-      const t = ko
-        ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '카드 설명을 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨', own: '직접 입력', comment: '의견이나 덧붙일 말' }
-        : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a card description again to clear', write: 'or just write below', own: 'Write your own', comment: 'Comments or anything to add' };
       if (cards && !block.querySelector('textarea')) {
         const comment = document.createElement('textarea');
         comment.placeholder = t.comment;
@@ -241,7 +241,7 @@
       hint.textContent = [multi ? t.any : t.one, cards ? t.clearCard : t.clear].concat(writable ? t.write : []).join(' · ');
       hint.style.cssText = 'margin:0 0 0.5rem;font-size:0.85rem;color:var(--text-secondary, #6e6e73)';
       container.parentNode.insertBefore(hint, container);
-      if (!cards) addWriteIn(container, t.own);
+      if (!cards) addWriteIn(container);
     });
   }
 
