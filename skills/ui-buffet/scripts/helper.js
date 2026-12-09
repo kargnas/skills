@@ -167,8 +167,8 @@
   // server stores it, and the agent waiting in wait-answers.mjs continues with it.
   const ko = navigator.language.startsWith('ko');
   const t = ko
-    ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '카드 설명을 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨', own: '직접 입력', comment: '의견이나 덧붙일 말' }
-    : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a card description again to clear', write: 'or just write below', own: 'Write your own', comment: 'Comments or anything to add' };
+    ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '카드 설명을 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨', own: '직접 입력', comment: '의견이나 덧붙일 말', send: '답변 보내기', sending: '보내는 중…', sent: '보냈습니다 ✓' }
+    : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a card description again to clear', write: 'or just write below', own: 'Write your own', comment: 'Comments or anything to add', send: 'Send answers', sending: 'Sending…', sent: 'Sent ✓' };
   let sendButton = null;
   // The submission stays pending until the server acknowledges its id. The socket can close after
   // ws.send() returns, so onopen sends it again; until then the button keeps saying it is sending.
@@ -182,13 +182,13 @@
     return Array.from(document.querySelectorAll('[data-question]'), (block) => ({
       question: block.dataset.question,
       choices: Array.from(block.querySelectorAll('[data-choice].selected'), (el) => el.dataset.choice),
-      note: Array.from(block.querySelectorAll('.write-in.selected input, textarea'), (el) => el.value.trim()).filter(Boolean).join('\n')
+      note: Array.from(block.querySelectorAll('.write-in.selected input, textarea.comment'), (el) => el.value.trim()).filter(Boolean).join('\n')
     }));
   }
 
   function markSent() {
     if (!sendButton) return;
-    sendButton.textContent = ko ? '보냈습니다 ✓' : 'Sent ✓';
+    sendButton.textContent = t.sent;
     sendButton.style.background = 'var(--success, #34c759)';
   }
 
@@ -223,25 +223,26 @@
     container.appendChild(option);
   }
 
-  // Says above each choice list whether it takes one pick or several, before the user clicks, and
-  // whether the block's text box can answer on its own. Each text choice list also ends with a
-  // write-in answer, and each card block gets a comment box when it has none.
+  // Says above each choice list whether it takes one pick or several, before the user clicks. Each
+  // text choice list ends with a write-in answer, and each card block gets a comment box. Only these
+  // two text fields carry a note: a mockup in a card can hold its own text boxes.
   function prepareChoiceLists() {
     document.querySelectorAll('[data-question] .options, [data-question] .cards').forEach((container) => {
       const multi = container.dataset.multiselect !== undefined;
       const cards = container.classList.contains('cards');
-      const block = container.closest('[data-question]');
-      if (cards && !block.querySelector('textarea')) {
-        const comment = document.createElement('textarea');
-        comment.placeholder = t.comment;
-        block.appendChild(comment);
-      }
-      const writable = Boolean(block.querySelector('textarea'));
       const hint = document.createElement('p');
-      hint.textContent = [multi ? t.any : t.one, cards ? t.clearCard : t.clear].concat(writable ? t.write : []).join(' · ');
+      hint.textContent = [multi ? t.any : t.one].concat(cards ? [t.clearCard, t.write] : t.clear).join(' · ');
       hint.style.cssText = 'margin:0 0 0.5rem;font-size:0.85rem;color:var(--text-secondary, #6e6e73)';
       container.parentNode.insertBefore(hint, container);
-      if (!cards) addWriteIn(container);
+      if (!cards) {
+        addWriteIn(container);
+        return;
+      }
+      const comment = document.createElement('textarea');
+      comment.className = 'comment';
+      comment.placeholder = t.comment;
+      comment.setAttribute('aria-label', t.comment);
+      container.closest('[data-question]').appendChild(comment);
     });
   }
 
@@ -250,7 +251,7 @@
     prepareChoiceLists();
     sendButton = document.createElement('button');
     sendButton.type = 'button';
-    sendButton.textContent = ko ? '답변 보내기' : 'Send answers';
+    sendButton.textContent = t.send;
     // Self-styled like the tombstone, so it looks the same on framed and full-document screens.
     sendButton.style.cssText = 'display:block;width:100%;min-height:48px;margin-top:2rem;padding:0.75rem 1rem;' +
       'border:0;border-radius:12px;background:var(--accent, #0071e3);color:#fff;font:inherit;font-weight:600;cursor:pointer';
@@ -258,7 +259,7 @@
       // One send per screen: the agent continues with the first answers it receives.
       sendButton.disabled = true;
       sendButton.style.cursor = 'default';
-      sendButton.textContent = ko ? '보내는 중…' : 'Sending…';
+      sendButton.textContent = t.sending;
       pendingAnswers = {
         type: 'submit',
         id: Date.now().toString(36) + Math.random().toString(36).slice(2),
