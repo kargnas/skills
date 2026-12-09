@@ -189,15 +189,19 @@
     sendButton.style.background = 'var(--success, #34c759)';
   }
 
-  // Says above each choice list whether it takes one pick or several, before the user clicks.
+  // Says above each choice list whether it takes one pick or several, before the user clicks, and
+  // whether the block's text box can answer on its own.
   function addChoiceHints() {
     document.querySelectorAll('[data-question] .options, [data-question] .cards').forEach((container) => {
       const multi = container.dataset.multiselect !== undefined;
       const cards = container.classList.contains('cards');
+      const writable = Boolean(container.closest('[data-question]').querySelector('textarea'));
       const hint = document.createElement('p');
       hint.textContent = ko
-        ? (multi ? '☐ 여러 개 선택 가능' : '◯ 하나만 선택') + (cards ? ' · 카드 설명을 다시 누르면 해제' : ' · 다시 누르면 해제')
-        : (multi ? '☐ Pick any' : '◯ Pick one') + (cards ? ' · click a card description again to clear' : ' · click again to clear');
+        ? (multi ? '☐ 여러 개 선택 가능' : '◯ 하나만 선택') + (cards ? ' · 카드 설명을 다시 누르면 해제' : ' · 다시 누르면 해제') +
+          (writable ? ' · 고르지 않고 아래에 적기만 해도 됨' : '')
+        : (multi ? '☐ Pick any' : '◯ Pick one') + (cards ? ' · click a card description again to clear' : ' · click again to clear') +
+          (writable ? ' · or just write below' : '');
       hint.style.cssText = 'margin:0 0 0.5rem;font-size:0.85rem;color:var(--text-secondary, #6e6e73)';
       container.parentNode.insertBefore(hint, container);
     });

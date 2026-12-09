@@ -86,8 +86,14 @@ if (picked(c, d) !== 'c d') fail(`a second call without an event did not pick c 
 
 // Each .options or .cards list in a [data-question] block gets one hint just before it, in the
 // browser's language. Cards name the description, because a click in the mockup never unpicks.
-function list(kind, multiselect) {
-  const container = { classList: { contains: (name) => name === kind }, dataset: multiselect ? { multiselect: '' } : {} };
+// A block with a text box says that writing there without a pick also answers.
+function list(kind, multiselect, writable) {
+  const block = { querySelector: (selector) => (selector === 'textarea' && writable ? {} : null) };
+  const container = {
+    classList: { contains: (name) => name === kind },
+    dataset: multiselect ? { multiselect: '' } : {},
+    closest: (selector) => (selector === '[data-question]' ? block : null),
+  };
   container.parentNode = {
     insertBefore(hint, before) {
       if (before !== container) fail(`a hint went before another element than its ${kind} list`);
@@ -97,10 +103,10 @@ function list(kind, multiselect) {
   return container;
 }
 for (const [language, expected] of [
-  ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click a card description again to clear']],
-  ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제']],
+  ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click a card description again to clear', '◯ Pick one · click again to clear · or just write below']],
+  ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제', '◯ 하나만 선택 · 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨']],
 ]) {
-  const lists = [list('options', false), list('options', true), list('cards', false)];
+  const lists = [list('options', false), list('options', true), list('cards', false), list('options', false, true)];
   const page = {
     currentScript: null, readyState: 'complete', addEventListener: noop, getElementById: () => null,
     body: { appendChild: noop },
