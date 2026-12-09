@@ -147,7 +147,7 @@
 
     /* ===== QUESTIONS (free-text answer in a [data-question] block) ===== */
     /* Matches .option; 1rem text keeps phone browsers from zooming in when it gets focus. */
-    [data-question] textarea {
+    [data-question] textarea.comment {
       display: block;
       width: 100%;
       min-height: 4.5rem;
@@ -160,7 +160,7 @@
       font: inherit;
       resize: vertical;
     }
-    [data-question] textarea:focus { outline: none; border-color: var(--accent); }
+    [data-question] textarea.comment:focus { outline: none; border-color: var(--accent); }
 
     /* ===== MOCKUP CONTAINER ===== */
     .mockup {
