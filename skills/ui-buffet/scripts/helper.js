@@ -196,12 +196,11 @@
       const multi = container.dataset.multiselect !== undefined;
       const cards = container.classList.contains('cards');
       const writable = Boolean(container.closest('[data-question]').querySelector('textarea'));
+      const t = ko
+        ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '카드 설명을 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨' }
+        : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a card description again to clear', write: 'or just write below' };
       const hint = document.createElement('p');
-      hint.textContent = ko
-        ? (multi ? '☐ 여러 개 선택 가능' : '◯ 하나만 선택') + (cards ? ' · 카드 설명을 다시 누르면 해제' : ' · 다시 누르면 해제') +
-          (writable ? ' · 고르지 않고 아래에 적기만 해도 됨' : '')
-        : (multi ? '☐ Pick any' : '◯ Pick one') + (cards ? ' · click a card description again to clear' : ' · click again to clear') +
-          (writable ? ' · or just write below' : '');
+      hint.textContent = [multi ? t.any : t.one, cards ? t.clearCard : t.clear].concat(writable ? t.write : []).join(' · ');
       hint.style.cssText = 'margin:0 0 0.5rem;font-size:0.85rem;color:var(--text-secondary, #6e6e73)';
       container.parentNode.insertBefore(hint, container);
     });
