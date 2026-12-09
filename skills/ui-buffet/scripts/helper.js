@@ -222,15 +222,21 @@
 
   // Says above each choice list whether it takes one pick or several, before the user clicks, and
   // whether the block's text box can answer on its own. Each text choice list also ends with a
-  // write-in answer.
+  // write-in answer, and each card block gets a comment box when it has none.
   function prepareChoiceLists() {
     document.querySelectorAll('[data-question] .options, [data-question] .cards').forEach((container) => {
       const multi = container.dataset.multiselect !== undefined;
       const cards = container.classList.contains('cards');
-      const writable = Boolean(container.closest('[data-question]').querySelector('textarea'));
+      const block = container.closest('[data-question]');
       const t = ko
-        ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '카드 설명을 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨', own: '직접 입력' }
-        : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a card description again to clear', write: 'or just write below', own: 'Write your own' };
+        ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '카드 설명을 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨', own: '직접 입력', comment: '의견이나 덧붙일 말' }
+        : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a card description again to clear', write: 'or just write below', own: 'Write your own', comment: 'Comments or anything to add' };
+      if (cards && !block.querySelector('textarea')) {
+        const comment = document.createElement('textarea');
+        comment.placeholder = t.comment;
+        block.appendChild(comment);
+      }
+      const writable = Boolean(block.querySelector('textarea'));
       const hint = document.createElement('p');
       hint.textContent = [multi ? t.any : t.one, cards ? t.clearCard : t.clear].concat(writable ? t.write : []).join(' · ');
       hint.style.cssText = 'margin:0 0 0.5rem;font-size:0.85rem;color:var(--text-secondary, #6e6e73)';

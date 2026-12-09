@@ -141,10 +141,11 @@ function question(body, slug, kind, multiselect, choices, textarea) {
 // browser's language. Cards name the description, because a click in the mockup never unpicks.
 // A block with a text box says that writing there without a pick also answers. Each .options list
 // ends with a write-in answer: typing picks it, in single choice it replaces the other picks, and
-// its text is sent as the block's note only while it is picked.
-for (const [language, hints, own] of [
-  ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click a card description again to clear', '◯ Pick one · click a card description again to clear · or just write below'], 'Write your own'],
-  ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨'], '직접 입력'],
+// its text is sent as the block's note only while it is picked. Each .cards block gets a comment box
+// when it has none, so a concept pick can always carry a comment.
+for (const [language, hints, own, comment] of [
+  ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click a card description again to clear · or just write below', '◯ Pick one · click a card description again to clear · or just write below'], 'Write your own', 'Comments or anything to add'],
+  ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨'], '직접 입력', '의견이나 덧붙일 말'],
 ]) {
   const body = new Node('body');
   const lists = [
@@ -180,6 +181,10 @@ for (const [language, hints, own] of [
   if (one.querySelector('.letter').textContent !== 'C') fail(`${language}: the write-in letter was ${one.querySelector('.letter').textContent}`);
   if (oneInput.placeholder !== own) fail(`${language}: the write-in placeholder was ${oneInput.placeholder}`);
 
+  const boxes = lists.slice(2).map((list) => list.parentNode.querySelectorAll('textarea'));
+  if (boxes.some((found) => found.length !== 1)) fail(`${language}: card blocks have ${boxes.map((found) => found.length)} text boxes, not one each`);
+  if (boxes[0][0].placeholder !== comment) fail(`${language}: the comment placeholder was ${boxes[0][0].placeholder}`);
+
   const pick = (list) => list.children.filter((node) => node.classes.has('selected')).map((node) => node.dataset.choice || 'own').join(' ');
   const type = (input, text) => { input.value = text; input.oninput(); };
   const a = lists[0].children[0];
@@ -201,12 +206,15 @@ for (const [language, hints, own] of [
   any.onclick({ target: any });
   if (pick(lists[1]) !== 'c') fail(`a click beside the write-in text did not unpick it: ${pick(lists[1])}`);
 
+  pageWindow.toggleSelect(lists[2].children[0], { target: lists[2].children[0] });
+  boxes[0][0].value = 'bigger chart';
+
   body.children.find((node) => node.tagName === 'button').onclick();
   const answers = JSON.stringify(sent.at(-1).answers);
   const expected = JSON.stringify([
     { question: 'q1', choices: [], note: '14 days for teams' },
     { question: 'q2', choices: ['c'], note: '' },
-    { question: 'q3', choices: [], note: '' },
+    { question: 'q3', choices: ['e'], note: 'bigger chart' },
     { question: 'q4', choices: [], note: '' },
   ]);
   if (answers !== expected) fail(`${language}: sent ${answers}`);
