@@ -55,7 +55,7 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
    - Run `node scripts/wait-answers.mjs "$STATE_DIR" --timeout 300` in the foreground, and run it again each time it exits 3. It returns when the user sends the answers, prints them as one JSON line, and exits 0. Exit 2 means the server stopped answering: restart it as step 1 says, then run the waiter again. If your harness limits one command to less than 300 seconds, pass a little under that limit instead.
    - Keep each run short because many harnesses hand you a message the user writes in the conversation only between tool calls, so a reply there reaches you when a run ends. Stay in the foreground: a host such as T3 Code stops the session's processes, including the preview server, soon after your turn ends.
 
-3. **Read the answers.** The JSON line holds one entry per question block (see Browser Events Format). When the user also wrote in the conversation, that message wins over the page.
+3. **Read the answers.** The JSON line holds one entry per question block (see Browser Events Format). When the user also wrote in the conversation, that message wins over the page. A pick can be cleared, so a question can come back with no choices and no note: the user left it open, so ask in the conversation only when your next step depends on it.
 
 4. **Iterate or advance.** If the answers change the current screen, write a new versioned file and wait again. Show a more detailed view when needed to resolve the design question. Begin implementation once the user makes their final concept choice.
 

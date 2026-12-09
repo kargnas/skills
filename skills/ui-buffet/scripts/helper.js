@@ -150,9 +150,6 @@
 
   });
 
-  // Frame UI: selection tracking
-  window.selectedChoice = null;
-
   window.toggleSelect = function(el, event) {
     if (event && event.target.closest('.card-image')) return;
     const container = el.closest('.options') || el.closest('.cards');
@@ -163,7 +160,6 @@
       container.querySelectorAll('.option, .card').forEach(o => o.classList.remove('selected'));
     }
     el.classList.toggle('selected', picked);
-    window.selectedChoice = picked ? el.dataset.choice : null;
   };
 
   // Every [data-question] block is one question. A screen with any of them gets a send
@@ -197,11 +193,11 @@
   function addChoiceHints() {
     document.querySelectorAll('[data-question] .options, [data-question] .cards').forEach((container) => {
       const multi = container.dataset.multiselect !== undefined;
+      const cards = container.classList.contains('cards');
       const hint = document.createElement('p');
-      hint.className = 'choice-hint';
-      hint.textContent = multi
-        ? (ko ? '☐ 여러 개 선택 가능 · 다시 누르면 해제' : '☐ Pick any · click again to clear')
-        : (ko ? '◯ 하나만 선택 · 다시 누르면 해제' : '◯ Pick one · click again to clear');
+      hint.textContent = ko
+        ? (multi ? '☐ 여러 개 선택 가능' : '◯ 하나만 선택') + (cards ? ' · 카드 설명을 다시 누르면 해제' : ' · 다시 누르면 해제')
+        : (multi ? '☐ Pick any' : '◯ Pick one') + (cards ? ' · click a card description again to clear' : ' · click again to clear');
       hint.style.cssText = 'margin:0 0 0.5rem;font-size:0.85rem;color:var(--text-secondary, #6e6e73)';
       container.parentNode.insertBefore(hint, container);
     });

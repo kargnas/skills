@@ -2,8 +2,9 @@
 # Self-check for card selection in helper.js: a click inside a card's mockup (.card-image) tries
 # the mockup and leaves the pick alone, in single and multiple choice, while a click on the rest
 # of the card picks it. A click on the picked card unpicks it, in single choice too. A call without
-# an event still picks or unpicks the card. helper.js runs in
-# node with stand-ins for the few browser objects it touches.
+# an event still picks or unpicks the card. Each choice list in a question block gets a hint that
+# names one pick or several. helper.js runs in node with stand-ins for the few browser objects it
+# touches.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -61,15 +62,15 @@ const single = element(['cards'], null);
 const [a, b] = [card(single, 'a'), card(single, 'b')];
 click(a.body, a.root);
 click(b.button, b.root);
-if (picked(a, b) !== 'a' || window.selectedChoice !== 'a') fail(`a click in b's mockup changed the pick to: ${picked(a, b)}`);
+if (picked(a, b) !== 'a') fail(`a click in b's mockup changed the pick to: ${picked(a, b)}`);
 click(b.body, b.root);
-if (picked(a, b) !== 'b' || window.selectedChoice !== 'b') fail(`a click on b's text did not pick b: ${picked(a, b)}`);
+if (picked(a, b) !== 'b') fail(`a click on b's text did not pick b: ${picked(a, b)}`);
 window.toggleSelect(a.root);
-if (picked(a, b) !== 'a' || window.selectedChoice !== 'a') fail(`a call without an event did not pick a: ${picked(a, b)}`);
+if (picked(a, b) !== 'a') fail(`a call without an event did not pick a: ${picked(a, b)}`);
 click(a.body, a.root);
-if (picked(a, b) !== '' || window.selectedChoice !== null) fail(`a second click on a did not clear the single choice: ${picked(a, b)}`);
+if (picked(a, b) !== '') fail(`a second click on a did not clear the single choice: ${picked(a, b)}`);
 click(b.body, b.root);
-if (picked(a, b) !== 'b' || window.selectedChoice !== 'b') fail(`a click after clearing did not pick b: ${picked(a, b)}`);
+if (picked(a, b) !== 'b') fail(`a click after clearing did not pick b: ${picked(a, b)}`);
 
 const multi = element(['cards'], null);
 multi.dataset.multiselect = '';
@@ -82,6 +83,38 @@ window.toggleSelect(c.root);
 if (picked(c, d) !== 'd') fail(`a call without an event did not unpick c: ${picked(c, d)}`);
 window.toggleSelect(c.root);
 if (picked(c, d) !== 'c d') fail(`a second call without an event did not pick c again: ${picked(c, d)}`);
+
+// Each .options or .cards list in a [data-question] block gets one hint just before it, in the
+// browser's language. Cards name the description, because a click in the mockup never unpicks.
+function list(kind, multiselect) {
+  const container = { classList: { contains: (name) => name === kind }, dataset: multiselect ? { multiselect: '' } : {} };
+  container.parentNode = {
+    insertBefore(hint, before) {
+      if (before !== container) fail(`a hint went before another element than its ${kind} list`);
+      container.hints = (container.hints || []).concat(hint.textContent);
+    },
+  };
+  return container;
+}
+for (const [language, expected] of [
+  ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click a card description again to clear']],
+  ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제']],
+]) {
+  const lists = [list('options', false), list('options', true), list('cards', false)];
+  const page = {
+    currentScript: null, readyState: 'complete', addEventListener: noop, getElementById: () => null,
+    body: { appendChild: noop },
+    createElement: () => ({ style: {} }),
+    querySelector: (selector) => (selector === '[data-question]' ? {} : null),
+    querySelectorAll: (selector) => (selector === '[data-question] .options, [data-question] .cards' ? lists : []),
+  };
+  vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), vm.createContext({
+    window: { ...window }, document: page, WebSocket, navigator: { language }, setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0, console,
+  }));
+  lists.forEach((one, at) => {
+    if (String(one.hints) !== expected[at]) fail(`${language} hint ${at} was: ${one.hints}`);
+  });
+}
 EOF
 
 echo "select.test.sh: ok"
