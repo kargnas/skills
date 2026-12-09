@@ -128,7 +128,7 @@ It checks that each `drafts/cN.html` exists, closes its tags in order, holds one
 
 ## Questions and the Send Button
 
-Every question on a screen sits in an element with a `data-question` slug: the concept pick and each question from SKILL.md step 3. Inside it, use the `.cards` or `.options` markup, and add `data-multiselect` to that container when several picks make sense. Add a `<textarea>` to the block when the listed choices may not cover the user's view:
+Every question on a screen sits in an element with a `data-question` slug: the concept pick and each question from SKILL.md step 3. Inside it, use the `.cards` or `.options` markup, and add `data-multiselect` to that container when several picks make sense. The helper ends every `.options` list with a write-in answer, so do not write an "Other" choice or a `<textarea>` for it. Typing there picks the write-in answer: in single choice it replaces the other picks, and in multiple choice it joins them. Add a `<textarea>` only to a `.cards` block whose cards may not cover the user's view, as the concept block does:
 
 ```html
 <section class="section" data-question="trial-length">
@@ -140,11 +140,10 @@ Every question on a screen sits in an element with a `data-question` slug: the c
     </div>
     <!-- other options -->
   </div>
-  <textarea placeholder="Another answer or a note"></textarea>
 </section>
 ```
 
-Label every answer so the user can name it in the conversation, such as "Q1 D, Q2 B". Start each question heading with `Q1.`, `Q2.` in page order, counting from `Q1` on every screen. Label every answer with a letter in page order, starting from A in each question: concept cards start their `<h3>` with `A.`, `B.`, and each `.option` gets a `.letter` (A, B, C).
+Label every answer so the user can name it in the conversation, such as "Q1 D, Q2 B". Start each question heading with `Q1.`, `Q2.` in page order, counting from `Q1` on every screen. Label every answer with a letter in page order, starting from A in each question: concept cards start their `<h3>` with `A.`, `B.`, and each `.option` gets a `.letter` (A, B, C). The write-in answer takes the next letter.
 
 A screen with a `data-question` element gets a send button below its content. The button sends every block's picks and text at once, then shows that the server received them; its label is Korean in a Korean browser and English otherwise. Write the questions, choices, and placeholders in the user's language.
 
@@ -233,10 +232,10 @@ Clicks and the send are appended to `$STATE_DIR/events`, one JSON object per lin
 ```jsonl
 {"type":"click","choice":"recommended","text":"A. My recommendation …","screen":"concepts.html#3b7f0c9e21aa","timestamp":1706000101}
 {"type":"click","choice":"7-days","text":"A 7 days …","screen":"concepts.html#3b7f0c9e21aa","timestamp":1706000108}
-{"type":"submit","id":"m2k7q1x9f3","screen":"concepts.html#3b7f0c9e21aa","answers":[{"question":"concept","choices":["recommended"],"note":""},{"question":"trial-length","choices":["7-days"],"note":"14 days for teams"}],"timestamp":1706000130}
+{"type":"submit","id":"m2k7q1x9f3","screen":"concepts.html#3b7f0c9e21aa","answers":[{"question":"concept","choices":["recommended"],"note":""},{"question":"trial-length","choices":[],"note":"14 days for teams"}],"timestamp":1706000130}
 ```
 
-`wait-answers.mjs` prints the newest `submit` line from the screen shown now. Answers sent from another file, or from this file before its content changed, do not count. Each `answers` entry is one `data-question` block: `choices` lists the `data-choice` slugs selected in it, and `note` holds the text typed into its textarea. The clicks on the same screen before the send show the path the user took, and hesitation there can be worth asking about.
+`wait-answers.mjs` prints the newest `submit` line from the screen shown now. Answers sent from another file, or from this file before its content changed, do not count. Each `answers` entry is one `data-question` block: `choices` lists the `data-choice` slugs selected in it, and `note` holds the text of its write-in answer while that answer is picked, or the text typed into its textarea. The clicks on the same screen before the send show the path the user took, and hesitation there can be worth asking about.
 
 ## Cleaning Up
 

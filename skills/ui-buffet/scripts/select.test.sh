@@ -3,7 +3,8 @@
 # the mockup and leaves the pick alone, in single and multiple choice, while a click on the rest
 # of the card picks it. A click on the picked card unpicks it, in single choice too. A call without
 # an event still picks or unpicks the card. Each choice list in a question block gets a hint that
-# names one pick or several. helper.js runs in node with stand-ins for the few browser objects it
+# names one pick or several, and each text choice list ends with a write-in answer whose text is
+# sent while it is picked. helper.js runs in node with stand-ins for the few browser objects it
 # touches.
 set -euo pipefail
 
@@ -84,42 +85,131 @@ if (picked(c, d) !== 'd') fail(`a call without an event did not unpick c: ${pick
 window.toggleSelect(c.root);
 if (picked(c, d) !== 'c d') fail(`a second call without an event did not pick c again: ${picked(c, d)}`);
 
+// The rest runs helper.js on a small page built from these nodes. A selector is one or more
+// comma-separated chains of compounds such as `.a.b`, `input`, or `[data-choice].selected`.
+class Node {
+  constructor(tag) {
+    Object.assign(this, { tagName: tag, classes: new Set(), dataset: {}, style: {}, children: [], parentNode: null, value: '', textContent: '' });
+    this.classList = {
+      add: (name) => this.classes.add(name),
+      remove: (name) => this.classes.delete(name),
+      contains: (name) => this.classes.has(name),
+      toggle: (name, force = !this.classes.has(name)) => (force ? this.classes.add(name) : this.classes.delete(name)),
+    };
+  }
+  set className(value) { this.classes = new Set(value.split(' ')); }
+  appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
+  insertBefore(child, before) { child.parentNode = this; this.children.splice(this.children.indexOf(before), 0, child); return child; }
+  focus() {}
+  is(compound) {
+    return compound.match(/\.?[\w-]+|\[[\w-]+\]/g).every((part) =>
+      part[0] === '.' ? this.classes.has(part.slice(1)) : part[0] === '[' ? part.slice(6, -1) in this.dataset : this.tagName === part);
+  }
+  closest(selector) {
+    for (let at = this; at; at = at.parentNode) if (at.is(selector)) return at;
+    return null;
+  }
+  querySelectorAll(selector) {
+    const below = (node) => node.children.flatMap((child) => [child, ...below(child)]);
+    return below(this).filter((node) => selector.split(',').some((chain) => {
+      const parts = chain.trim().split(/\s+/);
+      if (!node.is(parts.pop())) return false;
+      for (let at = node.parentNode; parts.length && at; at = at.parentNode) if (at.is(parts[parts.length - 1])) parts.pop();
+      return parts.length === 0;
+    }));
+  }
+  querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
+}
+function add(tag, className, parent, data = {}) {
+  const node = new Node(tag);
+  if (className) node.className = className;
+  Object.assign(node.dataset, data);
+  return parent.appendChild(node);
+}
+function question(body, slug, kind, multiselect, choices, textarea) {
+  const block = add('section', 'section', body, { question: slug });
+  const list = add('div', kind, block, multiselect ? { multiselect: '' } : {});
+  choices.forEach((choice, at) => {
+    const item = add('div', kind === 'cards' ? 'card' : 'option', list, { choice });
+    if (kind === 'options') add('div', 'letter', item).textContent = String.fromCharCode(65 + at);
+  });
+  if (textarea) add('textarea', '', block);
+  return list;
+}
+
 // Each .options or .cards list in a [data-question] block gets one hint just before it, in the
 // browser's language. Cards name the description, because a click in the mockup never unpicks.
-// A block with a text box says that writing there without a pick also answers.
-function list(kind, multiselect, writable) {
-  const block = { querySelector: (selector) => (selector === 'textarea' && writable ? {} : null) };
-  const container = {
-    classList: { contains: (name) => name === kind },
-    dataset: multiselect ? { multiselect: '' } : {},
-    closest: (selector) => (selector === '[data-question]' ? block : null),
-  };
-  container.parentNode = {
-    insertBefore(hint, before) {
-      if (before !== container) fail(`a hint went before another element than its ${kind} list`);
-      container.hints = (container.hints || []).concat(hint.textContent);
-    },
-  };
-  return container;
-}
-for (const [language, expected] of [
-  ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click a card description again to clear', '◯ Pick one · click again to clear · or just write below']],
-  ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제', '◯ 하나만 선택 · 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨']],
+// A block with a text box says that writing there without a pick also answers. Each .options list
+// ends with a write-in answer: typing picks it, in single choice it replaces the other picks, and
+// its text is sent as the block's note only while it is picked.
+for (const [language, hints, own] of [
+  ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click a card description again to clear', '◯ Pick one · click a card description again to clear · or just write below'], 'Write your own'],
+  ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨'], '직접 입력'],
 ]) {
-  const lists = [list('options', false), list('options', true), list('cards', false), list('options', false, true)];
+  const body = new Node('body');
+  const lists = [
+    question(body, 'q1', 'options', false, ['a', 'b']),
+    question(body, 'q2', 'options', true, ['c', 'd']),
+    question(body, 'q3', 'cards', false, ['e']),
+    question(body, 'q4', 'cards', false, ['f'], true),
+  ];
+  const sent = [];
+  class Socket { send(data) { sent.push(JSON.parse(data)); } close() {} }
   const page = {
-    currentScript: null, readyState: 'complete', addEventListener: noop, getElementById: () => null,
-    body: { appendChild: noop },
-    createElement: () => ({ style: {} }),
-    querySelector: (selector) => (selector === '[data-question]' ? {} : null),
-    querySelectorAll: (selector) => (selector === '[data-question] .options, [data-question] .cards' ? lists : []),
+    currentScript: null, readyState: 'complete', addEventListener: noop, getElementById: () => null, body,
+    createElement: (tag) => new Node(tag),
+    querySelector: (selector) => body.querySelector(selector),
+    querySelectorAll: (selector) => body.querySelectorAll(selector),
   };
+  const pageWindow = { ...window };
   vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), vm.createContext({
-    window: { ...window }, document: page, WebSocket, navigator: { language }, setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0, console,
+    window: pageWindow, document: page, WebSocket: Socket, navigator: { language }, setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0, console,
   }));
-  lists.forEach((one, at) => {
-    if (String(one.hints) !== expected[at]) fail(`${language} hint ${at} was: ${one.hints}`);
+  lists.forEach((list, at) => {
+    const siblings = list.parentNode.children;
+    const hint = siblings[siblings.indexOf(list) - 1];
+    if (!hint || hint.textContent !== hints[at]) fail(`${language} hint ${at} was: ${hint && hint.textContent}`);
   });
+
+  const writeIns = body.querySelectorAll('.write-in');
+  if (writeIns.length !== 2 || lists[0].children.at(-1) !== writeIns[0] || lists[1].children.at(-1) !== writeIns[1]) {
+    fail(`${language}: the write-in answers are not the last answers of the two text lists`);
+  }
+  const [one, any] = writeIns;
+  const [oneInput, anyInput] = [one.querySelector('input'), any.querySelector('input')];
+  if (one.querySelector('.letter').textContent !== 'C') fail(`${language}: the write-in letter was ${one.querySelector('.letter').textContent}`);
+  if (oneInput.placeholder !== own) fail(`${language}: the write-in placeholder was ${oneInput.placeholder}`);
+
+  const pick = (list) => list.children.filter((node) => node.classes.has('selected')).map((node) => node.dataset.choice || 'own').join(' ');
+  const type = (input, text) => { input.value = text; input.oninput(); };
+  const a = lists[0].children[0];
+  pageWindow.toggleSelect(a, { target: a });
+  one.onclick({ target: oneInput });
+  if (pick(lists[0]) !== 'own') fail(`a click in the write-in answer did not replace the single pick: ${pick(lists[0])}`);
+  one.onclick({ target: oneInput });
+  if (pick(lists[0]) !== 'own') fail(`a second click in the write-in text unpicked it: ${pick(lists[0])}`);
+  type(oneInput, ' ');
+  if (pick(lists[0]) !== '') fail(`emptying the write-in text left it picked: ${pick(lists[0])}`);
+  type(oneInput, '14 days');
+  pageWindow.toggleSelect(a, { target: a });
+  if (pick(lists[0]) !== 'a') fail(`a click on a did not replace the write-in answer: ${pick(lists[0])}`);
+  type(oneInput, '14 days for teams');
+  if (pick(lists[0]) !== 'own') fail(`typing did not pick the write-in answer: ${pick(lists[0])}`);
+  pageWindow.toggleSelect(lists[1].children[0], { target: lists[1].children[0] });
+  type(anyInput, 'and annual plans');
+  if (pick(lists[1]) !== 'c own') fail(`the write-in answer did not join the multiple choice: ${pick(lists[1])}`);
+  any.onclick({ target: any });
+  if (pick(lists[1]) !== 'c') fail(`a click beside the write-in text did not unpick it: ${pick(lists[1])}`);
+
+  body.children.find((node) => node.tagName === 'button').onclick();
+  const answers = JSON.stringify(sent.at(-1).answers);
+  const expected = JSON.stringify([
+    { question: 'q1', choices: [], note: '14 days for teams' },
+    { question: 'q2', choices: ['c'], note: '' },
+    { question: 'q3', choices: [], note: '' },
+    { question: 'q4', choices: [], note: '' },
+  ]);
+  if (answers !== expected) fail(`${language}: sent ${answers}`);
 }
 EOF
 

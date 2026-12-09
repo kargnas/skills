@@ -179,7 +179,7 @@
     return Array.from(document.querySelectorAll('[data-question]'), (block) => ({
       question: block.dataset.question,
       choices: Array.from(block.querySelectorAll('[data-choice].selected'), (el) => el.dataset.choice),
-      note: Array.from(block.querySelectorAll('textarea'), (el) => el.value.trim()).filter(Boolean).join('\n')
+      note: Array.from(block.querySelectorAll('.write-in.selected input, textarea'),(el) => el.value.trim()).filter(Boolean).join('\n')
     }));
   }
 
@@ -189,26 +189,59 @@
     sendButton.style.background = 'var(--success, #34c759)';
   }
 
+  // Ends a text choice list with the user's own answer. Typing picks it, so in single choice it
+  // replaces the listed answers, and its text goes out as the block's note.
+  function addWriteIn(container, placeholder) {
+    const option = document.createElement('div');
+    option.className = 'option write-in';
+    if (container.querySelector('.letter')) {
+      const letter = document.createElement('div');
+      letter.className = 'letter';
+      letter.textContent = String.fromCharCode(65 + container.querySelectorAll('.option').length);
+      option.appendChild(letter);
+    }
+    const content = document.createElement('div');
+    content.className = 'content';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = placeholder;
+    // 1rem text keeps phone browsers from zooming in when it gets focus.
+    input.style.cssText = 'width:100%;border:0;padding:0;background:transparent;color:inherit;font:inherit;font-size:1rem;outline:none';
+    content.appendChild(input);
+    option.appendChild(content);
+    option.onclick = (event) => {
+      if (event.target === input && option.classList.contains('selected')) return;
+      window.toggleSelect(option, event);
+      if (option.classList.contains('selected')) input.focus();
+    };
+    input.oninput = () => {
+      if (option.classList.contains('selected') !== Boolean(input.value.trim())) window.toggleSelect(option);
+    };
+    container.appendChild(option);
+  }
+
   // Says above each choice list whether it takes one pick or several, before the user clicks, and
-  // whether the block's text box can answer on its own.
-  function addChoiceHints() {
+  // whether the block's text box can answer on its own. Each text choice list also ends with a
+  // write-in answer.
+  function prepareChoiceLists() {
     document.querySelectorAll('[data-question] .options, [data-question] .cards').forEach((container) => {
       const multi = container.dataset.multiselect !== undefined;
       const cards = container.classList.contains('cards');
       const writable = Boolean(container.closest('[data-question]').querySelector('textarea'));
       const t = ko
-        ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '카드 설명을 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨' }
-        : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a card description again to clear', write: 'or just write below' };
+        ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '카드 설명을 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨', own: '직접 입력' }
+        : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a card description again to clear', write: 'or just write below', own: 'Write your own' };
       const hint = document.createElement('p');
       hint.textContent = [multi ? t.any : t.one, cards ? t.clearCard : t.clear].concat(writable ? t.write : []).join(' · ');
       hint.style.cssText = 'margin:0 0 0.5rem;font-size:0.85rem;color:var(--text-secondary, #6e6e73)';
       container.parentNode.insertBefore(hint, container);
+      if (!cards) addWriteIn(container, t.own);
     });
   }
 
   function addSendButton() {
     if (!document.querySelector('[data-question]')) return;
-    addChoiceHints();
+    prepareChoiceLists();
     sendButton = document.createElement('button');
     sendButton.type = 'button';
     sendButton.textContent = ko ? '답변 보내기' : 'Send answers';
