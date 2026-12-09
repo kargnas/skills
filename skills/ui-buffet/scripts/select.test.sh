@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Self-check for card selection in helper.js: a click inside a card's mockup (.card-image) tries
 # the mockup and leaves the pick alone, in single and multiple choice, while a click on the rest
-# of the card picks it. A call without an event still picks or unpicks the card. helper.js runs in
+# of the card picks it. A click on the picked card unpicks it, in single choice too. A call without
+# an event still picks or unpicks the card. helper.js runs in
 # node with stand-ins for the few browser objects it touches.
 set -euo pipefail
 
@@ -21,7 +22,8 @@ function element(classes, parent, choice) {
     classList: {
       add: (name) => node.classes.add(name),
       remove: (name) => node.classes.delete(name),
-      toggle: (name) => (node.classes.has(name) ? node.classes.delete(name) : node.classes.add(name)),
+      contains: (name) => node.classes.has(name),
+      toggle: (name, force = !node.classes.has(name)) => (force ? node.classes.add(name) : node.classes.delete(name)),
     },
     closest(selector) {
       for (let at = node; at; at = at.parent) if (at.classes.has(selector.slice(1))) return at;
@@ -64,6 +66,10 @@ click(b.body, b.root);
 if (picked(a, b) !== 'b' || window.selectedChoice !== 'b') fail(`a click on b's text did not pick b: ${picked(a, b)}`);
 window.toggleSelect(a.root);
 if (picked(a, b) !== 'a' || window.selectedChoice !== 'a') fail(`a call without an event did not pick a: ${picked(a, b)}`);
+click(a.body, a.root);
+if (picked(a, b) !== '' || window.selectedChoice !== null) fail(`a second click on a did not clear the single choice: ${picked(a, b)}`);
+click(b.body, b.root);
+if (picked(a, b) !== 'b' || window.selectedChoice !== 'b') fail(`a click after clearing did not pick b: ${picked(a, b)}`);
 
 const multi = element(['cards'], null);
 multi.dataset.multiselect = '';

@@ -157,15 +157,13 @@
     if (event && event.target.closest('.card-image')) return;
     const container = el.closest('.options') || el.closest('.cards');
     const multi = container && container.dataset.multiselect !== undefined;
+    // A click on a picked choice unpicks it, in single choice too, so a question can be left blank.
+    const picked = !el.classList.contains('selected');
     if (container && !multi) {
       container.querySelectorAll('.option, .card').forEach(o => o.classList.remove('selected'));
     }
-    if (multi) {
-      el.classList.toggle('selected');
-    } else {
-      el.classList.add('selected');
-    }
-    window.selectedChoice = el.dataset.choice;
+    el.classList.toggle('selected', picked);
+    window.selectedChoice = picked ? el.dataset.choice : null;
   };
 
   // Every [data-question] block is one question. A screen with any of them gets a send
@@ -195,8 +193,23 @@
     sendButton.style.background = 'var(--success, #34c759)';
   }
 
+  // Says above each choice list whether it takes one pick or several, before the user clicks.
+  function addChoiceHints() {
+    document.querySelectorAll('[data-question] .options, [data-question] .cards').forEach((container) => {
+      const multi = container.dataset.multiselect !== undefined;
+      const hint = document.createElement('p');
+      hint.className = 'choice-hint';
+      hint.textContent = multi
+        ? (ko ? '☐ 여러 개 선택 가능 · 다시 누르면 해제' : '☐ Pick any · click again to clear')
+        : (ko ? '◯ 하나만 선택 · 다시 누르면 해제' : '◯ Pick one · click again to clear');
+      hint.style.cssText = 'margin:0 0 0.5rem;font-size:0.85rem;color:var(--text-secondary, #6e6e73)';
+      container.parentNode.insertBefore(hint, container);
+    });
+  }
+
   function addSendButton() {
     if (!document.querySelector('[data-question]')) return;
+    addChoiceHints();
     sendButton = document.createElement('button');
     sendButton.type = 'button';
     sendButton.textContent = ko ? '답변 보내기' : 'Send answers';

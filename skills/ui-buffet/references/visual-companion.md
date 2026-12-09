@@ -171,7 +171,7 @@ Put every `.cards` or `.options` container inside a `data-question` block; picks
 </div>
 ```
 
-Add `data-multiselect` to the container to allow several selections.
+Add `data-multiselect` to the container to allow several selections. The helper writes above each container whether it takes one pick or several, and a click on a picked choice unpicks it in both kinds, so do not write that hint yourself.
 
 ### Options (text A/B/C choices)
 
