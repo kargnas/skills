@@ -117,8 +117,8 @@ function question(body, slug, kind, multiselect, choices) {
 }
 
 // Runs helper.js on a page around `body`. Timers run only when a check runs them, and the clock moves
-// only when a check moves it. The old copy command fails, as on a page without the clipboard API.
-function openPage(body, language, navigatorExtras = {}) {
+// only when a check moves it. The old copy command fails unless a check says it works.
+function openPage(body, language, navigatorExtras = {}, copyCommandWorks = false) {
   const run = { body, sent: [], sockets: [], timers: [], clock: 0, window: { ...window } };
   class Socket { constructor() { run.sockets.push(this); } send(data) { run.sent.push(JSON.parse(data)); } close() {} }
   const page = {
@@ -126,7 +126,7 @@ function openPage(body, language, navigatorExtras = {}) {
     createElement: (tag) => new Node(tag),
     querySelector: (selector) => body.querySelector(selector),
     querySelectorAll: (selector) => body.querySelectorAll(selector),
-    execCommand: () => false,
+    execCommand: () => copyCommandWorks,
   };
   load({
     window: run.window, document: page, WebSocket: Socket, navigator: { language, ...navigatorExtras },
@@ -255,10 +255,10 @@ for (const [language, hints, own, comment, send, received, lost] of [
   if (!tombstone()) fail(`${language}: once the answers arrived, a lost connection showed no overlay`);
 }
 
-function sendOne(navigatorExtras) {
+function sendOne(navigatorExtras, copyCommandWorks) {
   const body = new Node('body');
   question(body, 'q1', 'options', false, ['a']);
-  const run = openPage(body, 'en-US', navigatorExtras);
+  const run = openPage(body, 'en-US', navigatorExtras, copyCommandWorks);
   run.button.onclick();
   return run;
 }
@@ -269,10 +269,10 @@ onTime.sockets[0].onmessage({ data: JSON.stringify({ type: 'answers-received', i
 onTime.timers.find((timer) => timer.ms === 3000).fn();
 if (onTime.body.children.at(-1) !== onTime.button) fail('answers acknowledged in time still got the paste notice');
 
-// The copy button says whether the clipboard took the line. Without the clipboard API, where the old
-// copy command fails too, it leaves the line selected and asks the user to copy it by hand.
-async function copyResult(navigatorExtras) {
-  const run = sendOne(navigatorExtras);
+// The copy button says whether the line was copied, through the clipboard API or, without it, the old
+// copy command. When both fail, it leaves the line selected and asks the user to copy it by hand.
+async function copyResult(navigatorExtras, copyCommandWorks) {
+  const run = sendOne(navigatorExtras, copyCommandWorks);
   run.timers.find((timer) => timer.ms === 3000).fn();
   const [, paste, copy] = run.body.children.at(-1).children;
   copy.onclick();
@@ -283,6 +283,8 @@ async function copyResult(navigatorExtras) {
   const copied = [];
   const clipboard = await copyResult({ clipboard: { writeText: async (text) => { copied.push(text); } } });
   if (clipboard.label !== 'Copied ✓' || copied[0] !== clipboard.line) fail(`a clipboard copy said ${clipboard.label} and copied ${copied[0]}`);
+  const command = await copyResult({}, true);
+  if (command.label !== 'Copied ✓') fail(`a copy through the old command said ${command.label}`);
   const byHand = await copyResult({});
   if (byHand.label !== 'Press ⌘C or Ctrl+C to copy the selected text' || !byHand.selected) fail(`a failed copy said ${byHand.label}`);
 })();

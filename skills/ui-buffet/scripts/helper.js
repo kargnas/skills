@@ -197,8 +197,8 @@
     sendButton.style.background = 'var(--success, #34c759)';
   }
 
-  // The page keeps sending the answers after this notice appears, so a late acknowledgement still
-  // reaches markSent, which removes it. The pasted line holds the same JSON that wait-answers.mjs prints.
+  // The page still sends the answers again on every reconnect, so a late acknowledgement reaches
+  // markSent, which removes this notice. The pasted line holds the same JSON that wait-answers.mjs prints.
   function showPasteNotice() {
     pasteNotice = document.createElement('div');
     pasteNotice.style.cssText = 'margin-top:1rem;padding:1rem 1.25rem;border:2px solid var(--warning, #ff9f0a);border-radius:12px';
