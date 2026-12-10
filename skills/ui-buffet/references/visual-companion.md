@@ -26,7 +26,7 @@ Save `screen_dir` and `state_dir` from the response. Share the URL as a fallback
 
 **The URL contains a session key (`?key=…`).** The server rejects any request without it, so always give the user the complete URL from the `url` field. After the first load the browser keeps the key in a cookie and in session storage. The WebSocket sends the stored key explicitly so it also works through a proxy that rewrites the host, such as Orca. When opening a proxy URL, keep the `?key=…` part for that first load too.
 
-**Connection failures:** “Preview disconnected” means the live connection failed; the page retries automatically. Check both the server and the proxy connection if it persists. A screen with questions never shows that overlay until the server has received its answers, so the user can still pick, send, and copy them.
+**Connection failures:** “Preview disconnected” means the live connection failed; the page retries automatically. Check both the server and the proxy connection if it persists. A screen with questions never shows that overlay until the page hears the server acknowledge its answers, so the user can still pick, send, and copy them.
 
 **Finding connection info:** The server writes its startup JSON to `$STATE_DIR/server-info`. If you launched it in the background and lost stdout, read that file.
 

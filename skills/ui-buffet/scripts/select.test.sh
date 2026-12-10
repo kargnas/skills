@@ -7,7 +7,8 @@
 # while it is picked, and each card block gets a comment box. Until the server acknowledges the
 # answers, the overlay of a lost connection stays off the page, before and after the send. When the
 # acknowledgement has not come 3 seconds after the send, the page shows the answers for the user to
-# paste, sends them again on reconnect, and removes the notice once they arrive.
+# paste, tells screen readers about the notice and the copy result, sends them again on reconnect,
+# and removes the notice once they arrive. A send waits while the socket is still connecting.
 # Answers acknowledged in time get no notice, and the notice's copy button says whether the line was
 # copied. helper.js runs in node on a small stand-in page.
 set -euo pipefail
@@ -121,7 +122,12 @@ function question(body, slug, kind, multiselect, choices) {
 // only when a check moves it. The old copy command fails unless a check says it works.
 function openPage(body, language, navigatorExtras = {}, copyCommandWorks = false) {
   const run = { body, sent: [], sockets: [], timers: [], clock: 0, window: { ...window } };
-  class Socket { constructor() { run.sockets.push(this); } send(data) { run.sent.push(JSON.parse(data)); } close() {} }
+  class Socket {
+    static OPEN = 1;
+    constructor() { this.readyState = Socket.OPEN; run.sockets.push(this); }
+    send(data) { run.sent.push(JSON.parse(data)); }
+    close() {}
+  }
   const page = {
     currentScript: null, readyState: 'complete', addEventListener: noop, getElementById: () => null, body,
     createElement: (tag) => new Node(tag),
@@ -224,8 +230,9 @@ for (const [language, hints, own, comment, send, received, lost] of [
   if (!ackTimer) fail(`${language}: the send started no 3-second wait for the acknowledgement`);
   ackTimer.fn();
   const notice = body.children.at(-1);
-  const [message, paste] = notice.children;
+  const [message, paste, copy] = notice.children;
   if (message.textContent !== lost) fail(`${language}: the paste notice said ${message.textContent}`);
+  if (message.role !== 'alert' || copy['aria-live'] !== 'polite') fail(`${language}: a screen reader would not read the notice or the copy result`);
   if (disconnected(run)) fail(`${language}: the disconnected overlay covered the answers to paste`);
 
   // A reconnect sends the submission. The paste holds that same submission, as the JSON line that
@@ -260,13 +267,27 @@ function disconnected(run) {
 // A screen without questions has nothing to send, so the overlay covers it.
 if (!disconnected(openPage(new Node('body'), 'en-US'))) fail('a lost connection showed no overlay on a screen without questions');
 
-function sendOne(navigatorExtras, copyCommandWorks) {
+function onePage(navigatorExtras, copyCommandWorks) {
   const body = new Node('body');
   question(body, 'q1', 'options', false, ['a']);
-  const run = openPage(body, 'en-US', navigatorExtras, copyCommandWorks);
+  return openPage(body, 'en-US', navigatorExtras, copyCommandWorks);
+}
+
+function sendOne(navigatorExtras, copyCommandWorks) {
+  const run = onePage(navigatorExtras, copyCommandWorks);
   run.button.onclick();
   return run;
 }
+
+// A send while the socket still connects waits until it opens, because a browser throws on send() then.
+const early = onePage();
+const [opening] = early.sockets;
+opening.readyState = 0;
+early.button.onclick();
+if (early.sent.length) fail('the answers went out on a socket that was still connecting');
+opening.readyState = 1;
+opening.onopen();
+if (early.sent.length !== 1) fail('the answers did not go out once the socket opened');
 
 // Answers acknowledged within 3 seconds leave nothing to paste when the wait ends.
 const onTime = sendOne();

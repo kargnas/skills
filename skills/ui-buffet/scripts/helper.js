@@ -207,6 +207,8 @@
     pasteNotice.style.cssText = 'margin-top:1rem;padding:1rem 1.25rem;border:2px solid var(--warning, #ff9f0a);border-radius:12px';
     const message = document.createElement('p');
     message.textContent = t.lost;
+    // Screen readers read an alert when it appears, and a live button's new label after a copy.
+    message.setAttribute('role', 'alert');
     message.style.cssText = 'margin:0 0 0.75rem;font-weight:600';
     const text = document.createElement('textarea');
     text.readOnly = true;
@@ -218,6 +220,7 @@
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.textContent = t.copy;
+    copy.setAttribute('aria-live', 'polite');
     copy.style.cssText = 'margin-top:0.75rem;min-height:44px;padding:0.5rem 1rem;' + accentButtonStyle;
     // The clipboard API exists only on https and localhost pages; elsewhere the selected text is copied
     // the old way, or by hand.
