@@ -150,28 +150,25 @@
 
   });
 
-  // Frame UI: selection tracking
-  window.selectedChoice = null;
-
   window.toggleSelect = function(el, event) {
     if (event && event.target.closest('.card-image')) return;
     const container = el.closest('.options') || el.closest('.cards');
     const multi = container && container.dataset.multiselect !== undefined;
+    // A click on a picked choice unpicks it, in single choice too, so a question can be left blank.
+    const picked = !el.classList.contains('selected');
     if (container && !multi) {
       container.querySelectorAll('.option, .card').forEach(o => o.classList.remove('selected'));
     }
-    if (multi) {
-      el.classList.toggle('selected');
-    } else {
-      el.classList.add('selected');
-    }
-    window.selectedChoice = el.dataset.choice;
+    el.classList.toggle('selected', picked);
   };
 
   // Every [data-question] block is one question. A screen with any of them gets a send
   // button at the end, which sends all picks and free text as one 'submit' event; the
   // server stores it, and the agent waiting in wait-answers.mjs continues with it.
   const ko = navigator.language.startsWith('ko');
+  const t = ko
+    ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '카드 설명을 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨', own: '직접 입력', comment: '의견이나 덧붙일 말', send: '답변 보내기', sending: '보내는 중…', sent: '보냈습니다 ✓' }
+    : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a card description again to clear', write: 'or just write below', own: 'Write your own', comment: 'Comments or anything to add', send: 'Send answers', sending: 'Sending…', sent: 'Sent ✓' };
   let sendButton = null;
   // The submission stays pending until the server acknowledges its id. The socket can close after
   // ws.send() returns, so onopen sends it again; until then the button keeps saying it is sending.
@@ -185,21 +182,76 @@
     return Array.from(document.querySelectorAll('[data-question]'), (block) => ({
       question: block.dataset.question,
       choices: Array.from(block.querySelectorAll('[data-choice].selected'), (el) => el.dataset.choice),
-      note: Array.from(block.querySelectorAll('textarea'), (el) => el.value.trim()).filter(Boolean).join('\n')
+      note: Array.from(block.querySelectorAll('.write-in.selected input, textarea.comment'), (el) => el.value.trim()).filter(Boolean).join('\n')
     }));
   }
 
   function markSent() {
     if (!sendButton) return;
-    sendButton.textContent = ko ? '보냈습니다 ✓' : 'Sent ✓';
+    sendButton.textContent = t.sent;
     sendButton.style.background = 'var(--success, #34c759)';
+  }
+
+  // Ends a text choice list with the user's own answer. Only its text picks it, so in single choice
+  // typing replaces the listed answers, and its text goes out as the block's note.
+  function addWriteIn(container) {
+    const option = document.createElement('div');
+    option.className = 'option write-in';
+    if (container.querySelector('.letter')) {
+      const letter = document.createElement('div');
+      letter.className = 'letter';
+      letter.textContent = String.fromCharCode(65 + container.querySelectorAll('.option').length);
+      option.appendChild(letter);
+    }
+    const content = document.createElement('div');
+    content.className = 'content';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = t.own;
+    input.setAttribute('aria-label', t.own);
+    // 1rem text keeps phone browsers from zooming in when it gets focus.
+    input.style.cssText = 'width:100%;border:0;padding:0;background:transparent;color:inherit;font:inherit;font-size:1rem;outline:none';
+    content.appendChild(input);
+    option.appendChild(content);
+    option.onclick = (event) => {
+      if (event.target !== input && input.value.trim()) window.toggleSelect(option, event);
+      else input.focus();
+    };
+    input.oninput = () => {
+      if (option.classList.contains('selected') !== Boolean(input.value.trim())) window.toggleSelect(option);
+    };
+    container.appendChild(option);
+  }
+
+  // Says above each choice list whether it takes one pick or several, before the user clicks. Each
+  // text choice list ends with a write-in answer, and each card block gets a comment box. Only these
+  // two text fields carry a note: a mockup in a card can hold its own text boxes.
+  function prepareChoiceLists() {
+    document.querySelectorAll('[data-question] .options, [data-question] .cards').forEach((container) => {
+      const multi = container.dataset.multiselect !== undefined;
+      const cards = container.classList.contains('cards');
+      const hint = document.createElement('p');
+      hint.textContent = [multi ? t.any : t.one].concat(cards ? [t.clearCard, t.write] : t.clear).join(' · ');
+      hint.style.cssText = 'margin:0 0 0.5rem;font-size:0.85rem;color:var(--text-secondary, #6e6e73)';
+      container.parentNode.insertBefore(hint, container);
+      if (!cards) {
+        addWriteIn(container);
+        return;
+      }
+      const comment = document.createElement('textarea');
+      comment.className = 'comment';
+      comment.placeholder = t.comment;
+      comment.setAttribute('aria-label', t.comment);
+      container.closest('[data-question]').appendChild(comment);
+    });
   }
 
   function addSendButton() {
     if (!document.querySelector('[data-question]')) return;
+    prepareChoiceLists();
     sendButton = document.createElement('button');
     sendButton.type = 'button';
-    sendButton.textContent = ko ? '답변 보내기' : 'Send answers';
+    sendButton.textContent = t.send;
     // Self-styled like the tombstone, so it looks the same on framed and full-document screens.
     sendButton.style.cssText = 'display:block;width:100%;min-height:48px;margin-top:2rem;padding:0.75rem 1rem;' +
       'border:0;border-radius:12px;background:var(--accent, #0071e3);color:#fff;font:inherit;font-weight:600;cursor:pointer';
@@ -207,7 +259,7 @@
       // One send per screen: the agent continues with the first answers it receives.
       sendButton.disabled = true;
       sendButton.style.cursor = 'default';
-      sendButton.textContent = ko ? '보내는 중…' : 'Sending…';
+      sendButton.textContent = t.sending;
       pendingAnswers = {
         type: 'submit',
         id: Date.now().toString(36) + Math.random().toString(36).slice(2),

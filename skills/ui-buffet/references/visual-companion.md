@@ -55,7 +55,7 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
    - Run `node scripts/wait-answers.mjs "$STATE_DIR" --timeout 300` in the foreground, and run it again each time it exits 3. It returns when the user sends the answers, prints them as one JSON line, and exits 0. Exit 2 means the server stopped answering: restart it as step 1 says, then run the waiter again. If your harness limits one command to less than 300 seconds, pass a little under that limit instead.
    - Keep each run short because many harnesses hand you a message the user writes in the conversation only between tool calls, so a reply there reaches you when a run ends. Stay in the foreground: a host such as T3 Code stops the session's processes, including the preview server, soon after your turn ends.
 
-3. **Read the answers.** The JSON line holds one entry per question block (see Browser Events Format). When the user also wrote in the conversation, that message wins over the page.
+3. **Read the answers.** The JSON line holds one entry per question block (see Browser Events Format). When the user also wrote in the conversation, that message wins over the page. A question can come back with a note and no choices: the note is the user's own answer and replaces the listed choices, so do not ask them to pick one. With choices, the note adds to them. A pick can be cleared, so a question can also come back with no choices and no note: the user left it open, so ask in the conversation only when your next step depends on it. The concept question is the exception: without a pick, its note counts as the answer only when it settles on one concept, so a comment alone still needs an answer before you build (SKILL.md step 8).
 
 4. **Iterate or advance.** If the answers change the current screen, write a new versioned file and wait again. Show a more detailed view when needed to resolve the design question. Begin implementation once the user makes their final concept choice.
 
@@ -102,7 +102,7 @@ In Lite mode (SKILL.md step 6), subagents draw the concepts: each one writes one
 Before the subagents start, write three files:
 
 - `drafts/head.html`: everything before the first card. That is the `<title>`, one `<style>` that sets the project's tokens on a class (here `.tokens`) and gives its buttons and inputs `font: inherit`, the `h2`, the subtitle, and the opening tags of the concept block. The frame's card column is at least 280px wide. When a mockup is wider, set the minimum to the mockup width here, for example `.cards { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); }` for a 375px phone.
-- `drafts/tail.html`: the closing tags of the concept block, its `<textarea>`, and the other question blocks.
+- `drafts/tail.html`: the closing tags of the concept block and the other question blocks.
 - `drafts/brief.md`: the brief from SKILL.md step 6. It tells concept N's subagent that `drafts/cN.html` is the only file it may create or change, that it may read `head.html` for the token names, and that it starts no other agent. It also includes this contract, the card from [Presenting Concepts](#presenting-concepts) scoped to one concept:
 
 ```html
@@ -128,7 +128,7 @@ It checks that each `drafts/cN.html` exists, closes its tags in order, holds one
 
 ## Questions and the Send Button
 
-Every question on a screen sits in an element with a `data-question` slug: the concept pick and each question from SKILL.md step 3. Inside it, use the `.cards` or `.options` markup, and add `data-multiselect` to that container when several picks make sense. Add a `<textarea>` to the block when the listed choices may not cover the user's view:
+Every question on a screen sits in an element with a `data-question` slug: the concept pick and each question from SKILL.md step 3. Inside it, use the `.cards` or `.options` markup, and add `data-multiselect` to that container when several picks make sense. The helper ends every `.options` list with a write-in answer, so do not write an "Other" choice or a `<textarea>` for it. Typing there picks the write-in answer: in single choice it replaces the other picks, and in multiple choice it joins them. The helper also adds a comment box under every `.cards` list, so a concept pick can always carry the user's comment; do not write one yourself. Only the write-in answer and this comment box are read, so a text box inside a mockup never reaches the answers. A text question looks like this:
 
 ```html
 <section class="section" data-question="trial-length">
@@ -140,11 +140,10 @@ Every question on a screen sits in an element with a `data-question` slug: the c
     </div>
     <!-- other options -->
   </div>
-  <textarea placeholder="Another answer or a note"></textarea>
 </section>
 ```
 
-Label every answer so the user can name it in the conversation, such as "Q1 D, Q2 B". Start each question heading with `Q1.`, `Q2.` in page order, counting from `Q1` on every screen. Label every answer with a letter in page order, starting from A in each question: concept cards start their `<h3>` with `A.`, `B.`, and each `.option` gets a `.letter` (A, B, C).
+Label every answer so the user can name it in the conversation, such as "Q1 D, Q2 B". Start each question heading with `Q1.`, `Q2.` in page order, counting from `Q1` on every screen. Label every answer with a letter in page order, starting from A in each question: concept cards start their `<h3>` with `A.`, `B.`, and each `.option` gets a `.letter` (A, B, C). The write-in answer takes the next letter.
 
 A screen with a `data-question` element gets a send button below its content. The button sends every block's picks and text at once, then shows that the server received them; its label is Korean in a Korean browser and English otherwise. Write the questions, choices, and placeholders in the user's language.
 
@@ -171,7 +170,7 @@ Put every `.cards` or `.options` container inside a `data-question` block; picks
 </div>
 ```
 
-Add `data-multiselect` to the container to allow several selections.
+Add `data-multiselect` to the container to allow several selections. The helper writes above each container whether it takes one pick or several, and a click on a picked choice unpicks it in both kinds, so do not write that hint yourself.
 
 ### Options (text A/B/C choices)
 
@@ -233,10 +232,10 @@ Clicks and the send are appended to `$STATE_DIR/events`, one JSON object per lin
 ```jsonl
 {"type":"click","choice":"recommended","text":"A. My recommendation …","screen":"concepts.html#3b7f0c9e21aa","timestamp":1706000101}
 {"type":"click","choice":"7-days","text":"A 7 days …","screen":"concepts.html#3b7f0c9e21aa","timestamp":1706000108}
-{"type":"submit","id":"m2k7q1x9f3","screen":"concepts.html#3b7f0c9e21aa","answers":[{"question":"concept","choices":["recommended"],"note":""},{"question":"trial-length","choices":["7-days"],"note":"14 days for teams"}],"timestamp":1706000130}
+{"type":"submit","id":"m2k7q1x9f3","screen":"concepts.html#3b7f0c9e21aa","answers":[{"question":"concept","choices":["recommended"],"note":""},{"question":"trial-length","choices":[],"note":"14 days for teams"}],"timestamp":1706000130}
 ```
 
-`wait-answers.mjs` prints the newest `submit` line from the screen shown now. Answers sent from another file, or from this file before its content changed, do not count. Each `answers` entry is one `data-question` block: `choices` lists the `data-choice` slugs selected in it, and `note` holds the text typed into its textarea. The clicks on the same screen before the send show the path the user took, and hesitation there can be worth asking about.
+`wait-answers.mjs` prints the newest `submit` line from the screen shown now. Answers sent from another file, or from this file before its content changed, do not count. Each `answers` entry is one `data-question` block: `choices` lists the `data-choice` slugs selected in it, and `note` holds the text of its write-in answer while that answer is picked, or the comment typed into its comment box. The clicks on the same screen before the send show the path the user took, and hesitation there can be worth asking about.
 
 ## Cleaning Up
 
