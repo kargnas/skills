@@ -4,8 +4,10 @@
 # of the card picks it. A click on the picked card unpicks it, in single choice too. A call without
 # an event still picks or unpicks the card. Each choice list in a question block gets a hint that
 # names one pick or several, each text choice list ends with a write-in answer whose text is sent
-# while it is picked, and each card block gets a comment box. helper.js runs in node on a small
-# stand-in page.
+# while it is picked, and each card block gets a comment box. When the server has not acknowledged
+# the sent answers within 3 seconds, the page shows them for the user to paste, keeps the overlay of a
+# lost connection off them, sends them again on reconnect, and removes the notice once they arrive.
+# helper.js runs in node on a small stand-in page.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -33,6 +35,7 @@ class Node {
   setAttribute(name, value) { this[name] = value; }
   appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
   insertBefore(child, before) { child.parentNode = this; this.children.splice(this.children.indexOf(before), 0, child); return child; }
+  remove() { this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1); this.parentNode = null; }
   focus() { this.focused = true; }
   is(compound) {
     return compound.match(/\.?[\w-]+|\[[\w-]+\]/g).every((part) =>
@@ -118,9 +121,9 @@ function question(body, slug, kind, multiselect, choices) {
 // picks, and its text is sent as the block's note only while it is picked. Each .cards block gets
 // a comment box, so a concept pick can always carry a comment, even when a mockup holds its own
 // text box, and a mockup's text never goes out as the note.
-for (const [language, hints, own, comment, send] of [
-  ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click a card description again to clear · or just write below', '◯ Pick one · click a card description again to clear · or just write below'], 'Write your own', 'Comments or anything to add', 'Send answers'],
-  ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨'], '직접 입력', '의견이나 덧붙일 말', '답변 보내기'],
+for (const [language, hints, own, comment, send, received, lost] of [
+  ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click a card description again to clear · or just write below', '◯ Pick one · click a card description again to clear · or just write below'], 'Write your own', 'Comments or anything to add', 'Send answers', 'Sent ✓', 'The connection to the server seems lost. Copy the answers below and paste them into your conversation with the agent.'],
+  ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨'], '직접 입력', '의견이나 덧붙일 말', '답변 보내기', '보냈습니다 ✓', '서버 연결이 끊긴 것 같습니다. 아래 답변을 복사해 에이전트와 나누는 대화에 직접 붙여넣어 주세요.'],
 ]) {
   const body = new Node('body');
   const lists = [
@@ -131,7 +134,10 @@ for (const [language, hints, own, comment, send] of [
   ];
   const mockup = add('textarea', '', add('div', 'card-image', lists[3].children[0]));
   const sent = [];
-  class Socket { send(data) { sent.push(JSON.parse(data)); } close() {} }
+  const sockets = [];
+  class Socket { constructor() { sockets.push(this); } send(data) { sent.push(JSON.parse(data)); } close() {} }
+  const timers = [];
+  let clock = 0;
   const page = {
     currentScript: null, readyState: 'complete', addEventListener: noop, getElementById: () => null, body,
     createElement: (tag) => new Node(tag),
@@ -139,7 +145,10 @@ for (const [language, hints, own, comment, send] of [
     querySelectorAll: (selector) => body.querySelectorAll(selector),
   };
   const pageWindow = { ...window };
-  load({ window: pageWindow, document: page, WebSocket: Socket, navigator: { language } });
+  load({
+    window: pageWindow, document: page, WebSocket: Socket, navigator: { language },
+    setTimeout: (fn, ms) => timers.push({ fn, ms }), Date: { now: () => clock },
+  });
   lists.forEach((list, at) => {
     const siblings = list.parentNode.children;
     const hint = siblings[siblings.indexOf(list) - 1];
@@ -205,6 +214,38 @@ for (const [language, hints, own, comment, send] of [
     { question: 'q4', choices: [], note: 'keep the colors' },
   ]);
   if (answers !== expected) fail(`${language}: sent ${answers}`);
+
+  // No acknowledgement within 3 seconds: the answers appear for the user to paste. The paste holds the
+  // submission that went out, as the JSON line that wait-answers.mjs prints.
+  const submission = sent.at(-1);
+  const ackTimer = timers.find((timer) => timer.ms === 3000);
+  if (!ackTimer) fail(`${language}: the send started no 3-second wait for the acknowledgement`);
+  ackTimer.fn();
+  const notice = body.children.at(-1);
+  const [message, paste] = notice.children;
+  if (message.textContent !== lost) fail(`${language}: the paste notice said ${message.textContent}`);
+  if (paste.value !== 'UI Buffet answers: ' + JSON.stringify(submission)) fail(`${language}: the paste held ${paste.value}`);
+
+  // Fifteen seconds without a connection would cover the page; with the notice up, the page stays visible.
+  const tombstone = () => body.children.some((node) => node.id === 'bs-tombstone');
+  const [socket] = sockets;
+  socket.onclose();
+  clock += 15000;
+  socket.onclose();
+  if (tombstone()) fail(`${language}: the disconnected overlay covered the answers to paste`);
+
+  // A reconnect sends the same submission again, and its acknowledgement removes the notice.
+  timers.find((timer) => timer.ms === 500).fn();
+  const reconnected = sockets.at(-1);
+  reconnected.onopen();
+  if (sent.at(-1).id !== submission.id) fail(`${language}: the reconnect did not send the answers again`);
+  reconnected.onmessage({ data: JSON.stringify({ type: 'answers-received', id: submission.id }) });
+  if (body.children.includes(notice) || button.textContent !== received) fail(`${language}: a late acknowledgement left the paste notice or the button said ${button.textContent}`);
+
+  reconnected.onclose();
+  clock += 15000;
+  reconnected.onclose();
+  if (!tombstone()) fail(`${language}: once the answers arrived, a lost connection showed no overlay`);
 }
 EOF
 
