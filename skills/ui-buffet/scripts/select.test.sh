@@ -4,9 +4,10 @@
 # of the card picks it. A click on the picked card unpicks it, in single choice too. A call without
 # an event still picks or unpicks the card. Each choice list in a question block gets a hint that
 # names one pick or several, each text choice list ends with a write-in answer whose text is sent
-# while it is picked, and each card block gets a comment box. When the server has not acknowledged
-# the sent answers within 3 seconds, the page shows them for the user to paste, keeps the overlay of a
-# lost connection off them, sends them again on reconnect, and removes the notice once they arrive.
+# while it is picked, and each card block gets a comment box. Until the server acknowledges the
+# answers, the overlay of a lost connection stays off the page, before and after the send. When the
+# acknowledgement has not come 3 seconds after the send, the page shows the answers for the user to
+# paste, sends them again on reconnect, and removes the notice once they arrive.
 # Answers acknowledged in time get no notice, and the notice's copy button says whether the line was
 # copied. helper.js runs in node on a small stand-in page.
 set -euo pipefail
@@ -211,9 +212,28 @@ for (const [language, hints, own, comment, send, received, lost] of [
   boxes[1][0].value = ' keep the colors ';
   mockup.value = 'typed in the mockup';
 
+  // The connection is lost before the send, for longer than the wait before the overlay. The overlay
+  // stays off, so the user can still send the answers and then copy them.
+  if (disconnected(run)) fail(`${language}: the disconnected overlay covered answers not sent yet`);
   if (button.textContent !== send) fail(`${language}: the send button said ${button.textContent}`);
   button.onclick();
-  const answers = JSON.stringify(sent.at(-1).answers);
+
+  // No acknowledgement within 3 seconds: the answers appear for the user to paste, and still no overlay
+  // covers them.
+  const ackTimer = timers.find((timer) => timer.ms === 3000);
+  if (!ackTimer) fail(`${language}: the send started no 3-second wait for the acknowledgement`);
+  ackTimer.fn();
+  const notice = body.children.at(-1);
+  const [message, paste] = notice.children;
+  if (message.textContent !== lost) fail(`${language}: the paste notice said ${message.textContent}`);
+  if (disconnected(run)) fail(`${language}: the disconnected overlay covered the answers to paste`);
+
+  // A reconnect sends the submission. The paste holds that same submission, as the JSON line that
+  // wait-answers.mjs prints, and its acknowledgement removes the notice.
+  timers.find((timer) => timer.ms === 500).fn();
+  sockets.at(-1).onopen();
+  const submission = sent.at(-1);
+  const answers = JSON.stringify(submission.answers);
   const expected = JSON.stringify([
     { question: 'q1', choices: [], note: '14 days for teams' },
     { question: 'q2', choices: ['c'], note: '' },
@@ -221,39 +241,24 @@ for (const [language, hints, own, comment, send, received, lost] of [
     { question: 'q4', choices: [], note: 'keep the colors' },
   ]);
   if (answers !== expected) fail(`${language}: sent ${answers}`);
-
-  // No acknowledgement within 3 seconds: the answers appear for the user to paste. The paste holds the
-  // submission that went out, as the JSON line that wait-answers.mjs prints.
-  const submission = sent.at(-1);
-  const ackTimer = timers.find((timer) => timer.ms === 3000);
-  if (!ackTimer) fail(`${language}: the send started no 3-second wait for the acknowledgement`);
-  ackTimer.fn();
-  const notice = body.children.at(-1);
-  const [message, paste] = notice.children;
-  if (message.textContent !== lost) fail(`${language}: the paste notice said ${message.textContent}`);
   if (paste.value !== 'UI Buffet answers: ' + JSON.stringify(submission)) fail(`${language}: the paste held ${paste.value}`);
-
-  // Fifteen seconds without a connection would cover the page; with the notice up, the page stays visible.
-  const tombstone = () => body.children.some((node) => node.id === 'bs-tombstone');
-  const [socket] = sockets;
-  socket.onclose();
-  run.clock += 15000;
-  socket.onclose();
-  if (tombstone()) fail(`${language}: the disconnected overlay covered the answers to paste`);
-
-  // A reconnect sends the same submission again, and its acknowledgement removes the notice.
-  timers.find((timer) => timer.ms === 500).fn();
-  const reconnected = sockets.at(-1);
-  reconnected.onopen();
-  if (sent.at(-1).id !== submission.id) fail(`${language}: the reconnect did not send the answers again`);
-  reconnected.onmessage({ data: JSON.stringify({ type: 'answers-received', id: submission.id }) });
+  sockets.at(-1).onmessage({ data: JSON.stringify({ type: 'answers-received', id: submission.id }) });
   if (body.children.includes(notice) || button.textContent !== received) fail(`${language}: a late acknowledgement left the paste notice or the button said ${button.textContent}`);
-
-  reconnected.onclose();
-  run.clock += 15000;
-  reconnected.onclose();
-  if (!tombstone()) fail(`${language}: once the answers arrived, a lost connection showed no overlay`);
+  if (!disconnected(run)) fail(`${language}: once the answers arrived, a lost connection showed no overlay`);
 }
+
+// Closes the page's socket and keeps it closed for 15 seconds, then says whether the overlay of a lost
+// connection covers the page.
+function disconnected(run) {
+  const socket = run.sockets.at(-1);
+  socket.onclose();
+  run.clock += 15000;
+  socket.onclose();
+  return run.body.children.some((node) => node.id === 'bs-tombstone');
+}
+
+// A screen without questions has nothing to send, so the overlay covers it.
+if (!disconnected(openPage(new Node('body'), 'en-US'))) fail('a lost connection showed no overlay on a screen without questions');
 
 function sendOne(navigatorExtras, copyCommandWorks) {
   const body = new Node('body');

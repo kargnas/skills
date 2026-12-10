@@ -115,8 +115,8 @@
       if (disconnectedSince === null) disconnectedSince = Date.now();
       if (Date.now() - disconnectedSince >= TOMBSTONE_AFTER_MS) {
         setStatus('disconnected');
-        // The overlay would cover the answers that the paste notice asks the user to copy.
-        if (!pendingAnswers) showTombstone();
+        // The overlay would cover the choices and the paste notice, so the user could neither send nor copy.
+        if (!answersOpen) showTombstone();
       } else {
         setStatus('reconnecting');
       }
@@ -178,6 +178,8 @@
   // ws.send() returns, so onopen sends it again; until then the button keeps saying it is sending.
   let pendingAnswers = null;
   let pasteNotice = null;
+  // True from the send button's arrival until the server acknowledges the answers.
+  let answersOpen = false;
 
   function sendAnswers() {
     if (pendingAnswers && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(pendingAnswers));
@@ -192,6 +194,7 @@
   }
 
   function markSent() {
+    answersOpen = false;
     if (pasteNotice) pasteNotice.remove();
     sendButton.textContent = t.sent;
     sendButton.style.background = 'var(--success, #34c759)';
@@ -287,6 +290,7 @@
   function addSendButton() {
     if (!document.querySelector('[data-question]')) return;
     prepareChoiceLists();
+    answersOpen = true;
     sendButton = document.createElement('button');
     sendButton.type = 'button';
     sendButton.textContent = t.send;
