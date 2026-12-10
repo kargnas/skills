@@ -7,7 +7,8 @@
 # while it is picked, and each card block gets a comment box. When the server has not acknowledged
 # the sent answers within 3 seconds, the page shows them for the user to paste, keeps the overlay of a
 # lost connection off them, sends them again on reconnect, and removes the notice once they arrive.
-# helper.js runs in node on a small stand-in page.
+# Answers acknowledged in time get no notice, and the notice's copy button says whether the line was
+# copied. helper.js runs in node on a small stand-in page.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -37,6 +38,7 @@ class Node {
   insertBefore(child, before) { child.parentNode = this; this.children.splice(this.children.indexOf(before), 0, child); return child; }
   remove() { this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1); this.parentNode = null; }
   focus() { this.focused = true; }
+  select() { this.selected = true; }
   is(compound) {
     return compound.match(/\.?[\w-]+|\[[\w-]+\]/g).every((part) =>
       part[0] === '.' ? this.classes.has(part.slice(1)) : part[0] === '[' ? part.slice(6, -1) in this.dataset : this.tagName === part);
@@ -114,6 +116,26 @@ function question(body, slug, kind, multiselect, choices) {
   return list;
 }
 
+// Runs helper.js on a page around `body`. Timers run only when a check runs them, and the clock moves
+// only when a check moves it. The old copy command fails, as on a page without the clipboard API.
+function openPage(body, language, navigatorExtras = {}) {
+  const run = { body, sent: [], sockets: [], timers: [], clock: 0, window: { ...window } };
+  class Socket { constructor() { run.sockets.push(this); } send(data) { run.sent.push(JSON.parse(data)); } close() {} }
+  const page = {
+    currentScript: null, readyState: 'complete', addEventListener: noop, getElementById: () => null, body,
+    createElement: (tag) => new Node(tag),
+    querySelector: (selector) => body.querySelector(selector),
+    querySelectorAll: (selector) => body.querySelectorAll(selector),
+    execCommand: () => false,
+  };
+  load({
+    window: run.window, document: page, WebSocket: Socket, navigator: { language, ...navigatorExtras },
+    setTimeout: (fn, ms) => run.timers.push({ fn, ms }), Date: { now: () => run.clock },
+  });
+  run.button = body.children.find((node) => node.tagName === 'button');
+  return run;
+}
+
 // Each .options or .cards list in a [data-question] block gets one hint just before it, in the
 // browser's language. Cards name the description, because a click in the mockup never unpicks.
 // A card block says that writing in its comment box without a pick also answers. Each .options list
@@ -133,22 +155,8 @@ for (const [language, hints, own, comment, send, received, lost] of [
     question(body, 'q4', 'cards', false, ['f']),
   ];
   const mockup = add('textarea', '', add('div', 'card-image', lists[3].children[0]));
-  const sent = [];
-  const sockets = [];
-  class Socket { constructor() { sockets.push(this); } send(data) { sent.push(JSON.parse(data)); } close() {} }
-  const timers = [];
-  let clock = 0;
-  const page = {
-    currentScript: null, readyState: 'complete', addEventListener: noop, getElementById: () => null, body,
-    createElement: (tag) => new Node(tag),
-    querySelector: (selector) => body.querySelector(selector),
-    querySelectorAll: (selector) => body.querySelectorAll(selector),
-  };
-  const pageWindow = { ...window };
-  load({
-    window: pageWindow, document: page, WebSocket: Socket, navigator: { language },
-    setTimeout: (fn, ms) => timers.push({ fn, ms }), Date: { now: () => clock },
-  });
+  const run = openPage(body, language);
+  const { window: pageWindow, sent, sockets, timers, button } = run;
   lists.forEach((list, at) => {
     const siblings = list.parentNode.children;
     const hint = siblings[siblings.indexOf(list) - 1];
@@ -203,7 +211,6 @@ for (const [language, hints, own, comment, send, received, lost] of [
   boxes[1][0].value = ' keep the colors ';
   mockup.value = 'typed in the mockup';
 
-  const button = body.children.find((node) => node.tagName === 'button');
   if (button.textContent !== send) fail(`${language}: the send button said ${button.textContent}`);
   button.onclick();
   const answers = JSON.stringify(sent.at(-1).answers);
@@ -230,7 +237,7 @@ for (const [language, hints, own, comment, send, received, lost] of [
   const tombstone = () => body.children.some((node) => node.id === 'bs-tombstone');
   const [socket] = sockets;
   socket.onclose();
-  clock += 15000;
+  run.clock += 15000;
   socket.onclose();
   if (tombstone()) fail(`${language}: the disconnected overlay covered the answers to paste`);
 
@@ -243,10 +250,42 @@ for (const [language, hints, own, comment, send, received, lost] of [
   if (body.children.includes(notice) || button.textContent !== received) fail(`${language}: a late acknowledgement left the paste notice or the button said ${button.textContent}`);
 
   reconnected.onclose();
-  clock += 15000;
+  run.clock += 15000;
   reconnected.onclose();
   if (!tombstone()) fail(`${language}: once the answers arrived, a lost connection showed no overlay`);
 }
+
+function sendOne(navigatorExtras) {
+  const body = new Node('body');
+  question(body, 'q1', 'options', false, ['a']);
+  const run = openPage(body, 'en-US', navigatorExtras);
+  run.button.onclick();
+  return run;
+}
+
+// Answers acknowledged within 3 seconds leave nothing to paste when the wait ends.
+const onTime = sendOne();
+onTime.sockets[0].onmessage({ data: JSON.stringify({ type: 'answers-received', id: onTime.sent[0].id }) });
+onTime.timers.find((timer) => timer.ms === 3000).fn();
+if (onTime.body.children.at(-1) !== onTime.button) fail('answers acknowledged in time still got the paste notice');
+
+// The copy button says whether the clipboard took the line. Without the clipboard API, where the old
+// copy command fails too, it leaves the line selected and asks the user to copy it by hand.
+async function copyResult(navigatorExtras) {
+  const run = sendOne(navigatorExtras);
+  run.timers.find((timer) => timer.ms === 3000).fn();
+  const [, paste, copy] = run.body.children.at(-1).children;
+  copy.onclick();
+  await new Promise((resolve) => setImmediate(resolve));
+  return { label: copy.textContent, selected: paste.selected, line: paste.value };
+}
+(async () => {
+  const copied = [];
+  const clipboard = await copyResult({ clipboard: { writeText: async (text) => { copied.push(text); } } });
+  if (clipboard.label !== 'Copied ✓' || copied[0] !== clipboard.line) fail(`a clipboard copy said ${clipboard.label} and copied ${copied[0]}`);
+  const byHand = await copyResult({});
+  if (byHand.label !== 'Press ⌘C or Ctrl+C to copy the selected text' || !byHand.selected) fail(`a failed copy said ${byHand.label}`);
+})();
 EOF
 
 echo "select.test.sh: ok"

@@ -169,13 +169,14 @@
   // server stores it, and the agent waiting in wait-answers.mjs continues with it.
   const ko = navigator.language.startsWith('ko');
   const t = ko
-    ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '카드 설명을 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨', own: '직접 입력', comment: '의견이나 덧붙일 말', send: '답변 보내기', sending: '보내는 중…', sent: '보냈습니다 ✓', lost: '서버 연결이 끊긴 것 같습니다. 아래 답변을 복사해 에이전트와 나누는 대화에 직접 붙여넣어 주세요.', copy: '답변 복사', copied: '복사했습니다 ✓', copyByHand: '선택된 글을 ⌘C 또는 Ctrl+C로 복사해 주세요' }
-    : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a card description again to clear', write: 'or just write below', own: 'Write your own', comment: 'Comments or anything to add', send: 'Send answers', sending: 'Sending…', sent: 'Sent ✓', lost: 'The connection to the server seems lost. Copy the answers below and paste them into your conversation with the agent.', copy: 'Copy answers', copied: 'Copied ✓', copyByHand: 'Press ⌘C or Ctrl+C to copy the selected text' };
+    ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '카드 설명을 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨', own: '직접 입력', comment: '의견이나 덧붙일 말', send: '답변 보내기', sending: '보내는 중…', sent: '보냈습니다 ✓', lost: '서버 연결이 끊긴 것 같습니다. 아래 답변을 복사해 에이전트와 나누는 대화에 직접 붙여넣어 주세요.', paste: '붙여넣을 답변', copy: '답변 복사', copied: '복사했습니다 ✓', copyByHand: '선택된 글을 ⌘C 또는 Ctrl+C로 복사해 주세요' }
+    : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a card description again to clear', write: 'or just write below', own: 'Write your own', comment: 'Comments or anything to add', send: 'Send answers', sending: 'Sending…', sent: 'Sent ✓', lost: 'The connection to the server seems lost. Copy the answers below and paste them into your conversation with the agent.', paste: 'Answers to paste', copy: 'Copy answers', copied: 'Copied ✓', copyByHand: 'Press ⌘C or Ctrl+C to copy the selected text' };
+  // Self-styled like the tombstone, so buttons look the same on framed and full-document screens.
+  const accentButtonStyle = 'border:0;border-radius:12px;background:var(--accent, #0071e3);color:#fff;font:inherit;font-weight:600;cursor:pointer';
   let sendButton = null;
   // The submission stays pending until the server acknowledges its id. The socket can close after
   // ws.send() returns, so onopen sends it again; until then the button keeps saying it is sending.
   let pendingAnswers = null;
-  let ackTimer = null;
   let pasteNotice = null;
 
   function sendAnswers() {
@@ -191,7 +192,6 @@
   }
 
   function markSent() {
-    clearTimeout(ackTimer);
     if (pasteNotice) pasteNotice.remove();
     sendButton.textContent = t.sent;
     sendButton.style.background = 'var(--success, #34c759)';
@@ -208,15 +208,14 @@
     const text = document.createElement('textarea');
     text.readOnly = true;
     text.value = 'UI Buffet answers: ' + JSON.stringify(pendingAnswers);
-    text.setAttribute('aria-label', t.copy);
+    text.setAttribute('aria-label', t.paste);
     text.style.cssText = 'display:block;box-sizing:border-box;width:100%;min-height:6rem;padding:0.75rem;' +
       'border:1px solid var(--border, #d1d1d6);border-radius:8px;background:var(--bg-secondary, #fff);color:inherit;' +
       'font:1rem ui-monospace,monospace;resize:vertical';
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.textContent = t.copy;
-    copy.style.cssText = 'margin-top:0.75rem;min-height:44px;padding:0.5rem 1rem;border:0;border-radius:12px;' +
-      'background:var(--accent, #0071e3);color:#fff;font:inherit;font-weight:600;cursor:pointer';
+    copy.style.cssText = 'margin-top:0.75rem;min-height:44px;padding:0.5rem 1rem;' + accentButtonStyle;
     // The clipboard API exists only on https and localhost pages; elsewhere the selected text is copied
     // the old way, or by hand.
     copy.onclick = () => {
@@ -291,9 +290,7 @@
     sendButton = document.createElement('button');
     sendButton.type = 'button';
     sendButton.textContent = t.send;
-    // Self-styled like the tombstone, so it looks the same on framed and full-document screens.
-    sendButton.style.cssText = 'display:block;width:100%;min-height:48px;margin-top:2rem;padding:0.75rem 1rem;' +
-      'border:0;border-radius:12px;background:var(--accent, #0071e3);color:#fff;font:inherit;font-weight:600;cursor:pointer';
+    sendButton.style.cssText = 'display:block;width:100%;min-height:48px;margin-top:2rem;padding:0.75rem 1rem;' + accentButtonStyle;
     sendButton.onclick = () => {
       // One send per screen: the agent continues with the first answers it receives.
       sendButton.disabled = true;
@@ -306,7 +303,7 @@
         answers: collectAnswers(),
         timestamp: Date.now()
       };
-      ackTimer = setTimeout(showPasteNotice, ACK_TIMEOUT_MS);
+      setTimeout(() => { if (pendingAnswers) showPasteNotice(); }, ACK_TIMEOUT_MS);
       sendAnswers();
     };
     (document.getElementById('frame-content') || document.body).appendChild(sendButton);
