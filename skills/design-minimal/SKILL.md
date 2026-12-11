@@ -1,5 +1,5 @@
 ---
-name: minimal-frontend
+name: design-minimal
 description: A default fallback design system for app UI and standalone HTML report pages, covering theme tokens, type and density scale, status colors, container-first responsive rules, anti-slop, and accessibility. Use when starting frontend work in a project with no existing design system, when asked to make a report.
 metadata:
   author: kargnas
@@ -7,7 +7,7 @@ metadata:
   argument-hint: <file-or-pattern>
 ---
 
-# Minimal Frontend
+# Design Minimal
 
 One design system for two kinds of output: app UI and report pages. This file holds the rules both share, written in shadcn/ui and Tailwind CSS v4 names. The file for the output says how to apply them.
 

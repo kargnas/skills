@@ -1,6 +1,6 @@
 ---
 name: design-native-mac-magpie
-description: "Design rules for Mac apps that should look and act like native macOS software, taken from the GUI rules of magpie (맥파이), an open-source desktop app that wrote each rule after a user report. Covers SwiftUI/AppKit apps and WebView apps (Tauri, Wails, Electron): arrow cursor on controls, selectable content but not chrome, pop-up buttons instead of web selects, macOS text sizes, System Settings-style rows, Off/On order, clicks and data loads that never move the scroll position, status shapes and color-blind-safe chart colors with a checker script, icon alignment, menu bar icons and panels, and Windows/Linux WebView differences. Triggers on 맥 앱, macOS 앱, 네이티브 앱 디자인, SwiftUI 화면, 메뉴바 앱, menu bar app, 데스크톱 앱 UI, magpie처럼. Websites, web app UI, and HTML report pages go to minimal-frontend."
+description: "Design rules for Mac apps that should look and act like native macOS software, taken from the GUI rules of magpie (맥파이), an open-source desktop app that wrote each rule after a user report. Covers SwiftUI/AppKit apps and WebView apps (Tauri, Wails, Electron): arrow cursor on controls, selectable content but not chrome, pop-up buttons instead of web selects, macOS text sizes, System Settings-style rows, Off/On order, clicks and data loads that never move the scroll position, status shapes and color-blind-safe chart colors with a checker script, icon alignment, menu bar icons and panels, and Windows/Linux WebView differences. Triggers on 맥 앱, macOS 앱, 네이티브 앱 디자인, SwiftUI 화면, 메뉴바 앱, menu bar app, 데스크톱 앱 UI, magpie처럼. Websites, web app UI, and HTML report pages go to design-minimal."
 metadata:
   upstream: "https://github.com/yetone/magpie (docs/code-standards.md GUI, docs/subsystems/gui-shell.md Shared UI rules, internal/gui/assets/app.css)"
   upstream-version: "531153f25045e445745a3f56ea69efa67ebc7f6c (2026-12-11)"
@@ -10,11 +10,11 @@ metadata:
 
 Rules for app windows that should feel like native macOS software. They come from [magpie](https://github.com/yetone/magpie) (MIT, Copyright (c) 2026 yetone), a Go + Wails desktop app whose UI runs in the system WebView. magpie wrote each rule after a user report and pins it with a test. This skill keeps the rules that hold for any Mac app and leaves out magpie's product features. Rule IDs (R1–R33) are stable: cite them in plans, reviews, and reports.
 
-## Relation to minimal-frontend
+## Relation to design-minimal
 
-minimal-frontend owns websites, web app UI, and HTML report pages. When both skills are loaded for a desktop app window (for example React and Tailwind inside Tauri), use this table:
+design-minimal owns websites, web app UI, and HTML report pages. When both skills are loaded for a desktop app window (for example React and Tailwind inside Tauri), use this table:
 
-| minimal-frontend part | In a desktop app window |
+| design-minimal part | In a desktop app window |
 |---|---|
 | Theme tokens, Fonts, Status colors, Density scale, the shadow rule, the `cursor-pointer` rule, press feedback | Replaced by this skill and its lane guide |
 | Keyboard hints (inline `<kbd>` badges) | Replaced: shortcuts show in the menu items that run them and in tooltips |
@@ -40,12 +40,12 @@ Take the first row of this table that matches:
 | The task changes both native screens and HTML screens | Both |
 | `.xcodeproj`, `.xcworkspace`, or `Package.swift`; the screen is SwiftUI or AppKit | SwiftUI/AppKit |
 | `tauri.conf.json*`, `wails.json`, or a `package.json` that names `electron`; or the screen is HTML inside a native shell | WebView |
-| No match, and the project is a website or a web app (for example Next.js, Vite, Laravel) | None: STOP and use minimal-frontend |
+| No match, and the project is a website or a web app (for example Next.js, Vite, Laravel) | None: STOP and use design-minimal |
 | No match, no project yet, and the request names SwiftUI or AppKit | SwiftUI/AppKit |
 | No match, no project yet, and the request names Tauri, Wails, or Electron | WebView |
 | No match, no project yet, and the request names no stack | Ask the user: SwiftUI/AppKit or a WebView stack. MUST NOT guess. |
 
-**VERIFY**: The plan or reply names exactly one lane (`SwiftUI/AppKit`, `WebView`, or `Both`), or says that this skill does not apply and names minimal-frontend.
+**VERIFY**: The plan or reply names exactly one lane (`SwiftUI/AppKit`, `WebView`, or `Both`), or says that this skill does not apply and names design-minimal.
 **IF BLOCKED**: `find` is unavailable → list the project root with the file-listing tool and look for the same file names.
 
 ### Step 2 [S2]: Read the lane guide
