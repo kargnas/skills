@@ -78,7 +78,7 @@ for (let tick = 0; ; tick++) {
   }
   // No answers can come from a screen without a question. A file can be read halfway through its
   // writing, so the same content must ask nothing on two checks in a row.
-  if (screen?.raw != null && !screen.asksQuestions) {
+  if (screen?.raw != null && !screens.asksQuestions(screen.raw)) {
     if (screenWithoutQuestions === screen.id) {
       console.error(`wait-answers.mjs: ${screen.id.split('#')[0]} asks nothing, so no answers will come from it`);
       process.exit(4);

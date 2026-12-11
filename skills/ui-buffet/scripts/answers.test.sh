@@ -269,8 +269,8 @@ case "$answers" in
   *) fail "unexpected answers after the restart: $answers" ;;
 esac
 
-# A screen asks a question only through a data-question attribute in a start tag, in any letter
-# case, as the page's DOM sees it. A word in CSS does not count, so the waiter ends there with exit 4.
+# A screen asks a question only through a data-question attribute in a start tag of its HTML, in any
+# letter case. A word in CSS does not count, so the waiter ends there with exit 4.
 echo '<style>[data-question] textarea { color: red; }</style><p>done</p>' > "$SCREEN_DIR/styled.html"
 status=0
 waiter --timeout 3 >/dev/null 2>&1 || status=$?
@@ -279,6 +279,17 @@ echo '<SECTION DATA-QUESTION="concept"><div class="cards"></div></SECTION>' > "$
 status=0
 waiter --timeout 2 >/dev/null 2>&1 || status=$?
 [ "$status" = 3 ] || fail "an upper-case data-question attribute was not read as a question, exit $status"
+echo '<section title="a > b" data-question="concept"><div class="cards"></div></section>' > "$SCREEN_DIR/quoted.html"
+status=0
+waiter --timeout 2 >/dev/null 2>&1 || status=$?
+[ "$status" = 3 ] || fail "a '>' in an earlier quoted attribute value hid the data-question attribute, exit $status"
+# A tag without its '>' must not make the scan take time that grows with the square of the screen.
+node -e '
+const { asksQuestions } = require(process.argv[1]);
+const started = Date.now();
+asksQuestions("<a ".repeat(20000));
+process.exit(Date.now() - started < 1000 ? 0 : 1);
+' "$SCRIPT_DIR/screen.cjs" || fail "the question scan is slow on unclosed tags"
 
 # A file can be read halfway through its writing, so one check of a screen without questions must
 # not end the waiter: with time for one check only, it exits 3, not 4.
