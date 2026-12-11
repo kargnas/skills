@@ -9,7 +9,8 @@
 # the answers that the server stored right before it stopped. A submission from an older screen is
 # neither stored nor acknowledged. Last comes the documented restart: the new session starts empty,
 # a page that reconnects before the screen is copied back hears no screen and resends its answers,
-# the copy names the same screen, and a waiter left on the old session exits 2.
+# the copy names the same screen, a waiter left running exits 4 once the waiting screen shows, and
+# a waiter left on the old session exits 2.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -267,6 +268,48 @@ case "$answers" in
   *'"id":"r1"'*) ;;
   *) fail "unexpected answers after the restart: $answers" ;;
 esac
+
+# A screen asks a question only through a data-question attribute in a start tag of its HTML, in any
+# letter case. A word in CSS does not count, so the waiter ends there with exit 4.
+echo '<style>[data-question] textarea { color: red; }</style><p>done</p>' > "$SCREEN_DIR/styled.html"
+status=0
+waiter --timeout 3 >/dev/null 2>&1 || status=$?
+[ "$status" = 4 ] || fail "a screen that mentions data-question only in CSS did not end the waiter, exit $status"
+echo '<SECTION DATA-QUESTION="concept"><div class="cards"></div></SECTION>' > "$SCREEN_DIR/upper.html"
+status=0
+waiter --timeout 2 >/dev/null 2>&1 || status=$?
+[ "$status" = 3 ] || fail "an upper-case data-question attribute was not read as a question, exit $status"
+echo '<section title="a > b" data-question="concept"><div class="cards"></div></section>' > "$SCREEN_DIR/quoted.html"
+status=0
+waiter --timeout 2 >/dev/null 2>&1 || status=$?
+[ "$status" = 3 ] || fail "a '>' in an earlier quoted attribute value hid the data-question attribute, exit $status"
+# A tag without its '>' must not make the scan take time that grows with the square of the screen.
+node -e '
+const { asksQuestions } = require(process.argv[1]);
+const started = Date.now();
+asksQuestions("<a ".repeat(20000));
+process.exit(Date.now() - started < 1000 ? 0 : 1);
+' "$SCRIPT_DIR/screen.cjs" || fail "the question scan is slow on unclosed tags"
+
+# A file can be read halfway through its writing, so one check of a screen without questions must
+# not end the waiter: with time for one check only, it exits 3, not 4.
+echo '<p>half written</p>' > "$SCREEN_DIR/partial.html"
+status=0
+waiter --timeout 0.001 >/dev/null 2>&1 || status=$?
+[ "$status" = 3 ] || fail "one check of a screen without questions ended the waiter, exit $status"
+
+# The agent leaves the waiter running in the background while it ends its turn. Once the agent
+# pushes the waiting screen, which asks nothing, the waiter must end by itself with exit 4.
+echo '<section data-question="concept"><div class="cards"></div></section><p>v3</p>' > "$SCREEN_DIR/concepts-v3.html"
+sleep 0.5
+waiter --timeout 15 >/dev/null 2>&1 &
+background_waiter=$!
+sleep 1.5
+kill -0 "$background_waiter" 2>/dev/null || fail "the waiter stopped before the waiting screen showed"
+echo '<p class="subtitle">Continuing in terminal...</p>' > "$SCREEN_DIR/waiting.html"
+status=0
+wait "$background_waiter" || status=$?
+[ "$status" = 4 ] || fail "expected exit 4 once the waiting screen showed, got $status"
 
 # A waiter still bound to the old session after a restart: a killed server leaves server-info behind,
 # and its URL now reaches the new session's server. The waiter must exit 2, not read old events forever.

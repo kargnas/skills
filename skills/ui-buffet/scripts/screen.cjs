@@ -39,4 +39,15 @@ function currentScreen(contentDir) {
   return { raw, id: path.basename(newest.fp) + '#' + hash };
 }
 
-module.exports = { isRegularFileInsideContentDir, currentScreen };
+// A screen asks a question when its HTML has a start tag with a data-question attribute, in any
+// letter case as HTML reads it. Quoted attribute values may hold '>', and CSS or text that only
+// mentions the word does not count. A block that only a script adds is not in the file, so screens
+// write their question blocks in HTML. Tag and attribute names never hold '<', so a tag without
+// its '>' cannot make the scan take time that grows with the square of the screen.
+const QUESTION_ATTRIBUTE = /<[a-z][^\s<>/]*(?:\s+[^\s"'<>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))?)*?\s+data-question(?=[\s=/>])/i;
+
+function asksQuestions(raw) {
+  return QUESTION_ATTRIBUTE.test(raw);
+}
+
+module.exports = { isRegularFileInsideContentDir, currentScreen, asksQuestions };
