@@ -48,8 +48,8 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
    - Write the file with your file-creation tool, or join drafted cards as [Cards Drawn by Subagents](#cards-drawn-by-subagents) describes. Never write HTML through a heredoc, which dumps the whole page into the terminal.
    - The server serves the newest file automatically.
 
-2. **Start the waiter in the background, then end your turn.** You MUST NOT wait in a foreground command, a sleep loop, or repeated short runs: your turn must end, so that a message the user writes in the conversation starts your next turn at once.
-   - Start no second background waiter while one that you started earlier has not exited: it always waits for the screen shown now. The short foreground run in the table below is not a background waiter.
+2. **Start the waiter in the background, then end your turn.** You MUST NOT keep your turn open to wait for the answers, whether in a long foreground command, a sleep loop, or repeated short runs: your turn must end, so that a message the user writes in the conversation starts your next turn at once.
+   - Start no second background waiter while one that you started earlier has not exited: it always waits for the screen shown now. The 5-second foreground run in the table below only reads answers that already arrived, so it is neither a wait nor a background waiter.
    - Start `node scripts/wait-answers.mjs "$STATE_DIR"` without `--timeout`, as a background task:
 
      | Harness | Start the waiter with | Its id |
@@ -68,7 +68,7 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
    | --- | --- |
    | The waiter exited 0 | Read its output, which is the answers as one JSON line: in Claude Code, read the output file that the task notification names; in Codex, read the background terminal's output. Go to step 3. |
    | The waiter exited 2: the server stopped answering | Restart the server as step 1 says, which gives you a new `STATE_DIR`, then repeat this step with it. |
-   | Your harness stopped the waiter at its time limit | Repeat this step. |
+   | Your harness stopped the waiter at its time limit | Start and mark the waiter again as above, then end your turn without another message. When you decide to stop waiting instead, push the waiting screen as step 5 says and ask the user to answer in the conversation. |
    | The waiter exited 4: the screen shown now asks nothing | Start no waiter for this screen. It has no `data-question` block, so only the conversation can answer it. |
    | The user says they sent the answers | Run `node scripts/wait-answers.mjs "$STATE_DIR" --timeout 5` (5 seconds) in the foreground. Exit 0: go to step 3 with the line it prints. Exit 3: no answers for the screen shown now arrived, so say so, leave the background waiter running, and end your turn. Exit 2 or 4: act as the rows above say. |
    | Any other message from the user | Follow it, and read a reply that answers the screen as step 3 says. Leave the waiter running while you still wait for the page. |

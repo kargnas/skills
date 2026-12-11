@@ -269,11 +269,29 @@ case "$answers" in
   *) fail "unexpected answers after the restart: $answers" ;;
 esac
 
+# A screen asks a question only through a data-question attribute in a start tag, in any letter
+# case, as the page's DOM sees it. A word in CSS does not count, so the waiter ends there with exit 4.
+echo '<style>[data-question] textarea { color: red; }</style><p>done</p>' > "$SCREEN_DIR/styled.html"
+status=0
+waiter --timeout 3 >/dev/null 2>&1 || status=$?
+[ "$status" = 4 ] || fail "a screen that mentions data-question only in CSS did not end the waiter, exit $status"
+echo '<SECTION DATA-QUESTION="concept"><div class="cards"></div></SECTION>' > "$SCREEN_DIR/upper.html"
+status=0
+waiter --timeout 2 >/dev/null 2>&1 || status=$?
+[ "$status" = 3 ] || fail "an upper-case data-question attribute was not read as a question, exit $status"
+
+# A file can be read halfway through its writing, so one check of a screen without questions must
+# not end the waiter: with time for one check only, it exits 3, not 4.
+echo '<p>half written</p>' > "$SCREEN_DIR/partial.html"
+status=0
+waiter --timeout 0.001 >/dev/null 2>&1 || status=$?
+[ "$status" = 3 ] || fail "one check of a screen without questions ended the waiter, exit $status"
+
 # The agent leaves the waiter running in the background while it ends its turn. Once the agent
 # pushes the waiting screen, which asks nothing, the waiter must end by itself with exit 4.
 echo '<section data-question="concept"><div class="cards"></div></section><p>v3</p>' > "$SCREEN_DIR/concepts-v3.html"
 sleep 0.5
-node "$SCRIPT_DIR/wait-answers.mjs" "$STATE_DIR" --timeout 15 >/dev/null 2>&1 &
+waiter --timeout 15 >/dev/null 2>&1 &
 background_waiter=$!
 sleep 1.5
 kill -0 "$background_waiter" 2>/dev/null || fail "the waiter stopped before the waiting screen showed"

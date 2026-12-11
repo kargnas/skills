@@ -4,7 +4,7 @@
 // from; this prints the newest one for the screen shown now as one JSON line and exits 0.
 //
 // Exit 4: the screen shown now asks nothing, such as the waiting screen, so no answers can come.
-// Exit 3: --timeout passed without answers; run it again to keep waiting.
+// Exit 3: --timeout passed without answers for the screen shown now.
 // Exit 2: the server stopped answering; restart it and run this again.
 //
 // Usage: wait-answers.mjs <state_dir> [--timeout <seconds>]
@@ -76,9 +76,9 @@ for (let tick = 0; ; tick++) {
     console.log(answers);
     process.exit(0);
   }
-  // The page shows a send button only for a screen with a data-question block. A file can be read
-  // halfway through its writing, so the same content must ask nothing on two checks in a row.
-  if (screen?.raw != null && !screen.raw.includes('data-question')) {
+  // No answers can come from a screen without a question. A file can be read halfway through its
+  // writing, so the same content must ask nothing on two checks in a row.
+  if (screen?.raw != null && !screen.asksQuestions) {
     if (screenWithoutQuestions === screen.id) {
       console.error(`wait-answers.mjs: ${screen.id.split('#')[0]} asks nothing, so no answers will come from it`);
       process.exit(4);
