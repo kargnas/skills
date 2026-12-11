@@ -1,0 +1,67 @@
+# SwiftUI and AppKit lane
+
+Native controls already follow most rules in SKILL.md. The work here is to keep that behavior and to add what AppKit doesn't give for free. Every API below type-checked with Swift 6.2.4 and the macOS 26.2 SDK for a macOS 14 target. APIs marked 15+ need macOS 15; wrap them in `if #available(macOS 15, *)` when the app supports macOS 14.
+
+## Recipes by rule
+
+| Rule | SwiftUI / AppKit |
+|---|---|
+| R1 | Buttons and menus already show the arrow. MUST NOT add the hand to a `Button`. Give a `Link` the hand with `.pointerStyle(.link)` (15+); on macOS 14 use `.onHover { $0 ? NSCursor.pointingHand.push() : NSCursor.pop() }`. |
+| R2 | Put `.textSelection(.enabled)` on the content `Text` views (values, errors, logs), not on a container that also holds labels: it reaches every `Text` inside. |
+| R3 | A value: `Picker(...)` with `.pickerStyle(.menu)` (an `NSPopUpButton`). Commands: `Menu` or `.contextMenu`. |
+| R4 | `Picker(...)` with `.pickerStyle(.segmented)`; order the tags Off … On. A `Toggle` with `.toggleStyle(.switch)` also fits R4. |
+| R5 | A `Settings { }` scene (⌘, opens it). Inside: `Form { Section { … } }.formStyle(.grouped)`. A row's short line: `Text(line).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)` under the name in the control's label, so it wraps. Store values with `@AppStorage` so they apply at once. |
+| R6 | `DisclosureGroup("Advanced", isExpanded: $open)`. Start `open` as true when any value inside differs from its default; otherwise read the last state from `@AppStorage`. |
+| R7 | Prefer `DisclosureGroup`. A custom row gets `.contentShape(Rectangle()).onTapGesture { expanded.toggle() }`, and keeps a real disclosure `Button` for the keyboard and VoiceOver. Buttons inside the row keep their own actions. |
+| R8 | A back `Button` in `.toolbar { ToolbarItem(placement: .navigation) { … } }` with `.keyboardShortcut("[", modifiers: .command)`; forward uses `"]"`. Escape: `.onExitCommand { goBack() }`. Side buttons arrive as `.otherMouseDown`: add `NSEvent.addLocalMonitorForEvents(matching: .otherMouseDown)` and map `event.buttonNumber` (3 and 4 on common mice; log it once with the target mouse). |
+| R9 | `.searchable(text:)` with a `@FocusState` bound through `.searchFocused($searching)` (15+). Add `CommandGroup(after: .textEditing) { Button("Find in App") { searching = true }.keyboardShortcut("f", modifiers: .command) }` to the scene's `.commands`. |
+| R10 | `List { ForEach(items) { … }.onMove(perform: move) }` for drag. Keyboard: `.onKeyPress(.upArrow, phases: .down) { press in guard press.modifiers.contains(.option) else { return .ignored }; moveSelectedUp(); return .handled }`, and the same for `.downArrow`. |
+| R11 | `content.frame(maxWidth: 1200).frame(maxWidth: .infinity).padding(.horizontal, 16)` |
+| R12 | `.sheet { Editor().frame(width: 600) }`; `.presentationSizing(.fitted)` (15+) sizes the sheet to it. `.alert` and `.confirmationDialog` stay system-sized. |
+| R13 | `.font(.largeTitle)`, `.title`, `.title2`, `.title3`, `.headline`, `.body`, `.callout`, `.subheadline`, `.footnote`, `.caption`. MUST NOT use `.font(.system(size:))` for UI text. In a dense view, `.controlSize(.small)` gives native controls their small size (AppKit's small control font measured 11pt). |
+| R14 | The system font is the default. Code: `.font(.system(.body, design: .monospaced))` or `.monospaced()`. Changing numbers: `.monospacedDigit()`. |
+| R15 | A custom `Layout` whose `placeSubviews` puts each card in the column that ends highest, with the column count from the proposed width (magpie: as many 260pt columns as fit). |
+| R16 | `withAnimation(.easeOut(duration: 0.24))` or `.animation(reduceMotion ? nil : .easeOut(duration: 0.24), value: state)` with `@Environment(\.accessibilityReduceMotion)`. System menus and popovers already grow from their control. |
+| R17 | Call `ScrollViewProxy.scrollTo` or set a scroll position only from the user's own scroll action or a scroll button. Keep the clicked row in place with `.scrollPosition(id: $visibleID)` on a `LazyVStack` marked `.scrollTargetLayout()`. |
+| R18 | `TextField(axis: .vertical)` and `TextEditor` grow in place. MUST NOT scroll in `onChange` of the text. |
+| R19 | Keep the `.scrollPosition(id:)` binding across reloads, and give rows stable `id`s so a reload doesn't reset it. |
+| R20 | Give inner scroll views `.scrollBounceBehavior(.basedOnSize)`, then check by hand that a short inner list passes the wheel to the page. |
+| R21 | `.onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification))`, skipped when the last read is under 15 s old, a field has focus, or a sheet is open. Assign new data only when it differs, and keep row `id`s stable. |
+| R22 | `.overlay(alignment: .bottomTrailing)` with two buttons that call `proxy.scrollTo`. Show them from `.onScrollGeometryChange(for:of:action:)` (15+) once the offset passes one screen. |
+| R23 | A dot: `Circle().fill(color).frame(width: 6, height: 6)`. No leading `Rectangle` stripes. |
+| R24 | Failed: `Image(systemName: "xmark")` at the dot's size in red. Other states: the `Circle` dot. |
+| R25 | Swift Charts: `.foregroundStyle(by: .value("Series", item.id))` with `.chartForegroundStyleScale(domain: ids, range: colors)`, where `ids` is sorted by id, not by rank. Color-blind palette: switch to it from an app setting or when `@Environment(\.accessibilityDifferentiateWithoutColor)` is true, and add `.lineStyle(StrokeStyle(lineWidth: 1.5, dash: […]))` per series. Palette values: see the palette table in [webview.md](webview.md#chart-palettes). |
+| R26 | Supporting lines use `.foregroundStyle(.secondary)`; text a user must read to act (an error, a required step) uses the primary style, because `secondaryLabelColor` on a white window measured 3.95:1 in light mode (see [System colors](#system-colors-for-check-colors)). Keep `.tertiary` for placeholders and disabled text. Check every custom quiet color with `check-colors.mjs text`. |
+| R27 | System colors follow the appearance: `Color(nsColor: .windowBackgroundColor)`, `.controlBackgroundColor`, `.labelColor`, `.secondaryLabelColor`, `.separatorColor`. A custom color lives in the asset catalog with an Any and a Dark appearance. HTML in a `WKWebView` declares `color-scheme` as in webview.md. |
+| R28 | SF Symbols are drawn centered. Beside text of two or more lines, use `HStack(alignment: .firstTextBaseline)`, or a `Label`. |
+| R29 | System menus, popovers, and sheets already float. A custom floating panel: `.background(.regularMaterial)`, and an opaque `Color(nsColor: .windowBackgroundColor)` when `@Environment(\.accessibilityReduceTransparency)` is true. |
+| R30 | `MenuBarExtra { … } label: { Image("MenuBarIcon") }` with the asset set to Render As: Template Image, or AppKit: `NSStatusBar.system.statusItem(withLength:)` with `image.isTemplate = true`. Provide drawings for 1x and 2x, not one large image. Tooltip: `statusItem.button?.toolTip = String(localized: …)`; with `MenuBarExtra`, hover to check that a tooltip shows, and use an `NSStatusItem` when it doesn't. |
+| R31 | `.menuBarExtraStyle(.window)` sizes the panel to its content; keep the content's height from its content, within `.frame(minHeight:maxHeight:)`. Animate tab changes as in R16. |
+| R32 | A String Catalog (`Localizable.xcstrings`) with `String(localized:)` and string literals in `Text`. Test: read the catalog's JSON (`strings.<key>.localizations.<language>.stringUnit.value`) and fail when a supported language is missing or its placeholders (`%@`, `%lld`, `%1$@` …) differ from the source. |
+| R33 | Swift Testing or XCTest, run with `xcodebuild test`. |
+
+## Verify
+
+Run each line that applies to the change:
+
+| Check | Command or action |
+|---|---|
+| Build | `xcodebuild -scheme <Scheme> -destination 'platform=macOS' build`, or `swift build` for a package |
+| Tests | `xcodebuild -scheme <Scheme> -destination 'platform=macOS' test`, or `swift test` |
+| Both themes | Previews with `.preferredColorScheme(.light)` and `.dark`, or switch System Settings › Appearance |
+| Accessibility settings | By hand, in System Settings › Accessibility › Display: Increase contrast, Reduce transparency, Differentiate without color; and Reduce motion under Motion |
+| Custom colors | `node <this-skill-folder>/scripts/check-colors.mjs series …` and `text …` for each theme, with the background from [System colors](#system-colors-for-check-colors) when the view sits on a system background |
+| Menu bar | Run the app; check the icon on a light and a dark menu bar, its tooltip, and the panel height on each tab |
+
+## System colors for check-colors
+
+`check-colors.mjs` takes solid `#rrggbb` colors. These are macOS's system colors measured with `NSColor.usingColorSpace(.sRGB)` under the Aqua and Dark Aqua appearances on macOS 26.6. The label colors are translucent, so the table gives them already blended over the window background.
+
+| Color | Light | Dark |
+|---|---|---|
+| `windowBackgroundColor`, `controlBackgroundColor` | `#ffffff` | `#1e1e1e` |
+| `labelColor` (black or white at 85%) | `#262626`: 15.13:1 | `#dddddd` |
+| `secondaryLabelColor` (50% light, 55% dark) | `#808080`: 3.95:1, under R26 | `#9a9a9a`: 5.92:1 |
+| `tertiaryLabelColor` (26% light, 25% dark) | `#bdbdbd` | `#565656` |
+
+A chart on a system background uses the first row as its card color in each theme: `check-colors.mjs series '#ffffff' …` and `check-colors.mjs series '#1e1e1e' …`.

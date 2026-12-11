@@ -116,6 +116,27 @@ npx -y skills add kargnas/skills --skill ui-buffet
 npx -y skills add kargnas/skills --skill minimal-frontend
 ```
 
+### `design-native-mac-magpie`
+
+Mac 앱이 네이티브 macOS 앱처럼 보이고 동작하게 만드는 디자인 규칙입니다. 오픈소스 데스크톱 앱 [magpie](https://github.com/yetone/magpie)의 GUI 규칙 가운데 어느 Mac 앱에나 통하는 것만 골라 R1–R33 번호를 붙였습니다. magpie는 사용자 신고가 있을 때마다 규칙을 하나씩 쓰고 테스트로 고정해 온 앱입니다. SwiftUI/AppKit 앱과 WebView 앱(Tauri, Wails, Electron)을 모두 다룹니다. 프로젝트 파일을 보고 둘 중 어느 쪽인지 정한 뒤, 그쪽 안내서(`guides/swiftui.md`, `guides/webview.md`)의 구현 방법을 따릅니다.
+
+규칙은 다음을 다룹니다.
+
+- 커서: 컨트롤은 화살표, 손 모양은 링크에만 씁니다.
+- 선택: 내용은 선택하고 복사할 수 있고, 컨트롤은 선택되지 않습니다.
+- 값 고르기: 웹 `<select>` 대신 팝업 버튼과 메뉴를 씁니다.
+- 글자 크기: AppKit에서 직접 잰 macOS 크기를 씁니다.
+- 설정 화면: 시스템 설정 방식의 설정 행과 Off/On 순서를 따릅니다.
+- 스크롤: 클릭, 입력, 데이터 도착이 스크롤 위치를 움직이지 않습니다.
+- 상태와 색: 상태는 색이 아니라 모양으로 구분하고, 차트 색은 색약을 고려합니다.
+- 그 밖: 아이콘 정렬, 메뉴 막대 아이콘과 패널, Windows·Linux WebView의 차이
+
+차트 색과 보조 글자색은 `scripts/check-colors.mjs`로 이웃 색 거리(ΔE)와 대비를 확인합니다. 웹사이트, 웹 앱 화면, HTML 리포트는 `minimal-frontend`가 맡습니다. 데스크톱 앱 창에 두 스킬이 함께 쓰이면, 테마·글꼴·커서 같은 플랫폼 규칙은 이 스킬을 따릅니다.
+
+```bash
+npx -y skills add kargnas/skills --skill design-native-mac-magpie
+```
+
 ### `report-long-work`
 
 에이전트가 끝낸 작업(마이그레이션, 전환, 정리, 긴 자율 작업)을 그 자리에 없던 사람에게 HTML 페이지 하나로 보고합니다. 페이지에는 읽는 사람이 지금 해야 할 일, 결과 수치, 바뀌기 전과 후의 구조와 작업 순서를 보여 주는 노드 그래프, 검증 결과, 파괴적 작업의 기록 이미지가 들어갑니다. 노드를 누르면 그 자리에서 바뀐 내용과 확인 방법, 근거 기록이 열립니다.
@@ -187,6 +208,7 @@ codex plugin add kargnas-skills@kargnas-plugins
 | [`minimal-patch-with-subagents`](skills/minimal-patch-with-subagents/) | 병렬 서브에이전트 토론으로 확정된 버그의 최소·최저위험 패치 선택 |
 | [`ui-buffet`](skills/ui-buffet/) | Previews several UI/UX design concepts in the browser and builds the pick |
 | [`minimal-frontend`](skills/minimal-frontend/) | shadcn/ui·Tailwind CSS v4 기반 디자인 시스템 기본값, 컨테이너 기반 반응형 규칙, 영역별 비동기 로딩, 적용형 UX 법칙, 컴포넌트별 정책, 설정 화면 표준, UI 문구 규칙, CSS 전환 패턴 32개, 같은 디자인을 쓰는 HTML 리포트 페이지 규칙 |
+| [`design-native-mac-magpie`](skills/design-native-mac-magpie/) | magpie의 GUI 규칙에서 가져온 네이티브 macOS 앱 디자인 규칙(SwiftUI/AppKit, Tauri·Wails·Electron WebView), 차트 색·글자 대비 확인 스크립트 |
 | [`report-long-work`](skills/report-long-work/) | 에이전트가 끝낸 작업을 노드 그래프, 검증 결과, 파괴적 작업 기록 이미지가 담긴 HTML 페이지로 보고 |
 | [`slack-api-readonly`](skills/slack-api-readonly/) | Slack 채널·스레드·검색 결과를 읽기 전용 Web API로 가져와 LLM용 마크다운으로 변환 |
 | [`oss-finder`](skills/oss-finder/) | GitHub 레포·코드를 polish-days 기준으로 찾아 순위화하는 검색 백엔드 툴킷 |
