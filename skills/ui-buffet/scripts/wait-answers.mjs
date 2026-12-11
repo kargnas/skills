@@ -3,6 +3,7 @@
 // appends them to <state_dir>/events as a 'submit' event that names the screen it was sent
 // from; this prints the newest one for the screen shown now as one JSON line and exits 0.
 //
+// Exit 4: the screen shown now asks nothing, such as the waiting screen, so no answers can come.
 // Exit 3: --timeout passed without answers; run it again to keep waiting.
 // Exit 2: the server stopped answering; restart it and run this again.
 //
@@ -25,24 +26,23 @@ if (!stateDir || !(timeoutMs > 0)) {
 // files instead of asking the server still finds answers that a server stopped after storing.
 function shownScreen() {
   try {
-    return screens.currentScreen(join(stateDir, '..', 'content')).id;
+    return screens.currentScreen(join(stateDir, '..', 'content'));
   } catch {
     return null;
   }
 }
 
-function newestSubmit() {
+function newestSubmit(screenId) {
   let lines;
   try {
     lines = readFileSync(join(stateDir, 'events'), 'utf-8').trim().split('\n');
   } catch {
     return null; // nothing clicked or sent on this screen yet
   }
-  const screen = shownScreen();
   return lines.reverse().find((line) => {
     try {
       const event = JSON.parse(line);
-      return event.type === 'submit' && event.screen === screen;
+      return event.type === 'submit' && event.screen === screenId;
     } catch {
       return false;
     }
@@ -64,15 +64,28 @@ async function serverAnswers() {
 }
 
 const started = Date.now();
+let screenWithoutQuestions = null;
 for (let tick = 0; ; tick++) {
   // Check the server before reading: it stores answers before it acknowledges them, so this read
   // still finds answers that it stored and acknowledged right before it stopped. A restart starts
   // a new session folder, where they would be lost.
   const alive = tick % 10 !== 0 || (await serverAnswers());
-  const answers = newestSubmit();
+  const screen = shownScreen();
+  const answers = newestSubmit(screen?.id ?? null);
   if (answers) {
     console.log(answers);
     process.exit(0);
+  }
+  // The page shows a send button only for a screen with a data-question block. A file can be read
+  // halfway through its writing, so the same content must ask nothing on two checks in a row.
+  if (screen?.raw != null && !screen.raw.includes('data-question')) {
+    if (screenWithoutQuestions === screen.id) {
+      console.error(`wait-answers.mjs: ${screen.id.split('#')[0]} asks nothing, so no answers will come from it`);
+      process.exit(4);
+    }
+    screenWithoutQuestions = screen.id;
+  } else {
+    screenWithoutQuestions = null;
   }
   if (!alive) {
     console.error(`wait-answers.mjs: the preview server for ${stateDir} is not answering`);

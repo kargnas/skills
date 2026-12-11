@@ -9,7 +9,8 @@
 # the answers that the server stored right before it stopped. A submission from an older screen is
 # neither stored nor acknowledged. Last comes the documented restart: the new session starts empty,
 # a page that reconnects before the screen is copied back hears no screen and resends its answers,
-# the copy names the same screen, and a waiter left on the old session exits 2.
+# the copy names the same screen, a waiter left running exits 4 once the waiting screen shows, and
+# a waiter left on the old session exits 2.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -267,6 +268,19 @@ case "$answers" in
   *'"id":"r1"'*) ;;
   *) fail "unexpected answers after the restart: $answers" ;;
 esac
+
+# The agent leaves the waiter running in the background while it ends its turn. Once the agent
+# pushes the waiting screen, which asks nothing, the waiter must end by itself with exit 4.
+echo '<section data-question="concept"><div class="cards"></div></section><p>v3</p>' > "$SCREEN_DIR/concepts-v3.html"
+sleep 0.5
+node "$SCRIPT_DIR/wait-answers.mjs" "$STATE_DIR" --timeout 15 >/dev/null 2>&1 &
+background_waiter=$!
+sleep 1.5
+kill -0 "$background_waiter" 2>/dev/null || fail "the waiter stopped before the waiting screen showed"
+echo '<p class="subtitle">Continuing in terminal...</p>' > "$SCREEN_DIR/waiting.html"
+status=0
+wait "$background_waiter" || status=$?
+[ "$status" = 4 ] || fail "expected exit 4 once the waiting screen showed, got $status"
 
 # A waiter still bound to the old session after a restart: a killed server leaves server-info behind,
 # and its URL now reaches the new session's server. The waiter must exit 2, not read old events forever.

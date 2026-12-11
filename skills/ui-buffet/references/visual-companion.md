@@ -35,7 +35,7 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
 **Launching by runtime:** run the server as your harness's own background task, so it stays up for the whole session. A host such as T3 Code kills every process an agent session started once the session goes idle, including a server that the script detaches with `nohup`.
 
 - **Claude Code:** add `--foreground` and run the command as a Bash background task (`run_in_background: true`) with the longest timeout, then read `$STATE_DIR/server-info`. If the task stops before the session ends, restart the server as step 1 of The Loop says.
-- **Codex and any other environment:** add `--foreground` and start the command as a background process of your harness, such as a Codex background terminal, then read `$STATE_DIR/server-info` on the next turn.
+- **Codex and any other environment:** add `--foreground` and start the command as a background process of your harness, such as a Codex background terminal, then read `$STATE_DIR/server-info` once the call returns.
 
 **User on another machine:** keep the server on `127.0.0.1`, the default. Read the port from `$STATE_DIR/server-info` and run `tailscale serve --https=<port> http://127.0.0.1:<port>` as a second background task, without `--bg`, so the Tailscale entry ends with the task. Give the user `https://<this machine's tailnet DNS name>:<port>/?key=…` with the key from `url`. Never use Tailscale Funnel, which opens the preview to the internet. Inside a container, `--host 0.0.0.0 --url-host localhost` lets the published port reach the server; publish it on the host's `127.0.0.1` only.
 
@@ -48,18 +48,42 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
    - Write the file with your file-creation tool, or join drafted cards as [Cards Drawn by Subagents](#cards-drawn-by-subagents) describes. Never write HTML through a heredoc, which dumps the whole page into the terminal.
    - The server serves the newest file automatically.
 
-2. **Tell the user what to expect, then wait for the answers:**
-   - Repeat the URL every time, not only the first. The user must be able to read it before you start waiting: where your host shows text written before a tool call only as a summary, show this message with the host's tool for that (T3 Code: `send_to_user`).
-   - Summarize what is on screen in one line.
-   - Ask them to pick and press the send button at the bottom of the page.
-   - Run `node scripts/wait-answers.mjs "$STATE_DIR" --timeout 300` in the foreground, and run it again each time it exits 3. It returns when the user sends the answers, prints them as one JSON line, and exits 0. Exit 2 means the server stopped answering: restart it as step 1 says, then run the waiter again. If your harness limits one command to less than 300 seconds, pass a little under that limit instead.
-   - Keep each run short because many harnesses hand you a message the user writes in the conversation only between tool calls, so a reply there reaches you when a run ends. Stay in the foreground: a host such as T3 Code stops the session's processes, including the preview server, soon after your turn ends.
+2. **Start the waiter in the background, then end your turn.** You MUST NOT wait in a foreground command, a sleep loop, or repeated short runs: your turn must end, so that a message the user writes in the conversation starts your next turn at once.
+   - Start no second background waiter while one that you started earlier has not exited: it always waits for the screen shown now. The short foreground run in the table below is not a background waiter.
+   - Start `node scripts/wait-answers.mjs "$STATE_DIR"` without `--timeout`, as a background task:
+
+     | Harness | Start the waiter with | Its id |
+     | --- | --- | --- |
+     | Claude Code | Bash with `run_in_background: true` and the longest timeout it allows for a background command. Claude Code wakes you when the waiter exits. | The background task id that the call returns |
+     | Codex | A command that keeps running in a background terminal after its call returns. | The session id that the call returns, or the process's pid |
+     | Any other | Your harness's own background process. | Whatever your harness uses to name it |
+
+   - When you have the `t3_background_wait` tool, you run in T3 Code: call it with `taskIds: ["<waiter id>"]` and `needsUserAction: true`. T3 then keeps the thread Working, so it does not stop the session's processes, and wakes you when the waiter exits. If it refuses `needsUserAction`, call it again without that field. Mark only the waiter, never the server.
+   - **Verify:** the call that started the waiter returned its id and no exit code, and in T3 Code `t3_background_wait` lists that id under `matched`. If the waiter has already exited, act on its exit code as the table below says instead.
+   - End your turn with one message written after these calls, so that the host shows it in full. It holds the complete URL (every time, not only the first), a one-line summary of what is on screen, and a request to pick and press the send button at the bottom of the page. When nothing wakes you as the waiter exits, which is the case for Codex outside T3 Code, it also asks the user to tell you in the conversation once they have sent the answers.
+
+   Act on what starts your next turn:
+
+   | What starts the turn | Action |
+   | --- | --- |
+   | The waiter exited 0 | Read its output, which is the answers as one JSON line: in Claude Code, read the output file that the task notification names; in Codex, read the background terminal's output. Go to step 3. |
+   | The waiter exited 2: the server stopped answering | Restart the server as step 1 says, which gives you a new `STATE_DIR`, then repeat this step with it. |
+   | Your harness stopped the waiter at its time limit | Repeat this step. |
+   | The waiter exited 4: the screen shown now asks nothing | Start no waiter for this screen. It has no `data-question` block, so only the conversation can answer it. |
+   | The user says they sent the answers | Run `node scripts/wait-answers.mjs "$STATE_DIR" --timeout 5` (5 seconds) in the foreground. Exit 0: go to step 3 with the line it prints. Exit 3: no answers for the screen shown now arrived, so say so, leave the background waiter running, and end your turn. Exit 2 or 4: act as the rows above say. |
+   | Any other message from the user | Follow it, and read a reply that answers the screen as step 3 says. Leave the waiter running while you still wait for the page. |
 
 3. **Read the answers.** The JSON line holds one entry per question block (see Browser Events Format). A `UI Buffet answers:` line that the user pastes into the conversation holds the same JSON line, which the page offers when the server does not confirm the send; read it the same way. Like the waiter, count it only when its `screen` names the file shown now: a line from an earlier file answers that file, so ask in the conversation before you use it. The page sends it again when it reconnects, so the waiter may print the same submission (same `id`) later, which is not a second answer. When the user also wrote in the conversation, that message wins over the page. A question can come back with a note and no choices: the note is the user's own answer and replaces the listed choices, so do not ask them to pick one. With choices, the note adds to them. A pick can be cleared, so a question can also come back with no choices and no note: the user left it open, so ask in the conversation only when your next step depends on it. The concept question is the exception: without a pick, its note counts as the answer only when it settles on one concept, so a comment alone still needs an answer before you build (SKILL.md step 8).
 
-4. **Iterate or advance.** If the answers change the current screen, write a new versioned file and wait again. Show a more detailed view when needed to resolve the design question. Begin implementation once the user makes their final concept choice.
+4. **Iterate or advance.** If the answers change the current screen, write a new versioned file and wait again as step 2 says. Show a more detailed view when needed to resolve the design question. Begin implementation once the user makes their final concept choice.
 
-5. **Unload when returning to the terminal.** Once a concept is chosen and you start implementing, push a waiting screen so the user is not staring at a resolved choice:
+5. **Unload when returning to the terminal.** Once a concept is chosen and you start implementing, push a waiting screen so the user is not staring at a resolved choice. A waiter that still runs exits 4 by itself once this screen shows, because the screen asks nothing. Before you push it:
+
+   | The waiter you started last | Action |
+   | --- | --- |
+   | Has exited | None. |
+   | Still runs, in T3 Code | Call `t3_background_wait` with its id and `waiting: false`, so that its exit does not wake you again. |
+   | Still runs, elsewhere | None. |
 
    ```html
    <!-- filename: waiting.html -->
@@ -67,6 +91,8 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
      <p class="subtitle">Continuing in terminal...</p>
    </div>
    ```
+
+   **Verify:** `ls -t "$SCREEN_DIR" | head -1` prints the waiting screen's file name.
 
 ## Presenting Concepts
 
