@@ -78,15 +78,12 @@ for (let tick = 0; ; tick++) {
   }
   // No answers can come from a screen without a question. A file can be read halfway through its
   // writing, so the same content must ask nothing on two checks in a row.
-  if (screen?.raw != null && !screens.asksQuestions(screen.raw)) {
-    if (screenWithoutQuestions === screen.id) {
-      console.error(`wait-answers.mjs: ${screen.id.split('#')[0]} asks nothing, so no answers will come from it`);
-      process.exit(4);
-    }
-    screenWithoutQuestions = screen.id;
-  } else {
-    screenWithoutQuestions = null;
+  const asks = screen?.raw == null || screens.asksQuestions(screen.raw);
+  if (!asks && screenWithoutQuestions === screen.id) {
+    console.error(`wait-answers.mjs: ${screen.id.split('#')[0]} asks nothing, so no answers will come from it`);
+    process.exit(4);
   }
+  screenWithoutQuestions = asks ? null : screen.id;
   if (!alive) {
     console.error(`wait-answers.mjs: the preview server for ${stateDir} is not answering`);
     process.exit(2);

@@ -71,19 +71,13 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
    | Your harness stopped the waiter at its time limit | Start and mark the waiter again as above, then end your turn without another message. When you decide to stop waiting instead, push the waiting screen as step 5 says and ask the user to answer in the conversation. |
    | The waiter exited 4: the screen shown now asks nothing | Start no waiter for this screen. It has no `data-question` block, so only the conversation can answer it. |
    | The user says they sent the answers | Run `node scripts/wait-answers.mjs "$STATE_DIR" --timeout 5` (5 seconds) in the foreground. Exit 0: go to step 3 with the line it prints. Exit 3: no answers for the screen shown now arrived, so say so, leave the background waiter running, and end your turn. Exit 2 or 4: act as the rows above say. |
-   | Any other message from the user | Follow it, and read a reply that answers the screen as step 3 says. Leave the waiter running while you still wait for the page. |
+   | Any other message from the user | Follow it, and read a reply that answers the screen as step 3 says. Leave the waiter running while you still wait for the page. When the user drops the buffet or you stop waiting for the page, push the waiting screen as step 5 says, which ends the waiter. |
 
 3. **Read the answers.** The JSON line holds one entry per question block (see Browser Events Format). A `UI Buffet answers:` line that the user pastes into the conversation holds the same JSON line, which the page offers when the server does not confirm the send; read it the same way. Like the waiter, count it only when its `screen` names the file shown now: a line from an earlier file answers that file, so ask in the conversation before you use it. The page sends it again when it reconnects, so the waiter may print the same submission (same `id`) later, which is not a second answer. When the user also wrote in the conversation, that message wins over the page. A question can come back with a note and no choices: the note is the user's own answer and replaces the listed choices, so do not ask them to pick one. With choices, the note adds to them. A pick can be cleared, so a question can also come back with no choices and no note: the user left it open, so ask in the conversation only when your next step depends on it. The concept question is the exception: without a pick, its note counts as the answer only when it settles on one concept, so a comment alone still needs an answer before you build (SKILL.md step 8).
 
 4. **Iterate or advance.** If the answers change the current screen, write a new versioned file and wait again as step 2 says. Show a more detailed view when needed to resolve the design question. Begin implementation once the user makes their final concept choice.
 
-5. **Unload when returning to the terminal.** Once a concept is chosen and you start implementing, push a waiting screen so the user is not staring at a resolved choice. A waiter that still runs exits 4 by itself once this screen shows, because the screen asks nothing. Before you push it:
-
-   | The waiter you started last | Action |
-   | --- | --- |
-   | Has exited | None. |
-   | Still runs, in T3 Code | Call `t3_background_wait` with its id and `waiting: false`, so that its exit does not wake you again. |
-   | Still runs, elsewhere | None. |
+5. **Unload when returning to the terminal.** Once a concept is chosen and you start implementing, push a waiting screen so the user is not staring at a resolved choice. A waiter that still runs exits 4 by itself once this screen shows, because the screen asks nothing. If it still runs in T3 Code, call `t3_background_wait` with its id and `waiting: false` before you push the screen, so that its exit does not wake you again; otherwise do nothing more:
 
    ```html
    <!-- filename: waiting.html -->
