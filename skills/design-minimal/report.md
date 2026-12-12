@@ -61,7 +61,7 @@ Radius is `8px` on cards, tables, and blocks, `6px` on controls, quotes, and cod
 
 - `<html lang>` names the language the report is written in. The theme options use the same language.
 - Top bar: sticky, full width, `h-12`, `px-4`, `bg-background`, `border-b`. It holds the report title in `text-title` weight 600 on one truncated line at the left, and the theme selector at the right.
-- Column: centered, `max-width: 760px`, `p-4`.
+- Column: the full width of the window, with `p-4`.
 - Head: `h1` in `text-title` weight 600, then the head list: the lines that rules put in the head, without markers, in `text-caption text-muted-foreground`. With Head facts checked, it starts with the facts that place the page, such as its as-of date with time zone, what was examined, and which sources were read.
 - Contents: with Contents checked, the page lists its `h2` titles as anchor links in one wrapping row under the head, in `text-caption`, with no title above the row. Each anchored heading gets a `scroll-margin-top` of the bar height plus `16px`.
 - Section: every `h2` opens one card with `bg-card`, `border`, radius `8px`, `shadow-card`, `p-4`, and `mt-8` above it. `h2` is `text-title` weight 600 with `mb-3`. `h3` is `text-caption` weight 600 in `text-muted-foreground` with `mt-4` and `mb-2`.
@@ -100,7 +100,7 @@ Three things always hold:
 
 - The graph is one inline `<svg>` at its real size: `width` and `height` equal its `viewBox`, so its text stays on the type scale. The `viewBox` ends where the drawing ends, with no empty space around it. The markup holds geometry only, and colors come from classes in the `<style>` block.
 - Nodes line up in rows and columns, and nothing overlaps: text stays inside its node, an arrow never runs through a node, a label, or a group name, and a label sits beside its arrow, clear of both nodes.
-- The graph shows whole at the full column width: it is at most `668px` wide. That is the `760px` column less the column's padding, and less the padding and borders of the section card and of the box: `760 - 32 - 34 - 26`. The box has `border`, radius `8px`, `overflow: hidden`, and an inner scroller with `p-3` and `overflow-x: auto`. The SVG is a block with `margin: 0 auto`, which centers a narrow graph and lets a wide one scroll from its left edge. On a narrower screen the graph scrolls inside the box and shows the [horizontal scroll cues](#horizontal-scroll-cues): edge fade on each hidden side, one nudge, and the minimap strip below the viewport, all hidden when the graph fits.
+- The graph shows whole in the `800px` window of the width check: it is at most `691px` wide. That is the window less a `17px` scrollbar that takes up space, the column's padding, and the padding and borders of the section card and of the box: `800 - 17 - 32 - 34 - 26`. The box has `border`, radius `8px`, `overflow: hidden`, and an inner scroller with `p-3` and `overflow-x: auto`. The SVG is a block with `margin: 0 auto`, which centers a narrow graph and lets a wide one scroll from its left edge. On a narrower screen the graph scrolls inside the box and shows the [horizontal scroll cues](#horizontal-scroll-cues): edge fade on each hidden side, one nudge, and the minimap strip below the viewport, all hidden when the graph fits.
 
 | Part | When | Shape |
 |---|---|---|
