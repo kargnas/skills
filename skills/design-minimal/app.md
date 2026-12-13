@@ -73,7 +73,7 @@ Generated components are project code. Bring them onto this system before using 
 | `transition-all` (Button, Badge, Tabs, Sidebar) | `transition-colors`, or Tailwind's default `transition` when a transform animates |
 | `shadow-md`/`shadow-lg` (menus, Select, Sheet, Toast) | `shadow-card dark:shadow-none` |
 | `p-6` (Sheet, Empty), card `--spacing(5)` or more (Vega, Rhea) | `p-4`, `--spacing(4)` |
-| `h-N`, `size-N`, `px-2` on Button, Input, NativeSelect, InputGroup, Select trigger, Toggle, and the Tabs list | The same class two steps up under touch (`any-pointer-coarse:h-9` next to `h-7`, `any-pointer-coarse:size-9` next to `size-7`, `any-pointer-coarse:px-3` next to `px-2`); Button, Toggle, and the Select trigger also get `relative touch-hit` |
+| `Button`, `Toggle`, and the `Select` trigger | Add `relative touch-hit` |
 | `Kbd` with `font-sans` and no border | The badge style in Keyboard hints |
 | `data-active:bg-sidebar-accent` on `SidebarMenuButton` | `data-active:bg-primary/10 dark:data-active:bg-primary/14` |
 | `active:not-aria-[haspopup]:translate-y-px` on `Button` | The press feedback in Interaction |

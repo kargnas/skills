@@ -3,7 +3,7 @@ name: design-minimal
 description: A default fallback design system for app UI and standalone HTML report pages, covering theme tokens, type and density scale, status colors, container-first responsive rules, anti-slop, and accessibility. Use when starting frontend work in a project with no existing design system, when asked to make a report.
 metadata:
   author: kargnas
-  version: "1.4.0"
+  version: "1.5.0"
   argument-hint: <file-or-pattern>
 ---
 
@@ -50,7 +50,7 @@ The type scale and the only allowed elevation:
 ```css
 @theme {
   --text-kpi: 24px;     /* KPI numbers */
-  --text-title: 14px;   /* page, card, dialog titles, bottom-bar buttons */
+  --text-title: 14px;   /* page, card, dialog titles */
   --text-body: 13px;    /* body, nav, menus, buttons, inputs, table cells */
   --text-caption: 12px; /* captions, field labels, table headers */
   --text-micro: 11px;   /* kbd, badges, xs buttons, menu shortcuts */
@@ -92,13 +92,13 @@ One status vocabulary for every component (badge, field, toast, chart):
 - Layout responds to **container width**; chrome (nav pattern, target size, popover vs sheet) responds to **input method**. Never bind both to one viewport breakpoint.
 - Inside a region (card, form, table, panel) use `@container` on the wrapper and `@md:`-style variants on descendants. Viewport `md:`/`lg:` only for the page skeleton: whether the sidebar exists, header arrangement, sticky bars.
 - Grids: `repeat(auto-fit, minmax(min(Npx, 100%), 1fr))`. `min()` lets the single column shrink in a container narrower than N instead of widening the page. Column count is derived from available space, never declared per breakpoint. The `grid-cols-1 md:grid-cols-2 lg:grid-cols-4` ladder is forbidden.
-- Narrow ≠ mobile. An 800px desktop window keeps the density scale, hover states, and mouse chrome. Phone chrome (bottom nav, sheets, bottom action bars) is gated by `pointer-coarse:` (`@media (pointer: coarse)`), which reads only the primary input. Touch sizing (44px targets, `text-field`) and the touch reveal of hover actions use `any-pointer-coarse:`, because a touch laptop reports a fine primary pointer while fingers still tap it. Tailwind v4 already scopes `hover:` to `@media (hover: hover)`.
+- Narrow ≠ mobile. An 800px desktop window keeps the density scale, hover states, and mouse chrome. Phone chrome (bottom tab bar, sheets) is gated by `pointer-coarse:` (`@media (pointer: coarse)`), which reads only the primary input. Touch sizing (44px targets, `text-field`) and the touch reveal of hover actions use `any-pointer-coarse:`, because a touch laptop reports a fine primary pointer while fingers still tap it. Tailwind v4 already scopes `hover:` to `@media (hover: hover)`.
 - Navigation follows width and input together. From `md:` up, every input gets the sidebar, and touch adds no bottom tab bar. Below `md:`, touch gets the bottom tab bar, and a mouse gets an always-visible menu button that opens the sidebar as a sheet.
 - Regions degrade independently: sidebar → icon rail → hidden; table → hide low-priority columns → horizontal scroll (never row-to-card); grid → fewer columns. One region collapsing must not collapse another.
 - No horizontal overflow at any width. `h-dvh`/`min-h-dvh`, not `h-screen` (`100vh`). In-flow widths use `w-full`, never `w-screen` (`100vw`): where scrollbars take up space (Windows, Linux, macOS set to always show them), `100vw` includes the scrollbar and adds a horizontal scroll. When something overflows, fix that element. Never put `overflow-x: hidden` on `html` or `body`: it turns the body into a scroll container, and the sticky top bar scrolls away. Use `overflow-x: clip` on the overflowing region when clipping is the intent.
 - A scroll container inside the page contains overscroll on its own axis only, so scrolling past its end doesn't scroll the page behind it, pull to refresh, or swipe back in history: `overscroll-x-contain` on a horizontal one (table, code block, node graph), `overscroll-y-contain` on a vertical one (list pane, sheet body). Plain `overscroll-contain` on a horizontal scroller also blocks vertical page scrolling that starts on it.
 - A horizontal scroll container (table, code block, horizontal tab or chip strip) scrolls with the browser's own scrollbar from `overflow-x-auto`: a mouse drags its thumb, and a wheel or trackpad scrolls it in the direction the OS sets. In app UI that is all it gets: a table is a plain table that fills its region's width, with no fake scrollbar, progress rail, edge fade, automatic nudge, or drag-to-pan. Only report pages add overflow cues, as report.md (Horizontal scroll cues) describes.
-- `env(safe-area-inset-*)` is 0 unless the viewport meta sets `viewport-fit=cover`, and `cover` also lets the page run under the notch in landscape. A page that sets `cover` pads every element that touches a screen edge on that side with `max(<its padding>, env(safe-area-inset-<side>))`: a bottom bar pads bottom, left, and right, and the top bar and the page column pad left and right.
+- `env(safe-area-inset-*)` is 0 unless the viewport meta sets `viewport-fit=cover`, and `cover` also lets the page run under the notch in landscape. A page that sets `cover` pads every element that touches a screen edge on that side with `max(<its padding>, env(safe-area-inset-<side>))`: the top bar and the page column pad left and right. The floating bottom tab bar keeps `max(16px, env(safe-area-inset-bottom))` from the bottom edge.
 - Type and spacing stay on the fixed scale — no `clamp()`. Width changes column count and region visibility, nothing else.
 - Verify in one window at 375 / 800 / 1280. 800 must read as a narrow desktop, not a phone. Check 375 once more with touch emulation on (a phone preset in the DevTools device toolbar): a narrow window still reports a mouse, so the touch rules never show without it.
 
@@ -123,7 +123,7 @@ One status vocabulary for every component (badge, field, toast, chart):
 - `body` gets `wrap-break-word`, so a long URL, path, or ID breaks instead of widening the page (`wrap-anywhere` in table cells, where `break-word` cannot shrink the column); flex/grid children that hold text get `min-w-0` (the classic invisible-overflow bug).
 - Every clickable element shows `cursor-pointer` — buttons, links styled as buttons, clickable rows/cards/list items, tabs, chips, icon buttons. `<button>` is NOT exempt, because its default cursor is `default`: one base rule covers it (`button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer }`). Disabled controls get `cursor-not-allowed`; text inputs keep the I-beam.
 - Every screen is usable on mobile web (375px wide, touch, no hover): nothing is hover-only — an action revealed on `hover:` is also always visible on touch (`any-pointer-coarse:opacity-100`) or reachable from a tap menu, and horizontal scroll lives only inside tables, code, and node graphs (`overflow-x-auto` on that container), never on the page. Check 375px before calling a screen done.
-- Target size is 44×44px under touch and at least 24×24px with a fine pointer. Under touch (`any-pointer-coarse:`), a control drawn smaller than 44px grows by 8px and keeps its shape: a 28px button or input becomes 36px, and a 28×28 icon button becomes 36×36. `touch-hit` on the `relative` control then extends its target to 44×44px without changing the visible box. Text fields and native selects can't hold a pseudo-element, so their grown height is their target. Adjacent controls keep at least `gap-2`, so their targets don't overlap, and a `touch-hit` control sits at least `px-2` from the screen edge, because its target sticks out past the box by up to 8px and widens the page. Which screens move their main action to a bottom bar instead is decided in [app/components.md](app/components.md) (Buttons).
+- Controls keep their size under touch: a button or input is 28px tall and an icon button 28×28, as with a mouse. Every target is at least 24×24px. Under touch (`any-pointer-coarse:`), `touch-hit` on a `relative` control extends its target to 44×44px without changing the visible box. Text fields and native selects can't hold a pseudo-element, so their box is their target. A `touch-hit` control sits at least `px-2` from the screen edge, because its target sticks out past the box by up to 8px and widens the page.
 
   ```css
   /* ::before, because shadcn already uses ::after for checkbox, switch, and radio hit areas and for the tab indicator. */

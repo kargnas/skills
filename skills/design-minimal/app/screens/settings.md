@@ -7,7 +7,6 @@ The standard for a screen where people find and change how the product works for
 Phone and PC run the same components, routes, and markup:
 
 - Width decides only how many panes show, through one container query on the settings root. There is no phone-only settings component, sheet, or route.
-- Input method decides only control size, through the touch rules in SKILL.md (Accessibility). A settings screen is a screen for working through content, so under touch it keeps this layout and has no bottom action bar ([../components.md](../components.md), Buttons).
 
 ## Layout and routes
 
@@ -30,7 +29,7 @@ Phone and PC run the same components, routes, and markup:
 
 - A setting that has a default is changed when the product has a stored value for it. Choosing the default through the control deletes the stored value, so a setting never stays changed while it shows its default. A setting without a default (Name, Email) is never changed and has no reset.
 - A changed setting shows a `Modified` status badge after its description, and a reset icon button between the description and the control, `gap-2` from the control:
-  - `variant="ghost"`, 28×28 with a fine pointer, and under touch 36×36 with `relative touch-hit` (Accessibility in SKILL.md).
+  - `variant="ghost"`, 28×28, with `relative touch-hit` (Accessibility in SKILL.md).
   - The icon set's rotate-counterclockwise icon in `text-muted-foreground`. The button is not destructive, because Undo brings the value back.
   - `aria-label` and a tooltip with the same text: `Reset Language to default (Auto)`.
   - Always visible while the setting is changed, never on hover only.
