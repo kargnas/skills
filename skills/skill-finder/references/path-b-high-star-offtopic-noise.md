@@ -10,7 +10,7 @@ Meanwhile the genuinely on-topic skills sit in **Path A** (`npx skills find`) wi
 
 ## Why it happens
 
-Path B ranks by polish-days × star-weighting on repos whose **descriptions** matched a query token. Workflow topics use generic, high-frequency tokens ("agent", "task", "discovery", "proactive", "feedback") that appear in the description of every trending AI-skills mega-repo, so the candidate pool fills with viral collections and [S4] has to demote nearly all of them.
+Path B ranks by polish tier, active months, polish-days, then stars on repos whose **descriptions** matched a query token. Workflow topics use generic, high-frequency tokens ("agent", "task", "discovery", "proactive", "feedback") that appear in the description of every trending AI-skills mega-repo, so the candidate pool fills with viral collections and [S4] has to demote nearly all of them.
 
 ## Action rule
 
