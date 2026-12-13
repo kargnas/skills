@@ -31,14 +31,12 @@ Counts, behavior, and copy limits per component. Tokens and spacing come from SK
 - At most one filled button per view, whatever its color (app.md, Von Restorff).
 - At most 2 buttons side by side. Further actions move to an icon button or the `…` menu, because 3 or more side by side look equally important and truncate when text is enlarged.
 - A dismiss action (Close, Reset) next to the filled button uses `variant="secondary"`. In a full-width row, the two split 3:7 (dismiss : primary). Two secondary actions of equal weight split evenly.
-- `outline` pairs only with `outline`, never with a filled button. Use it when the same action repeats across a screen, such as row and card actions, except on a one-task touch screen (below).
+- `outline` pairs only with `outline`, never with a filled button. Use it when the same action repeats across a screen, such as row and card actions.
 - The label is a verb that predicts the result (`Create project`, not `Next`). One action keeps one word everywhere.
 - Add an icon to a button only when it adds meaning, and never on both sides of the label. Use an icon-only button only when space demands it, and give it an `aria-label`.
 - A button row that overflows (translation, enlarged text) stacks vertically instead of truncating: `flex flex-wrap` with growing buttons.
-- A floating action button: one per screen, bottom right, clear of fixed bottom bars, in a color that never changes. Its label is short (`Write`, not `Post multiple items`) and may hide while the user scrolls down.
-- Under touch (`pointer-coarse:`), pick the layout of each screen's actions by what that screen is for. Both layouts are standard, and one app usually needs both:
-  - A screen for working through content (a list with several row actions, a table, a toolbar, an editor, a dashboard) keeps its desktop layout, with each control one step larger as in Accessibility in SKILL.md.
-  - A screen for one task that ends in one main action (a form, a flow step, a checkout, a sign-up, an edit screen), or a list whose single row action needs its verb read, moves that main action to a bottom bar: the last child of the scrolling content with `sticky bottom-0`, so it keeps its own space and never covers the last field, styled `border-t bg-card px-4 py-3` with the safe-area padding from Layout & Responsive in SKILL.md, holding 56px buttons (`h-14`, `text-title` weight 600) with the dismiss action split 3:7 beside it. Its inputs grow to `h-12`. Each row action becomes a short labeled button (`h-8 px-3 bg-primary/10 text-primary hover:bg-primary/20`, `relative touch-hit`) instead of an icon button.
+- A floating action button: one per screen, bottom right, clear of the bottom tab bar, in a color that never changes. Its label is short (`Write`, not `Post multiple items`) and may hide while the user scrolls down.
+- The main action of a form, flow step, or checkout sits at the end of its content and scrolls with it, at the same size under touch as with a mouse. No action is pinned to the bottom of the screen except the floating action button.
 
 ## Navigation
 
@@ -46,11 +44,15 @@ Counts, behavior, and copy limits per component. Tokens and spacing come from SK
 - The flow decides where Back goes. Browsing flows (search, recommendations) go back through history (`history.back()`). Fixed hierarchies (settings) go to the parent route: Back from notification settings opens the settings index.
 - Bottom tab bar (phone chrome: `pointer-coarse:` below `md:`): at most 5 tabs; more destinations move to top tabs. Labels fit one line, up to 10 Latin characters. The active tab is shown by color, not by a different icon shape.
   - 한국어의 경우: tab labels take up to 5 Hangul syllables.
+  - It is Apple Liquid Glass: the `TabBar` from Glisse (`glisse` on npm). Each item has a `value` and an `href`, the bar's `value` comes from the current route, and the `link` prop takes the router's link component, so the bar is navigation. The `aria-label` goes on the `TabBar`, which renders the navigation landmark itself.
+  - Its wrapper is `fixed inset-x-0 mx-auto w-max` with `bottom-[max(16px,env(safe-area-inset-bottom))]` and `[--lg-fill:var(--primary)]`, so the bar floats centered and the selected tab takes the accent color. The `TabBar` gets `style={{ "--lg-tab-width": "min(72px, calc((100vw - 40px) / N))" }}` with N tabs, so it keeps 16px from each edge on a 320px phone.
+  - The content scrolls under the bar. The scrolling content gets `data-glisse-backdrop`, so Safari and Firefox also bend it under the glass, and enough bottom padding that its last item clears the bar and the floating action button.
+  - Glisse's glass, rim, and 10px labels are an exception to the type scale and the shadow and gradient rules in SKILL.md. Keep its opaque fallback under reduced transparency and increased contrast.
 - The right side of a top bar holds up to 2 icon buttons (3 at most) and 1 text button. More actions go to a `…` menu. The title never runs under the actions.
 - Tabs navigate; a segmented control operates. Tabs sit at the top and switch to a different view with its own route. A segmented control sits right above the content it controls and changes only that content (view mode, filter, sort). Map view vs street view is a segmented control; switching between product sections is tabs.
 - Full-width tabs: at most 5. With 6 or more tabs, or long labels, use content-width tabs that scroll sideways. Two-level tabs use underline tabs on the first level and chip tabs on the second, and chip tabs never share a screen with filter chips.
 - In side navigation, a parent item only expands and never navigates. The parent of the active item starts expanded. Labels wrap instead of truncating.
-- Pagination keeps a fixed width with a fixed slot count: 9 slots when the pagination container is 480px or wider, 7 from 360px, and 5 below 360px (`@container`), because 7 slots grown for touch no longer fit a narrow phone card. Content pagination hides an unusable end arrow and keeps its 40px slot empty, so no button shifts between pages. Table pagination disables the arrow instead.
+- Pagination keeps a fixed width with a fixed slot count: 9 slots when the pagination container is 480px or wider, 7 from 360px, and 5 below 360px (`@container`). Content pagination hides an unusable end arrow and keeps its 40px slot empty, so no button shifts between pages. Table pagination disables the arrow instead.
 - Content of 3-4 screens or less is not paginated.
 - Table pagination sits below the table, never above. It offers 3-4 rows-per-page options (10, 25, 50). When the total is unknown, the current range is plain text instead of a range select.
 - Onboarding and step forms show a step indicator, not page numbers.
@@ -142,7 +144,7 @@ For a list, table, or grid whose items open on click and can also be checked for
 
 - An empty screen tells the user what to do next. A failure screen says what went wrong and what to do next.
 - The way out of a failure screen follows its context: an input error goes `Back` to the previous step, a modal closes with X, and a screen with nowhere to return to offers `Go home`. `Try again` can sit beside any of them.
-- When the next action is the point of the screen, it gets the view's one filled button (full width at the bottom under `pointer-coarse:`). A secondary action is a small button inside the region.
+- When the next action is the point of the screen, it gets the view's one filled button. A secondary action is a small button inside the region.
 - Use illustrations only for moments unique to the product, never on generic messages such as a sign-up on hold.
 
 ## Icons and motion
