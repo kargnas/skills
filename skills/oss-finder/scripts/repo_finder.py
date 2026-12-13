@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
 """
-repo_finder.py — General GitHub repository search with polish-day ranking.
+repo_finder.py — General GitHub repository search ranked by README polish.
 
 Sister script to finder.py. While finder.py searches for SKILL.md files,
 this one searches for general repos (libraries, frameworks, tools) and
-ranks them by README.md polish-day count.
-
-Polish day = unique YYYY-MM-DD on which README.md was committed.
-Same-day burst commits collapse to 1 polish day to avoid AI-generated
-"30 commits in one hour" noise.
+ranks them by README.md polish (see polish.py).
 
 Falls back to (pushed_at + commit count) when README commits are unavailable.
 
@@ -33,6 +29,7 @@ from pathlib import Path
 # Sibling import — same dir as gh_pool.py
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gh_pool  # noqa: E402
+import polish  # noqa: E402
 
 CACHE_DIR = Path.home() / ".cache" / "oss-finder"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -116,6 +113,7 @@ class Candidate:
     topics: list[str] = field(default_factory=list)
     commits: list[dict] = field(default_factory=list)
     unique_days: int = 0
+    active_months: int = 0
     total_commits: int = 0
     days_span: int = 0
     unique_authors: int = 0
@@ -132,29 +130,9 @@ class Candidate:
             self.fallback_used = True
             self.tier = "drive-by"
             return
-        days = sorted({c["date"][:10] for c in self.commits})
-        self.unique_days = len(days)
         self.total_commits = len(self.commits)
         self.unique_authors = len({c["author"] for c in self.commits if c["author"]})
-        self.first_commit = days[0]
-        self.last_commit = days[-1]
-        try:
-            d1 = datetime.fromisoformat(days[0])
-            d2 = datetime.fromisoformat(days[-1])
-            self.days_span = (d2 - d1).days
-        except Exception:
-            self.days_span = 0
-        if self.unique_days >= 16:
-            self.tier = "battle-tested"
-        elif self.unique_days >= 6:
-            self.tier = "well-polished"
-        elif self.unique_days >= 2:
-            self.tier = "iterated"
-        else:
-            self.tier = "drive-by"
-
-
-TIER_RANK = {"battle-tested": 3, "well-polished": 2, "iterated": 1, "drive-by": 0}
+        vars(self).update(polish.polish_stats([c["date"] for c in self.commits]))
 
 
 def topic_match_score(text: str, query_terms: list[str]) -> int:
@@ -283,12 +261,8 @@ def main():
 
     cands = completed
 
-    # Phase 4: rank by tier, polish-days, stars (matches finder.py)
     print(f"[4/4] ranking...", file=sys.stderr)
-    cands.sort(
-        key=lambda c: (TIER_RANK.get(c.tier, 0), c.unique_days, c.stars),
-        reverse=True,
-    )
+    cands.sort(key=polish.rank_key, reverse=True)
 
     data = {
         "query": args.query,
@@ -322,8 +296,8 @@ def print_report(data: dict, top: int):
         print(f"Filters: {', '.join(filter_bits)}")
     print(f"Total candidates inspected: {len(data['candidates'])}\n")
 
-    print("| Tier | Days | Commits | Span(d) | Authors | ★ | Repo | Lang | Updated |")
-    print("|---|---|---|---|---|---|---|---|---|")
+    print("| Tier | Days | Months | Commits | Span(d) | Authors | ★ | Repo | Lang | Updated |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for c in cands:
         tier_emoji = {
             "battle-tested": "🏆",
@@ -335,7 +309,7 @@ def print_report(data: dict, top: int):
         updated = (c.get("pushed_at") or "")[:10]
         fallback_marker = "⚠️" if c.get("fallback_used") else ""
         print(
-            f"| {tier_emoji}{fallback_marker} {c['tier']} | {c['unique_days']} | "
+            f"| {tier_emoji}{fallback_marker} {c['tier']} | {c['unique_days']} | {c['active_months']} | "
             f"{c['total_commits']} | {c['days_span']} | {c['unique_authors']} | "
             f"{c['stars']} | {repo_link} | {c['language'] or '-'} | {updated} |"
         )
@@ -349,7 +323,7 @@ def print_report(data: dict, top: int):
             print(f"   Topics: {', '.join(c['topics'][:8])}")
         if c["commits"]:
             print(f"   First README edit: {c['first_commit']}  →  Last: {c['last_commit']}")
-            print(f"   {c['unique_days']} polish days across {c['days_span']}d "
+            print(f"   {c['unique_days']} polish days in {c['active_months']} active months across {c['days_span']}d "
                   f"({c['unique_authors']} author{'s' if c['unique_authors']!=1 else ''})")
         else:
             print(f"   ⚠️ README commit history unavailable — ranked via stars + pushed_at only")

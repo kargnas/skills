@@ -1,11 +1,11 @@
 ---
 name: skill-finder
-description: "Finds and ranks installable SKILL.md agent-skill packages for a task: discovers via the `npx skills` marketplace plus a GitHub-wide sweep, then ranks by real human iteration — semantic polish-days, content depth (production vs toy signals), and optional social review — not stars or install counts. Use for skill discovery: find/search a skill, 'is there a skill for X', task-specific skill lookup, compare skills. Delegates the GitHub search itself to the oss-finder skill; finding general OSS libraries/frameworks/tools (not SKILL.md packages) also goes to oss-finder."
+description: "Finds and ranks installable SKILL.md agent-skill packages for a task: discovers via the `npx skills` marketplace plus a GitHub-wide sweep, then ranks by real, sustained human iteration — semantic polish-days spread over many months rather than one burst, content depth (production vs toy signals), and optional social review — not stars or install counts. Use for skill discovery: find/search a skill, 'is there a skill for X', task-specific skill lookup, compare skills. Delegates the GitHub search itself to the oss-finder skill; finding general OSS libraries/frameworks/tools (not SKILL.md packages) also goes to oss-finder."
 ---
 
 # Find Skills
 
-> **ONE SENTENCE:** Discover installable SKILL.md packages for a task and rank by real human iteration (semantic polish-days) + content depth — not stars or install counts.
+> **ONE SENTENCE:** Discover installable SKILL.md packages for a task and rank by sustained human iteration (semantic polish-days across many months) + content depth — not stars or install counts.
 
 This skill owns the **skill-evaluation** workflow. The raw GitHub search that feeds it is owned by the **oss-finder** skill (backends, PAT pool, polish-day scripts), which must be installed next to this skill: `<skills-dir>/oss-finder/` where `<skills-dir>` is the directory containing this skill. skill-finder builds the query, delegates the sweep, then applies the quality gates below.
 
@@ -144,13 +144,15 @@ gh api "repos/{OWNER}/{REPO}/commits/{SHA}" \
 
 `semantic_days = count(distinct UTC days where class=✅)`. **MUST report both** numbers when `semantic_days < raw_days * 0.7`.
 
+`semantic_months = count(distinct UTC months holding a ✅ day)`. Count months from semantic days only: a cosmetic repo-wide reformat every few months adds raw months, not real long-term upkeep.
+
 **IF BLOCKED** (rate-limited or >200 commits): sample the oldest 3 + median 3 + newest 3 commits, classify those 9, report `semantic polish-days (sampled 9/N)`. Do NOT skip classification.
 
-**VERIFY:** each top-3 candidate printed a `raw=NN / semantic=MM` pair (or a sampled pair). A row with only one polish number violates [S-DIFF].
+**VERIFY:** each top-3 candidate printed a `raw=NN / semantic=MM` pair (or a sampled pair) and `semantic months=K`. A row with only one polish number violates [S-DIFF].
 
 ### Step 3b [S3]: Read the ranking tiers
 
-finder.py tags each row: 🏆 battle-tested (16+ semantic days), ✨ well-polished (6-15), 🔧 iterated (2-5), 💨 drive-by (1). **VERIFY:** the top row is ≥🔧 iterated, OR the user is told no battle-tested skill exists for this topic.
+finder.py tags each row 🏆 battle-tested, ✨ well-polished, 🔧 iterated, or 💨 drive-by with the tiers in `<skills-dir>/oss-finder/scripts/polish.py`, and sorts by tier, then active months, then polish-days. The two upper tiers need both enough polish-days and enough active months, so a skill written in one burst stays 🔧 however many days it has: steady small edits over a long time beat a one-season sprint. For the top 3, re-apply the same thresholds to `semantic_days` and `semantic_months` from [S-DIFF]. **VERIFY:** the top row is ≥🔧 iterated, OR the user is told no battle-tested skill exists for this topic.
 
 ### Step 3c [S-TREND]: Generational-supersession check for fast-moving tooling topics (MUST for AI-tooling topics)
 
@@ -183,7 +185,7 @@ Tag 🏆 production-grade / ⚠️ check use-case fit / 🪀 toy-demote. For hum
 
 | Situation | Run review? |
 |---|---|
-| Top-1 semantic polish ≥16 AND user just wants the winner | ❌ Skip |
+| Top-1 is 🏆 battle-tested on semantic days and months AND user just wants the winner | ❌ Skip |
 | Top-3 within 2 polish-days of each other | ✅ Lightweight |
 | User says "리뷰/후기/평가/is it actually good/real users/should I install" | ✅ Lightweight |
 | User asks for full social signal / deep research | ✅ Deep (last30days) |
@@ -200,7 +202,7 @@ web_search("{repo-name} skill review OR opinion OR experience")
 
 ### Step 6 [S6]: Report to user
 
-Print the ranked table + a one-paragraph rationale for #1, mentioning in order: (1) **semantic polish-day count** AND raw count; (2) first/last edit dates; (3) cosmetic-day ratio if `semantic < raw*0.7`; (4) why it ranks above the highest-star alternative; (5) [S4a] topic tag + [S4b] depth tag; (6) if [S5] ran, one-line social summary.
+Print the ranked table + a one-paragraph rationale for #1, mentioning in order: (1) **semantic polish-day count** AND raw count; (2) semantic active months and first/last edit dates, naming it a burst when most semantic days sit inside one or two months; (3) cosmetic-day ratio if `semantic < raw*0.7`; (4) why it ranks above the highest-star alternative; (5) [S4a] topic tag + [S4b] depth tag; (6) if [S5] ran, one-line social summary.
 
 **MUST NOT** present polish-days as a single number when [S-DIFF] produced two — show the semantic value first. **VERIFY:** the deliverable contains the literal substring `semantic polish-days` or `semantic=` for #1 and for any top-3 row where `semantic_days < raw_days * 0.7`.
 

@@ -157,7 +157,7 @@ npx -y skills add kargnas/skills --skill slack-api-readonly
 
 ### `oss-finder`
 
-GitHub에서 라이브러리, 프레임워크, CLI 도구, 코드를 찾아 스타 수 대신 README를 사람이 손으로 다듬은 날짜 수(polish-days)로 순위를 매깁니다. 회전 PAT 풀, grep.app, Blackbird 웹 인덱스, BigQuery/GHArchive 백엔드와 코드 검색 폴백 체인을 함께 제공하며, `gh search code`가 레이트 리밋에 걸릴 때도 씁니다. 실행할 때마다 PAT 풀 설정을 먼저 확인하고, 없으면 멈춰서 설정 방법을 안내합니다. PAT 풀은 설정 파일의 PAT와 함께, gh가 `hosts.yml`에 저장해 둔 로그인 토큰(`gh-profile` 프로필 포함)도 계정마다 하나씩 씁니다.
+GitHub에서 라이브러리, 프레임워크, CLI 도구, 코드를 찾아 스타 수 대신 README를 사람이 손으로 다듬은 날짜 수(polish-days)와 그 날짜가 걸쳐 있는 개월 수(active months)로 순위를 매깁니다. 몇 주 동안 몰아서 고친 레포보다 여러 달에 걸쳐 조금씩 꾸준히 고친 레포가 위에 옵니다. 회전 PAT 풀, grep.app, Blackbird 웹 인덱스, BigQuery/GHArchive 백엔드와 코드 검색 폴백 체인을 함께 제공하며, `gh search code`가 레이트 리밋에 걸릴 때도 씁니다. 실행할 때마다 PAT 풀 설정을 먼저 확인하고, 없으면 멈춰서 설정 방법을 안내합니다. PAT 풀은 설정 파일의 PAT와 함께, gh가 `hosts.yml`에 저장해 둔 로그인 토큰(`gh-profile` 프로필 포함)도 계정마다 하나씩 씁니다.
 
 ```bash
 npx -y skills add kargnas/skills --skill oss-finder
@@ -165,7 +165,7 @@ npx -y skills add kargnas/skills --skill oss-finder
 
 ### `skill-finder`
 
-작업에 맞는 설치 가능한 SKILL.md 스킬 패키지를 `npx skills` 마켓플레이스와 GitHub 전체 스윕에서 찾아, 스타나 설치 수가 아니라 실제 사람이 반복 수정한 날짜 수(semantic polish-days)와 내용 깊이로 순위를 매깁니다. GitHub 검색은 `oss-finder`에 위임하므로 두 스킬을 같은 디렉터리에 함께 설치해야 합니다.
+작업에 맞는 설치 가능한 SKILL.md 스킬 패키지를 `npx skills` 마켓플레이스와 GitHub 전체 스윕에서 찾아, 스타나 설치 수가 아니라 실제 사람이 반복 수정한 날짜 수(semantic polish-days), 그 수정이 몇 개월에 걸쳐 꾸준히 이어졌는지, 내용 깊이로 순위를 매깁니다. GitHub 검색은 `oss-finder`에 위임하므로 두 스킬을 같은 디렉터리에 함께 설치해야 합니다.
 
 ```bash
 npx -y skills add kargnas/skills --skill skill-finder oss-finder
@@ -211,8 +211,8 @@ codex plugin add kargnas-skills@kargnas-plugins
 | [`design-native-mac-magpie`](skills/design-native-mac-magpie/) | magpie의 GUI 규칙에서 가져온 네이티브 macOS 앱 디자인 규칙(SwiftUI/AppKit, Tauri·Wails·Electron WebView), 차트 색·글자 대비 확인 스크립트 |
 | [`report-long-work`](skills/report-long-work/) | 에이전트가 끝낸 작업을 노드 그래프, 검증 결과, 파괴적 작업 기록 이미지가 담긴 HTML 페이지로 보고 |
 | [`slack-api-readonly`](skills/slack-api-readonly/) | Slack 채널·스레드·검색 결과를 읽기 전용 Web API로 가져와 LLM용 마크다운으로 변환 |
-| [`oss-finder`](skills/oss-finder/) | GitHub 레포·코드를 polish-days 기준으로 찾아 순위화하는 검색 백엔드 툴킷 |
-| [`skill-finder`](skills/skill-finder/) | 설치 가능한 SKILL.md 스킬을 마켓플레이스와 GitHub에서 찾아 semantic polish-days로 순위화 |
+| [`oss-finder`](skills/oss-finder/) | GitHub 레포·코드를 찾아 polish-days와 수정이 이어진 개월 수로 순위화하는 검색 백엔드 툴킷 |
+| [`skill-finder`](skills/skill-finder/) | 설치 가능한 SKILL.md 스킬을 마켓플레이스와 GitHub에서 찾아 semantic polish-days와 수정이 이어진 개월 수로 순위화 |
 
 ## 라이선스
 

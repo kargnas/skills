@@ -18,7 +18,9 @@ Repos with 0 stars, small size, and infrequent pushes are often absent from the 
 
 So a REST-only sweep can return 0 for a repo the Web UI finds on the first page. NEVER treat API-only results as exhaustive.
 
-## Solution: cloakbrowser + persistent GitHub profile
+## Fallback: cloakbrowser + persistent GitHub profile
+
+Use this only when the user has no skill for signing in to websites in a browser (SKILL.md [S2b]).
 
 ### One-time setup
 
