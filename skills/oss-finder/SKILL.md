@@ -105,7 +105,7 @@ On any exhaustive discovery request, fire these backends **at the same level, in
 | Backend | Tool | Role in the pool |
 |---|---|---|
 | **GH-API** | `scripts/finder.py` / `repo_finder.py` (wrap the `gh search code` / repo-search sweep) | candidate pool + polish-day ranking |
-| **GH-WEB** | cloakbrowser → `github.com/search` (Blackbird) | repos the REST API index cannot see |
+| **GH-WEB** | the user's sign-in browser skill (fallback: cloakbrowser) → `github.com/search` (Blackbird), see [S2b] | repos the REST API index cannot see |
 | **GREP-APP** | headless browser → `grep.app/search` | multi-language exact-token hits |
 | **PAT-POOL** | `scripts/gh_pool.py` PAT round-robin | GH-API throughput boost (≈90 req/min with 3 tokens) |
 
@@ -115,7 +115,7 @@ BIGQUERY (BigQuery) and GHARCHIVE (GHArchive) are NOT in the default parallel ba
 
 | Backend | Missing precondition | Tell the user + collect |
 |---|---|---|
-| GH-WEB | no login cookie/profile at `~/.cloakbrowser-profiles/github/` | "GitHub login cookie missing" → ask them to log in once via cloakbrowser `headless=False` |
+| GH-WEB | the search page shows "Sign in to search code on GitHub" and the [S2b] sign-in steps could not sign in | "GitHub web search is signed out" → report what the sign-in step stopped on and ask the user to sign in |
 | GREP-APP | network or browser launch fails | report the actual error → ask whether to retry |
 
 **VERIFY [S-PAR]:** before printing any candidate table, all applicable backends launched concurrently (or paused for user input on an unmet precondition) and each backend's raw candidate count is reported. A pool built from a single backend violates this gate.
@@ -140,7 +140,7 @@ done | sort -u > /tmp/pool.txt
 | Backend ID | Backend | Coverage | Freshness | Rate limit | Notes |
 |---|---|---|---|---|---|
 | `GH-API` | `gh search code/repos` | GitHub REST API index (SUBSET of Web UI) | near real-time | **30 req/min hard** | First serious sweep. ⚠️ **REST API uses a DIFFERENT, SMALLER index than the Web UI's Blackbird engine.** Repos visible on github.com may return 0 from the API. NEVER treat API-only results as exhaustive. |
-| `GH-WEB` | cloakbrowser persistent profile → `github.com/search?q=...&type=code` | Full Blackbird index | real-time | none | **MANDATORY — always run alongside GH-API.** Uses `~/.cloakbrowser-profiles/github/`. Navigate to `https://github.com/search?q={urlencoded}&type=code`, `wait_until='domcontentloaded'`, parse `document.body.innerText`. Catches low-star repos invisible to REST. |
+| `GH-WEB` | signed-in browser → `github.com/search?q=...&type=code` (which browser: [S2b]) | Full Blackbird index | real-time | none | **MANDATORY — always run alongside GH-API.** Answers code searches only to a signed-in account. Catches low-star repos invisible to REST. |
 | `GREP-APP` | grep.app via headless browser | grep.app's own crawl | **weeks-stale** | none | Multi-language exact-token search. Curl blocked by Vercel 429 — navigate `https://grep.app/search?q=...` in a browser. |
 | `PAT-POOL` | `scripts/gh_pool.py` round-robin | same as GH-API | real-time | 30 req/min × N tokens | When you need GH-API throughput but exceeded the limit. |
 | `BIGQUERY` | BigQuery `bigquery-public-data:github_repos` | full public GitHub | **weekly snapshot** | pay-per-TB (~$0.30–$2/query) | Bulk pattern search. Needs `gcloud auth application-default login`. Free tier: 1 TB/month. |
@@ -185,7 +185,14 @@ GitHub Code Search caps each query at 1000 results (10 pages × 100). Partitioni
 
 ## Blackbird web-index coverage [S2b]
 
-**ALWAYS run a cloakbrowser Blackbird pass, even when the REST API returns many results.** The REST index is a smaller subset than the Web UI. For the setup recipe, the parse loop, and the REST-vs-Blackbird gap evidence, see [references/github-blackbird-index-gap.md](references/github-blackbird-index-gap.md).
+**ALWAYS run a Blackbird pass, even when the REST API returns many results.** The REST index is a smaller subset than the Web UI, and the Web UI searches code only for a signed-in account.
+
+Pick the browser in this order:
+
+1. **The user's skill for websites that need a sign-in.** Look through the skills available to you for the one the user keeps for signing in to websites in a browser: signing in or re-authenticating is the main job in its description, not one item in a list of general browser tasks. Read that skill and use its browser to open `https://github.com/search?q={urlencoded}&type=code`. When GitHub shows "Sign in to search code on GitHub", open the page's Sign in link and follow that skill's sign-in steps.
+2. **No such skill:** use the cloakbrowser persistent profile from [references/github-blackbird-index-gap.md](references/github-blackbird-index-gap.md).
+
+**VERIFY:** the page shows a result count or result rows, not "Sign in to search code on GitHub". A sign-in page is a failed backend, not 0 results: go to the GH-WEB row of "Precondition not met". For the REST-vs-Blackbird gap evidence, see the same reference file.
 
 ## Code-search engine fallback chain
 
