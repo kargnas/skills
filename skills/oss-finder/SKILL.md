@@ -1,11 +1,11 @@
 ---
 name: oss-finder
-description: "Finds battle-tested open-source repos, libraries, frameworks, CLI tools, or code on GitHub, ranked by README polish-days instead of stars. Also the shared GitHub code-search backend toolkit — rotating PAT pool, grep.app, Blackbird web index, BigQuery/GHArchive, and the code-search fallback chain. Use for 'find a library/framework/tool for X', 'battle-tested repo', GitHub-wide code search, or when `gh search code` rate-limits. Finding installable SKILL.md agent-skill packages goes to the skill-finder skill (it delegates its GitHub sweep here)."
+description: "Finds battle-tested open-source repos, libraries, frameworks, CLI tools, or code on GitHub, ranked by sustained README polish (edit days spread over many months, not one burst) instead of stars. Also the shared GitHub code-search backend toolkit — rotating PAT pool, grep.app, Blackbird web index, BigQuery/GHArchive, and the code-search fallback chain. Use for 'find a library/framework/tool for X', 'battle-tested repo', GitHub-wide code search, or when `gh search code` rate-limits. Finding installable SKILL.md agent-skill packages goes to the skill-finder skill (it delegates its GitHub sweep here)."
 ---
 
 # OSS Finder — GitHub repo & code discovery, ranked by polish-days
 
-> **ONE SENTENCE:** Find battle-tested OSS on GitHub (or run any GitHub-wide code search) and rank by how many distinct days a human iterated on the target file — not by stars.
+> **ONE SENTENCE:** Find battle-tested OSS on GitHub (or run any GitHub-wide code search) and rank by how many distinct days, spread over how many months, a human iterated on the target file — not by stars.
 
 All paths below are relative to this skill's directory (the one containing this `SKILL.md`).
 
@@ -50,18 +50,21 @@ chmod 600 ~/.config/kargnas/oss-finder.env
 | Stars | Hype-driven. A trending repo gets 10k stars in a week with one commit. |
 | Install / download count | Often = "bundled in a famous repo", not quality. |
 | Total commit count | An AI session generates 30 commits in 1 hour. |
-| **Unique edit DAYS on the target file** | A human comes back tomorrow and tweaks. AI bursts can't fake it. |
+| **Unique edit DAYS on the target file** | A human comes back tomorrow and tweaks. AI bursts can't fake it. But a few busy weeks still rack up 20 days and then stop. |
+| **Active MONTHS (distinct months with an edit day)** | Small edits that keep coming back month after month. A burst fills one or two months, however many days it has. |
 
-A 0-star repo with 30 polish-days is more battle-tested than an 18k-star repo with 8 polish-days. Same-UTC-day burst commits collapse to 1 polish day.
+A 0-star repo with 30 polish-days is more battle-tested than an 18k-star repo with 8 polish-days, and a repo polished on 12 days across 12 months outranks one polished on 30 days inside a single month. Same-UTC-day burst commits collapse to 1 polish day.
+
+Tiers come from `polish_stats` in `scripts/polish.py` (🏆 battle-tested, ✨ well-polished, 🔧 iterated, 💨 drive-by). Each of the two upper tiers needs both a minimum of polish-days and a minimum of active months, so a one-month burst stays 🔧 iterated however many days it has. Rows sort by tier, then active months, then polish-days, then stars.
 
 ## Two search entrypoints (bundled scripts)
 
 | Script | Target file | Ranks by | Use for |
 |---|---|---|---|
-| `scripts/repo_finder.py` | README.md | README polish-days (falls back to `pushed_at × stars` when README commits are unavailable) | **general repos / libraries / frameworks / CLI tools** — the headline use |
-| `scripts/finder.py` | SKILL.md | SKILL.md polish-days | GitHub-wide **SKILL.md** discovery — the `skill-finder` skill delegates its sweep here, then applies skill-specific quality gates |
+| `scripts/repo_finder.py` | README.md | README polish-days and active months (falls back to `pushed_at × stars` when README commits are unavailable) | **general repos / libraries / frameworks / CLI tools** — the headline use |
+| `scripts/finder.py` | SKILL.md | SKILL.md polish-days and active months | GitHub-wide **SKILL.md** discovery — the `skill-finder` skill delegates its sweep here, then applies skill-specific quality gates |
 
-Both import `scripts/gh_pool.py` (the rotating PAT pool) as a sibling. All three ship in this skill's `scripts/` dir. Results are cached under `~/.cache/oss-finder/`.
+Both import `scripts/gh_pool.py` (the rotating PAT pool) and `scripts/polish.py` (tiers and sort order) as siblings. All four ship in this skill's `scripts/` dir. Results are cached under `~/.cache/oss-finder/`.
 
 ## General repository search — `repo_finder.py`
 
@@ -75,9 +78,9 @@ python3 scripts/repo_finder.py \
   --top 15 --workers 6
 ```
 
-Smoke test: `--query "discord bot framework" --top 5` should put long-iterated frameworks such as `wechaty/wechaty`, `AstrBotDevs/AstrBot`, `koishijs/koishi` at the top — battle-tested winners, not star-leaders.
+Smoke test: `--query "discord bot framework" --top 5` should put frameworks whose README edits span years of active months, such as `AstrBotDevs/AstrBot`, at the top — battle-tested winners, not star-leaders or one-season bursts.
 
-**Ranking:** README.md polish-days descending; when the commits API can't be fetched, demote to `(pushed_at recency × stars)` and mark the row `⚠️`.
+**Ranking:** tier, then active months, then README.md polish-days, all descending; when the commits API can't be fetched, demote to `(pushed_at recency × stars)` and mark the row `⚠️`.
 
 **VERIFY:** Output shows a markdown table where the top rows are ≥🔧 iterated tier, not merely the highest-star repos. Cache lands at `~/.cache/oss-finder/repos-{slug}.json`.
 
@@ -193,7 +196,7 @@ When `gh search code` rate-limits (30 req/min hard cap, NOT raised by paid plans
 - MUST run Step 0 (`scripts/gh_pool.py --check`) before any backend or script; on `SETUP NEEDED`, MUST stop and ask the user to set up the PAT pool / `gh auth login` instead of searching without it. When Step 0 lists `gh-profile` profiles, MUST run every inline `gh` command as `gh-profile <profile> gh ...`.
 - MUST launch GH-API/GH-WEB/GREP-APP/PAT-POOL in parallel (async) at the start of an exhaustive discovery request, union their results, and report each backend's raw count before any candidate table.
 - MUST NOT silent-skip a backend whose key/cookie/auth is missing — tell the user what is missing and collect it.
-- MUST use authenticated `gh` (5000 req/h vs 60 anonymous) and collapse same-UTC-day commits to 1 polish day.
+- MUST use authenticated `gh` (5000 req/h vs 60 anonymous) and collapse same-UTC-day commits to 1 polish day and same-UTC-month polish days to 1 active month.
 - MUST include 0-star results in the candidate pool.
 - MUST run the bundled scripts — do NOT inline `gh api` loops in conversation when the candidate set > 5.
 - SHOULD include 中文 / 한국어 variants when the topic has cross-lingual community presence.

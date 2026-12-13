@@ -113,6 +113,7 @@ class Candidate:
     topics: list[str] = field(default_factory=list)
     commits: list[dict] = field(default_factory=list)
     unique_days: int = 0
+    active_months: int = 0
     total_commits: int = 0
     days_span: int = 0
     unique_authors: int = 0
@@ -295,8 +296,8 @@ def print_report(data: dict, top: int):
         print(f"Filters: {', '.join(filter_bits)}")
     print(f"Total candidates inspected: {len(data['candidates'])}\n")
 
-    print("| Tier | Days | Commits | Span(d) | Authors | ★ | Repo | Lang | Updated |")
-    print("|---|---|---|---|---|---|---|---|---|")
+    print("| Tier | Days | Months | Commits | Span(d) | Authors | ★ | Repo | Lang | Updated |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for c in cands:
         tier_emoji = {
             "battle-tested": "🏆",
@@ -308,7 +309,7 @@ def print_report(data: dict, top: int):
         updated = (c.get("pushed_at") or "")[:10]
         fallback_marker = "⚠️" if c.get("fallback_used") else ""
         print(
-            f"| {tier_emoji}{fallback_marker} {c['tier']} | {c['unique_days']} | "
+            f"| {tier_emoji}{fallback_marker} {c['tier']} | {c['unique_days']} | {c['active_months']} | "
             f"{c['total_commits']} | {c['days_span']} | {c['unique_authors']} | "
             f"{c['stars']} | {repo_link} | {c['language'] or '-'} | {updated} |"
         )
@@ -322,7 +323,7 @@ def print_report(data: dict, top: int):
             print(f"   Topics: {', '.join(c['topics'][:8])}")
         if c["commits"]:
             print(f"   First README edit: {c['first_commit']}  →  Last: {c['last_commit']}")
-            print(f"   {c['unique_days']} polish days across {c['days_span']}d "
+            print(f"   {c['unique_days']} polish days in {c['active_months']} active months across {c['days_span']}d "
                   f"({c['unique_authors']} author{'s' if c['unique_authors']!=1 else ''})")
         else:
             print(f"   ⚠️ README commit history unavailable — ranked via stars + pushed_at only")

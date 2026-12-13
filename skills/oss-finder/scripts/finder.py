@@ -96,6 +96,7 @@ class Candidate:
     pushed_at: str = ""
     commits: list[dict] = field(default_factory=list)
     unique_days: int = 0
+    active_months: int = 0
     total_commits: int = 0
     days_span: int = 0
     unique_authors: int = 0
@@ -286,8 +287,8 @@ def print_report(data: dict, top: int):
     print(f"Variants: {data['variants']}")
     print(f"Total candidates inspected: {len(data['candidates'])}\n")
 
-    print("| Tier | Days | Commits | Span(d) | Authors | ★ | Repo | Path | Lang |")
-    print("|---|---|---|---|---|---|---|---|---|")
+    print("| Tier | Days | Months | Commits | Span(d) | Authors | ★ | Repo | Path | Lang |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for c in cands:
         tier_emoji = {
             "battle-tested": "🏆",
@@ -298,7 +299,7 @@ def print_report(data: dict, top: int):
         repo_link = f"[{c['full_name']}]({c['html_url']})"
         path_short = c["path"] if len(c["path"]) < 50 else "..." + c["path"][-47:]
         print(
-            f"| {tier_emoji} {c['tier']} | {c['unique_days']} | {c['total_commits']} | "
+            f"| {tier_emoji} {c['tier']} | {c['unique_days']} | {c['active_months']} | {c['total_commits']} | "
             f"{c['days_span']} | {c['unique_authors']} | {c['stars']} | "
             f"{repo_link} | `{path_short}` | {c['language'] or '-'} |"
         )
@@ -309,7 +310,7 @@ def print_report(data: dict, top: int):
         if c['description']:
             print(f"   {c['description']}")
         print(f"   First edit: {c['first_commit']}  →  Last: {c['last_commit']}")
-        print(f"   {c['unique_days']} polish days across {c['days_span']}d "
+        print(f"   {c['unique_days']} polish days in {c['active_months']} active months across {c['days_span']}d "
               f"({c['unique_authors']} author{'s' if c['unique_authors']!=1 else ''})")
 
 
