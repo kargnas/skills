@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
 """
 oss-finder/scripts/finder.py
-Search GitHub for SKILL.md files matching a topic, rank by polish-day count.
+Search GitHub for SKILL.md files matching a topic, rank by SKILL.md polish
+(see polish.py).
 (SKILL.md-targeted entrypoint of the oss-finder search toolkit; the skill-finder
 skill delegates its GitHub-wide sweep here, then applies skill-specific gates.)
-
-Polish day = unique YYYY-MM-DD on which SKILL.md was committed.
-Same-day burst commits collapse to 1 polish day to avoid AI-generated
-"30 commits in one hour" noise.
 """
 from __future__ import annotations
 
@@ -26,6 +23,7 @@ from pathlib import Path
 # is mandatory, see gh_pool.require_pats().
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gh_pool  # noqa: E402
+import polish  # noqa: E402
 
 CACHE_DIR = Path.home() / ".cache" / "oss-finder"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -108,29 +106,9 @@ class Candidate:
     def compute_polish(self):
         if not self.commits:
             return
-        days = sorted({c["date"][:10] for c in self.commits})
-        self.unique_days = len(days)
         self.total_commits = len(self.commits)
         self.unique_authors = len({c["author"] for c in self.commits if c["author"]})
-        self.first_commit = days[0]
-        self.last_commit = days[-1]
-        try:
-            d1 = datetime.fromisoformat(days[0])
-            d2 = datetime.fromisoformat(days[-1])
-            self.days_span = (d2 - d1).days
-        except Exception:
-            self.days_span = 0
-        if self.unique_days >= 16:
-            self.tier = "battle-tested"
-        elif self.unique_days >= 6:
-            self.tier = "well-polished"
-        elif self.unique_days >= 2:
-            self.tier = "iterated"
-        else:
-            self.tier = "drive-by"
-
-
-TIER_RANK = {"battle-tested": 3, "well-polished": 2, "iterated": 1, "drive-by": 0}
+        vars(self).update(polish.polish_stats([c["date"] for c in self.commits]))
 
 
 def topic_match_score(text: str, query_terms: list[str]) -> int:
@@ -284,14 +262,7 @@ def main():
 
     # Phase 4: rank
     print(f"[4/4] ranking...", file=sys.stderr)
-    cands.sort(
-        key=lambda c: (
-            TIER_RANK.get(c.tier, 0),
-            c.unique_days,
-            c.stars,
-        ),
-        reverse=True,
-    )
+    cands.sort(key=polish.rank_key, reverse=True)
 
     data = {
         "query": args.query,
