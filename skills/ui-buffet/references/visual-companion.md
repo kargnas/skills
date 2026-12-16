@@ -111,7 +111,7 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
 </section>
 ```
 
-Pass `event` to `toggleSelect`: a click inside `.card-image` tries the mockup and leaves the pick alone, so the user can try every mockup before picking one by its `.card-body`. The helper marks this on every card in a question block: it tags `.card-image` as try-only, and turns `.card-body` into the pick row with a radio and a bar that says whether the card is picked. Keep the top-left corner of `.card-image` free for the tag, and draw no radio, picked mark, or pick button of your own.
+Pass `event` to `toggleSelect`: a click inside `.card-image` tries the mockup and leaves the pick alone, so the user can try every mockup before picking one by its `.card-body`. The helper marks this on every card in a question block, and styles the marks itself, so full documents get them too: it tags `.card-image` as try-only, and turns `.card-body` into the pick row with a radio and a bar that says whether the card is picked. Keep the top-left corner of `.card-image` free for the tag, and draw no radio, picked mark, or pick button of your own.
 
 ## Cards Drawn by Subagents
 

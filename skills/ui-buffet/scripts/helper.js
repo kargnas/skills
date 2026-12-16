@@ -274,6 +274,27 @@
     return el;
   }
 
+  // A full-document screen gets this script but not the frame's CSS, so the pick row brings its own
+  // look. Colors use the frame's variables with fallbacks, and never --accent: many design systems
+  // use that name for a background.
+  const PICK_ROW_CSS = `
+    [data-question] .card { display: flex; flex-direction: column; }
+    [data-question] .card-image { position: relative; }
+    [data-question] .card-body { flex: 1; position: relative; padding: 1rem 1rem 3.25rem 2.6rem; cursor: pointer; transition: background 0.15s ease; }
+    [data-question] .card-body::before { content: ''; position: absolute; left: 1rem; top: 1.4rem; box-sizing: border-box; width: 14px; height: 14px; border: 1px solid var(--text-secondary, #86868b); border-radius: 50%; }
+    [data-question] .cards[data-multiselect] .card-body::before { border-radius: 4px; }
+    [data-question] .card-body:hover, [data-question] .card.selected .card-body { background: var(--selected-bg, rgba(0, 113, 227, 0.1)); }
+    [data-question] .card-body:hover::before { border-color: var(--selected-border, #0071e3); }
+    [data-question] .card.selected .card-body::before { border: 4px solid var(--selected-border, #0071e3); }
+    [data-question] .card-body > .pick-bar { grid-area: auto; position: absolute; left: 0; right: 0; bottom: 0; padding: 0.4rem 1rem; border-top: 1px solid var(--border, rgba(128, 128, 128, 0.35)); text-align: center; font-size: 0.8rem; color: var(--text-secondary, #86868b); }
+    .pick-bar .on { display: none; }
+    .card-body:hover .pick-bar { color: var(--selected-border, #0071e3); }
+    .card.selected .pick-bar { background: var(--selected-border, #0071e3); color: #fff; }
+    .card.selected .pick-bar .off { display: none; }
+    .card.selected .pick-bar .on { display: inline; }
+    .try-tag { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 1; pointer-events: none; padding: 0 0.4rem; border: 1px dashed var(--text-secondary, #86868b); border-radius: 6px; background: var(--bg-secondary, Canvas); color: var(--text-secondary, #86868b); font-size: 0.7rem; line-height: 1.5; }
+  `;
+
   // A card's mockup only tries, and its description box picks it. Each mockup gets a try-only tag,
   // and each description box ends with a bar that says whether the card is picked.
   function markCard(card) {
@@ -289,6 +310,11 @@
   // text choice list ends with a write-in answer, and each card block gets a comment box. Only these
   // two text fields carry a note: a mockup in a card can hold its own text boxes.
   function prepareChoiceLists() {
+    if (document.querySelector('[data-question] .cards')) {
+      const style = document.createElement('style');
+      style.textContent = PICK_ROW_CSS;
+      document.head.appendChild(style);
+    }
     document.querySelectorAll('[data-question] .options, [data-question] .cards').forEach((container) => {
       const multi = container.dataset.multiselect !== undefined;
       const cards = container.classList.contains('cards');

@@ -5,7 +5,8 @@
 # an event still picks or unpicks the card. Each choice list in a question block gets a hint that
 # names one pick or several, each text choice list ends with a write-in answer whose text is sent
 # while it is picked, and each card block gets a comment box. Each card's mockup gets a try-only
-# tag and its description box a bar that says whether the card is picked. Until the server acknowledges the
+# tag and its description box a bar that says whether the card is picked, styled by the helper
+# itself, because a full-document screen gets no frame CSS. Until the server acknowledges the
 # answers, the overlay of a lost connection stays off the page, before and after the send. When the
 # acknowledgement has not come 3 seconds after the send, the page shows the answers for the user to
 # paste, tells screen readers about the notice and the copy result, sends them again on reconnect,
@@ -122,7 +123,7 @@ function question(body, slug, kind, multiselect, choices) {
 // Runs helper.js on a page around `body`. Timers run only when a check runs them, and the clock moves
 // only when a check moves it. The old copy command fails unless a check says it works.
 function openPage(body, language, navigatorExtras = {}, copyCommandWorks = false) {
-  const run = { body, sent: [], sockets: [], timers: [], clock: 0, window: { ...window } };
+  const run = { body, head: new Node('head'), sent: [], sockets: [], timers: [], clock: 0, window: { ...window } };
   class Socket {
     static OPEN = 1;
     constructor() { this.readyState = Socket.OPEN; run.sockets.push(this); }
@@ -130,7 +131,7 @@ function openPage(body, language, navigatorExtras = {}, copyCommandWorks = false
     close() {}
   }
   const page = {
-    currentScript: null, readyState: 'complete', addEventListener: noop, getElementById: () => null, body,
+    currentScript: null, readyState: 'complete', addEventListener: noop, getElementById: () => null, body, head: run.head,
     createElement: (tag) => new Node(tag),
     querySelector: (selector) => body.querySelector(selector),
     querySelectorAll: (selector) => body.querySelectorAll(selector),
@@ -170,6 +171,8 @@ for (const [language, hints, own, comment, send, received, lost, marks] of [
   // The card in q3 has neither a mockup nor a description box, so marking it must not fail.
   const marks4 = [...marked.querySelectorAll('.try-tag'), ...marked.querySelectorAll('.pick-bar span')].map((node) => node.textContent).join('|');
   if (marks4 !== marks) fail(`${language}: the card's try-only tag and pick bar said ${marks4}`);
+  const styles = run.head.children.filter((node) => node.tagName === 'style' && node.textContent.includes('.pick-bar'));
+  if (styles.length !== 1) fail(`${language}: the helper added ${styles.length} pick row stylesheets, not one`);
   const { window: pageWindow, sent, sockets, timers, button } = run;
   lists.forEach((list, at) => {
     const siblings = list.parentNode.children;
