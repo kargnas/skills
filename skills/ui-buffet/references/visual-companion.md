@@ -88,7 +88,7 @@ Pass the project root as `--project-dir` so files land in `.agents/ai-tasks/ui-b
 
 ## Presenting Concepts
 
-Choose the presentation that makes the design decision clear: cards for compact comparisons, side-by-side mockups for layouts, or full-size screens for detailed inspection. Put all concepts in one screen file with in-page navigation (tabs, anchors, or scroll sections) so the user can inspect and revisit them before choosing: the server shows only the newest file, and answers sent from an earlier file no longer count. Write a new file only for a new iteration. Keep each concept's `data-choice` slug stable across views.
+Choose the presentation that makes the design decision clear: cards for compact comparisons, side-by-side mockups for layouts, or full-width cards for detailed inspection. Put all concepts in one screen file, every card shown at once in one scroll, so the user can compare and revisit them and picks one with a single click: the server shows only the newest file, and answers sent from an earlier file no longer count. Never hide concepts behind tabs, a carousel, or a one-at-a-time view: the user then clicks once to show a concept and again to pick it, and takes the first click for the pick. Write a new file only for a new iteration. Keep each concept's `data-choice` slug stable across screens.
 
 For a card comparison, place the mockup inside `.card-image` and the concept name and rationale in `.card-body`:
 
@@ -111,7 +111,7 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
 </section>
 ```
 
-Pass `event` to `toggleSelect`: a click inside `.card-image` tries the mockup and leaves the pick alone, so the user can try every mockup before picking one by its `.card-body`. The helper marks this on every card in a question block: it tags `.card-image` as try-only, and turns `.card-body` into the pick row with a radio and a bar that says whether the card is picked. Keep the top-left corner of `.card-image` free for the tag, and draw no radio, picked mark, or pick button of your own.
+Pass `event` to `toggleSelect`: a click inside `.card-image` tries the mockup and leaves the pick alone, so the user can try every mockup before picking one by its `.card-body`. The helper marks this on every card in a question block, and styles the marks itself, so full documents get them too: it tags `.card-image` as try-only, and turns `.card-body` into the pick row with a radio and a bar that says whether the card is picked. Keep the top-left corner of `.card-image` free for the tag, and draw no radio, picked mark, or pick button of your own.
 
 ## Cards Drawn by Subagents
 
