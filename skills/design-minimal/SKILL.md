@@ -3,7 +3,7 @@ name: design-minimal
 description: A default fallback design system for app UI and standalone HTML report pages, covering theme tokens, type and density scale, status colors, container-first responsive rules, anti-slop, and accessibility. Use when starting frontend work in a project with no existing design system, when asked to make a report.
 metadata:
   author: kargnas
-  version: "1.5.0"
+  version: "1.6.0"
   argument-hint: <file-or-pattern>
 ---
 
@@ -75,6 +75,11 @@ One status vocabulary for every component (badge, field, toast, chart):
 - live/streaming = emerald.
 - neutral, ok, and informative (beta, limited permission) = `text-muted-foreground`. Positive results (saved, approved, published) count as ok.
 - AI features and AI-generated content carry one marker everywhere, including their loading and notice states: the same icon from the project's icon set plus an `AI` label, with no extra color.
+
+### Icons
+
+- Navigation items, menu items, tabs, and buttons carry an icon from the project's icon set wherever one fits. The view's main action keeps its text label.
+- An icon-only button has an `aria-label` and a tooltip of the same text. Controls with a familiar glyph (close, more, copy, search) and settings most people leave at their default (theme, language) use one when they sit in a bar. The theme icon shows the current choice: monitor for System, sun for Light, moon for Dark.
 
 ### Density scale
 
