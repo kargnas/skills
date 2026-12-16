@@ -27,7 +27,7 @@ Some rules are optional. The first four rows are rules in this file that shape t
 - The type scale and `--shadow-card` from the `@theme` block in SKILL.md are plain custom properties on `:root` here. The two dark rules set `--shadow-card: none`.
 - `--font-sans` is Inter, then the Noto Sans family for the page's language, then system fonts. `--font-mono` is JetBrains Mono, then system monospace fonts. One Google Fonts stylesheet link loads weights 400, 500, and 600 of those families; the system fonts keep the page readable offline.
 - Icons are inline Lucide SVGs, `16px`, `stroke: currentColor`, with `aria-hidden`.
-- The theme selector is a `28×28` `relative touch-hit` button in the top bar that cycles System, Light, Dark. A script in `<head>` copies a stored `light` or `dark` choice to `data-theme` on `<html>` before first paint; System removes the attribute. Every storage call sits in `try`/`catch`.
+- The theme selector is a `28×28` `relative touch-hit` button in the top bar that cycles System, Light, Dark; a `data-choice` attribute on it picks which of its three SVGs CSS shows. A script in `<head>` copies a stored `light` or `dark` choice to `data-theme` on `<html>` before first paint; System removes the attribute. Every storage call sits in `try`/`catch`.
 - `<head>` holds `<meta name="viewport" content="width=device-width, initial-scale=1">`. `html` sets `-webkit-text-size-adjust: 100%`, because iOS enlarges text in landscape otherwise; an app gets this from Tailwind's Preflight. `img` and `video` get `max-width: 100%` and `height: auto`.
 
 SKILL.md writes sizes and colors as Tailwind names. In the page's CSS they read as follows.
