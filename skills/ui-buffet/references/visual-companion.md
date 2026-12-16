@@ -111,7 +111,7 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
 </section>
 ```
 
-Pass `event` to `toggleSelect`: a click inside `.card-image` tries the mockup and leaves the pick alone, so the user can try every mockup before picking one by its `.card-body`.
+Pass `event` to `toggleSelect`: a click inside `.card-image` tries the mockup and leaves the pick alone, so the user can try every mockup before picking one by its `.card-body`. The helper marks this on every card in a question block: it tags `.card-image` as try-only, and turns `.card-body` into the pick row with a radio and a bar that says whether the card is picked. Keep the top-left corner of `.card-image` free for the tag, and draw no radio, picked mark, or pick button of your own.
 
 ## Cards Drawn by Subagents
 
@@ -125,7 +125,7 @@ Before the subagents start, write three files:
 
 ```html
 <div class="card" data-choice="cN" onclick="toggleSelect(this, event)">
-  <div class="card-image"><div class="tokens cN-root"><!-- mockup --></div></div>
+  <div class="card-image"><div class="tokens cN-root"><!-- mockup; leave the top-left corner free for the helper's try-only tag --></div></div>
   <div class="card-body"><!-- letter and name (A for concept 1 through I for concept 9), explanation, badges, citation, Breaks, pros and cons --></div>
 </div>
 <style>/* every selector starts with .cN- or .cN-root */</style>

@@ -4,7 +4,8 @@
 # of the card picks it. A click on the picked card unpicks it, in single choice too. A call without
 # an event still picks or unpicks the card. Each choice list in a question block gets a hint that
 # names one pick or several, each text choice list ends with a write-in answer whose text is sent
-# while it is picked, and each card block gets a comment box. Until the server acknowledges the
+# while it is picked, and each card block gets a comment box. Each card's mockup gets a try-only
+# tag and its description box a bar that says whether the card is picked. Until the server acknowledges the
 # answers, the overlay of a lost connection stays off the page, before and after the send. When the
 # acknowledgement has not come 3 seconds after the send, the page shows the answers for the user to
 # paste, tells screen readers about the notice and the copy result, sends them again on reconnect,
@@ -144,15 +145,16 @@ function openPage(body, language, navigatorExtras = {}, copyCommandWorks = false
 }
 
 // Each .options or .cards list in a [data-question] block gets one hint just before it, in the
-// browser's language. Cards name the description, because a click in the mockup never unpicks.
+// browser's language. Cards name the description box, because a click in the mockup never picks, and
+// say so on a second line.
 // A card block says that writing in its comment box without a pick also answers. Each .options list
 // ends with a write-in answer: only its text picks it, in single choice it replaces the other
 // picks, and its text is sent as the block's note only while it is picked. Each .cards block gets
 // a comment box, so a concept pick can always carry a comment, even when a mockup holds its own
 // text box, and a mockup's text never goes out as the note.
-for (const [language, hints, own, comment, send, received, lost] of [
-  ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click a card description again to clear · or just write below', '◯ Pick one · click a card description again to clear · or just write below'], 'Write your own', 'Comments or anything to add', 'Send answers', 'Sent ✓', 'The connection to the server seems lost. Copy the answers below and paste them into your conversation with the agent.'],
-  ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨', '◯ 하나만 선택 · 카드 설명을 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨'], '직접 입력', '의견이나 덧붙일 말', '답변 보내기', '보냈습니다 ✓', '서버 연결이 끊긴 것 같습니다. 아래 답변을 복사해 에이전트와 나누는 대화에 직접 붙여넣어 주세요.'],
+for (const [language, hints, own, comment, send, received, lost, marks] of [
+  ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click a description box to pick, again to clear · or just write below\n※ The mockup area is for trying only; clicking it never picks', '◯ Pick one · click a description box to pick, again to clear · or just write below\n※ The mockup area is for trying only; clicking it never picks'], 'Write your own', 'Comments or anything to add', 'Send answers', 'Sent ✓', 'The connection to the server seems lost. Copy the answers below and paste them into your conversation with the agent.', 'Try only|Pick this concept|✓ Picked · click again to clear'],
+  ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 설명 상자를 누르면 선택, 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨\n※ 목업 영역은 체험용이며 눌러도 선택되지 않습니다', '◯ 하나만 선택 · 설명 상자를 누르면 선택, 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨\n※ 목업 영역은 체험용이며 눌러도 선택되지 않습니다'], '직접 입력', '의견이나 덧붙일 말', '답변 보내기', '보냈습니다 ✓', '서버 연결이 끊긴 것 같습니다. 아래 답변을 복사해 에이전트와 나누는 대화에 직접 붙여넣어 주세요.', '체험 전용|이 시안 선택|✓ 선택됨 · 다시 누르면 해제'],
 ]) {
   const body = new Node('body');
   const lists = [
@@ -161,8 +163,13 @@ for (const [language, hints, own, comment, send, received, lost] of [
     question(body, 'q3', 'cards', false, ['e']),
     question(body, 'q4', 'cards', false, ['f']),
   ];
-  const mockup = add('textarea', '', add('div', 'card-image', lists[3].children[0]));
+  const marked = lists[3].children[0];
+  const mockup = add('textarea', '', add('div', 'card-image', marked));
+  add('div', 'card-body', marked);
   const run = openPage(body, language);
+  // The card in q3 has neither a mockup nor a description box, so marking it must not fail.
+  const marks4 = [...marked.querySelectorAll('.try-tag'), ...marked.querySelectorAll('.pick-bar span')].map((node) => node.textContent).join('|');
+  if (marks4 !== marks) fail(`${language}: the card's try-only tag and pick bar said ${marks4}`);
   const { window: pageWindow, sent, sockets, timers, button } = run;
   lists.forEach((list, at) => {
     const siblings = list.parentNode.children;
