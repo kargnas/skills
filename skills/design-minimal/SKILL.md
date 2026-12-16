@@ -76,6 +76,11 @@ One status vocabulary for every component (badge, field, toast, chart):
 - neutral, ok, and informative (beta, limited permission) = `text-muted-foreground`. Positive results (saved, approved, published) count as ok.
 - AI features and AI-generated content carry one marker everywhere, including their loading and notice states: the same icon from the project's icon set plus an `AI` label, with no extra color.
 
+### Icons
+
+- Navigation items, menu items, tabs, and buttons carry an icon from the project's icon set wherever one fits. The view's main action keeps its text label.
+- In a bar, a control most people leave at its default (theme, language) or one with a familiar glyph (close, more, copy, search) is an icon-only button with an `aria-label` and a tooltip of the same text. The theme button's icon shows the current choice: monitor for System, sun for Light, moon for Dark.
+
 ### Density scale
 
 - Padding: boxes/cards/bands use the SAME value on all four sides — large cards `p-4`, dense boards/list items `p-3` (shadcn `Card` default and `size="sm"`). Asymmetric padding only on small buttons/chips (and table cells `px-4 py-2`).

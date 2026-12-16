@@ -33,7 +33,7 @@ Counts, behavior, and copy limits per component. Tokens and spacing come from SK
 - A dismiss action (Close, Reset) next to the filled button uses `variant="secondary"`. In a full-width row, the two split 3:7 (dismiss : primary). Two secondary actions of equal weight split evenly.
 - `outline` pairs only with `outline`, never with a filled button. Use it when the same action repeats across a screen, such as row and card actions.
 - The label is a verb that predicts the result (`Create project`, not `Next`). One action keeps one word everywhere.
-- Add an icon to a button only when it adds meaning, and never on both sides of the label. Use an icon-only button only when space demands it, and give it an `aria-label`.
+- A button's icon sits on one side of the label, never both (SKILL.md, Icons).
 - A button row that overflows (translation, enlarged text) stacks vertically instead of truncating: `flex flex-wrap` with growing buttons.
 - A floating action button: one per screen, bottom right, clear of the bottom tab bar, in a color that never changes. Its label is short (`Write`, not `Post multiple items`) and may hide while the user scrolls down.
 - The main action of a form, flow step, or checkout sits at the end of its content and scrolls with it, at the same size under touch as with a mouse. No action is pinned to the bottom of the screen except the floating action button.
