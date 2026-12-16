@@ -152,14 +152,6 @@
 
   });
 
-  // A card's mockups sit under one wrapper in .card-image, and a click below that wrapper tries them.
-  // A click on .card-image or the wrapper picks the card here, on the way down, because mockup scripts
-  // often stop clicks at the wrapper. The card's own toggleSelect handles the rest of the card.
-  document.addEventListener('click', (e) => {
-    const image = e.target.closest('.card-image');
-    if (image && (e.target === image || e.target.parentNode === image)) window.toggleSelect(image.closest('.card'));
-  }, true);
-
   window.toggleSelect = function(el, event) {
     if (event && event.target.closest('.card-image')) return;
     const container = el.closest('.options') || el.closest('.cards');
@@ -177,8 +169,8 @@
   // server stores it, and the agent waiting in wait-answers.mjs continues with it.
   const ko = navigator.language.startsWith('ko');
   const t = ko
-    ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '목업 바깥을 누르면 선택, 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨', own: '직접 입력', comment: '의견이나 덧붙일 말', send: '답변 보내기', sending: '보내는 중…', sent: '보냈습니다 ✓', lost: '서버 연결이 끊긴 것 같습니다. 아래 답변을 복사해 에이전트와 나누는 대화에 직접 붙여넣어 주세요.', paste: '붙여넣을 답변', copy: '답변 복사', copied: '복사했습니다 ✓', copyByHand: '선택된 글을 ⌘C 또는 Ctrl+C로 복사해 주세요' }
-    : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click outside the mockup to pick, again to clear', write: 'or just write below', own: 'Write your own', comment: 'Comments or anything to add', send: 'Send answers', sending: 'Sending…', sent: 'Sent ✓', lost: 'The connection to the server seems lost. Copy the answers below and paste them into your conversation with the agent.', paste: 'Answers to paste', copy: 'Copy answers', copied: 'Copied ✓', copyByHand: 'Press ⌘C or Ctrl+C to copy the selected text' };
+    ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '설명 상자를 누르면 선택, 다시 누르면 해제', tryNote: '※ 목업 영역은 체험용이며 눌러도 선택되지 않습니다', tryTag: '체험 전용', pick: '이 시안 선택', picked: '✓ 선택됨 · 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨', own: '직접 입력', comment: '의견이나 덧붙일 말', send: '답변 보내기', sending: '보내는 중…', sent: '보냈습니다 ✓', lost: '서버 연결이 끊긴 것 같습니다. 아래 답변을 복사해 에이전트와 나누는 대화에 직접 붙여넣어 주세요.', paste: '붙여넣을 답변', copy: '답변 복사', copied: '복사했습니다 ✓', copyByHand: '선택된 글을 ⌘C 또는 Ctrl+C로 복사해 주세요' }
+    : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a description box to pick, again to clear', tryNote: '※ The mockup area is for trying only; clicking it never picks', tryTag: 'Try only', pick: 'Pick this concept', picked: '✓ Picked · click again to clear', write: 'or just write below', own: 'Write your own', comment: 'Comments or anything to add', send: 'Send answers', sending: 'Sending…', sent: 'Sent ✓', lost: 'The connection to the server seems lost. Copy the answers below and paste them into your conversation with the agent.', paste: 'Answers to paste', copy: 'Copy answers', copied: 'Copied ✓', copyByHand: 'Press ⌘C or Ctrl+C to copy the selected text' };
   // Self-styled like the tombstone, so buttons look the same on framed and full-document screens.
   const accentButtonStyle = 'border:0;border-radius:12px;background:var(--accent, #0071e3);color:#fff;font:inherit;font-weight:600;cursor:pointer';
   let sendButton = null;
@@ -275,6 +267,24 @@
     container.appendChild(option);
   }
 
+  function labelled(tag, className, text) {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.textContent = text;
+    return el;
+  }
+
+  // A card's mockup only tries, and its description box picks it. Each mockup gets a try-only tag,
+  // and each description box ends with a bar that says whether the card is picked.
+  function markCard(card) {
+    const image = card.querySelector('.card-image');
+    if (image) image.appendChild(labelled('span', 'try-tag', t.tryTag));
+    const bar = labelled('div', 'pick-bar', '');
+    bar.appendChild(labelled('span', 'off', t.pick));
+    bar.appendChild(labelled('span', 'on', t.picked));
+    card.querySelector('.card-body')?.appendChild(bar);
+  }
+
   // Says above each choice list whether it takes one pick or several, before the user clicks. Each
   // text choice list ends with a write-in answer, and each card block gets a comment box. Only these
   // two text fields carry a note: a mockup in a card can hold its own text boxes.
@@ -283,13 +293,14 @@
       const multi = container.dataset.multiselect !== undefined;
       const cards = container.classList.contains('cards');
       const hint = document.createElement('p');
-      hint.textContent = [multi ? t.any : t.one].concat(cards ? [t.clearCard, t.write] : t.clear).join(' · ');
-      hint.style.cssText = 'margin:0 0 0.5rem;font-size:0.85rem;color:var(--text-secondary, #6e6e73)';
+      hint.textContent = [multi ? t.any : t.one].concat(cards ? [t.clearCard, t.write] : t.clear).join(' · ') + (cards ? '\n' + t.tryNote : '');
+      hint.style.cssText = 'margin:0 0 0.5rem;font-size:0.85rem;color:var(--text-secondary, #6e6e73);white-space:pre-line';
       container.parentNode.insertBefore(hint, container);
       if (!cards) {
         addWriteIn(container);
         return;
       }
+      container.querySelectorAll('.card').forEach(markCard);
       const comment = document.createElement('textarea');
       comment.className = 'comment';
       comment.placeholder = t.comment;

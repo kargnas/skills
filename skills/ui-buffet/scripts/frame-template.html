@@ -135,16 +135,29 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
-      cursor: pointer;
       transition: all 0.15s ease;
     }
-    .card:hover:not(:has(.card-image > * > :hover)) { border-color: var(--accent); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-    :where(.card-image > * > *) { cursor: default; }
-    .card.selected { border-color: var(--selected-border); border-width: 2px; }
-    .card-image { background: var(--bg-tertiary); aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; }
-    .card-body { padding: 1rem; }
+    .card.selected { border-color: var(--selected-border); box-shadow: 0 0 0 1px var(--selected-border); }
+    .card-image { position: relative; background: var(--bg-tertiary); aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; }
+    .card-body { padding: 1rem; cursor: pointer; transition: background 0.15s ease; }
     .card-body h3 { margin-bottom: 0.25rem; }
     .card-body p { color: var(--text-secondary); font-size: 0.85rem; }
+
+    /* ===== PICK ROW (a card's description box picks it; helper.js adds .pick-bar and .try-tag) ===== */
+    [data-question] .card { display: flex; flex-direction: column; }
+    [data-question] .card-body { flex: 1; position: relative; padding: 1rem 1rem 3.25rem 2.6rem; }
+    [data-question] .card-body::before { content: ''; position: absolute; left: 1rem; top: 1.4rem; width: 14px; height: 14px; border: 1px solid var(--text-secondary); border-radius: 50%; }
+    [data-question] .cards[data-multiselect] .card-body::before { border-radius: 4px; }
+    [data-question] .card-body:hover, [data-question] .card.selected .card-body { background: var(--selected-bg); }
+    [data-question] .card-body:hover::before { border-color: var(--accent); }
+    [data-question] .card.selected .card-body::before { border: 4px solid var(--accent); }
+    .pick-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.4rem 1rem; border-top: 1px solid var(--border); text-align: center; font-size: 0.8rem; color: var(--text-secondary); }
+    .pick-bar .on { display: none; }
+    .card-body:hover .pick-bar { color: var(--accent); }
+    .card.selected .pick-bar { background: var(--accent); color: white; }
+    .card.selected .pick-bar .off { display: none; }
+    .card.selected .pick-bar .on { display: inline; }
+    .try-tag { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 1; pointer-events: none; padding: 0 0.4rem; border: 1px dashed var(--text-secondary); border-radius: 6px; background: var(--bg-secondary); color: var(--text-secondary); font-size: 0.7rem; }
 
     /* ===== QUESTIONS (free-text answer in a [data-question] block) ===== */
     /* Matches .option; 1rem text keeps phone browsers from zooming in when it gets focus. */

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Self-check for choice selection in helper.js: a click on a card's mockup, below the wrapper in
-# .card-image, tries the mockup and leaves the pick alone, in single and multiple choice, while a
-# click on .card-image, the wrapper, or the rest of the card picks it once, even when a mockup script
-# stops the click at the wrapper. A click on the picked card unpicks it, in single choice too. A call without
+# Self-check for choice selection in helper.js: a click inside a card's mockup (.card-image) tries
+# the mockup and leaves the pick alone, in single and multiple choice, while a click on the rest
+# of the card picks it. A click on the picked card unpicks it, in single choice too. A call without
 # an event still picks or unpicks the card. Each choice list in a question block gets a hint that
 # names one pick or several, each text choice list ends with a write-in answer whose text is sent
-# while it is picked, and each card block gets a comment box. Until the server acknowledges the
+# while it is picked, and each card block gets a comment box. Each card's mockup gets a try-only
+# tag and its description box a bar that says whether the card is picked. Until the server acknowledges the
 # answers, the overlay of a lost connection stays off the page, before and after the send. When the
 # acknowledgement has not come 3 seconds after the send, the page shows the answers for the user to
 # paste, tells screen readers about the notice and the copy result, sends them again on reconnect,
@@ -69,11 +69,7 @@ function add(tag, className, parent, data = {}) {
 }
 
 const window = { location: { protocol: 'http:', host: 'test', reload: noop }, sessionStorage: { getItem: () => null, setItem: noop }, addEventListener: noop };
-const captureClicks = [];
-const document = {
-  currentScript: null, readyState: 'loading', querySelector: () => null, querySelectorAll: () => [],
-  addEventListener: (type, listener, capture) => { if (type === 'click' && capture) captureClicks.push(listener); },
-};
+const document = { currentScript: null, readyState: 'loading', addEventListener: noop, querySelector: () => null, querySelectorAll: () => [] };
 class WebSocket { send() {} close() {} }
 const load = (overrides) => vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), vm.createContext({
   window, document, WebSocket, navigator: { language: 'en' }, setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0, console, ...overrides,
@@ -82,17 +78,9 @@ load({});
 
 function card(container, choice) {
   const root = add('div', 'card', container, { choice });
-  const image = add('div', 'card-image', root);
-  const stage = add('div', '', image);
-  return { root, image, stage, button: add('button', '', add('div', 'phone', stage)), body: add('div', 'card-body', root) };
+  return { root, button: add('button', '', add('div', 'card-image', root)), body: add('div', 'card-body', root) };
 }
-// A click reaches the document's capture listeners first, then the card's own handler unless a mockup
-// script stopped it on the way up.
-function click(part, root, stoppedInMockup = false) {
-  const event = { target: part };
-  captureClicks.forEach((listener) => listener(event));
-  if (!stoppedInMockup) window.toggleSelect(root, event);
-}
+const click = (part, root) => window.toggleSelect(root, { target: part });
 const picked = (...cards) => cards.filter((c) => c.root.classes.has('selected')).map((c) => c.root.dataset.choice).join(' ');
 
 const single = add('div', 'cards');
@@ -100,17 +88,6 @@ const [a, b] = [card(single, 'a'), card(single, 'b')];
 click(a.body, a.root);
 click(b.button, b.root);
 if (picked(a, b) !== 'a') fail(`a click in b's mockup changed the pick to: ${picked(a, b)}`);
-click(b.stage.children[0], b.root);
-if (picked(a, b) !== 'a') fail(`a click on b's mockup surface changed the pick to: ${picked(a, b)}`);
-click(b.stage, b.root);
-if (picked(a, b) !== 'b') fail(`a click on the wrapper around b's mockup did not pick b: ${picked(a, b)}`);
-click(a.image, a.root);
-if (picked(a, b) !== 'a') fail(`a click on a's mockup area did not pick a: ${picked(a, b)}`);
-click(b.stage, b.root, true);
-if (picked(a, b) !== 'b') fail(`a click on b's wrapper that its mockup script stopped did not pick b: ${picked(a, b)}`);
-click(b.button, b.root, true);
-if (picked(a, b) !== 'b') fail(`a click in b's mockup that its script stopped changed the pick to: ${picked(a, b)}`);
-click(a.image, a.root);
 click(b.body, b.root);
 if (picked(a, b) !== 'b') fail(`a click on b's text did not pick b: ${picked(a, b)}`);
 window.toggleSelect(a.root);
@@ -168,15 +145,16 @@ function openPage(body, language, navigatorExtras = {}, copyCommandWorks = false
 }
 
 // Each .options or .cards list in a [data-question] block gets one hint just before it, in the
-// browser's language. Cards say a click outside the mockup picks, because a click on the mockup never does.
+// browser's language. Cards name the description box, because a click in the mockup never picks, and
+// say so on a second line.
 // A card block says that writing in its comment box without a pick also answers. Each .options list
 // ends with a write-in answer: only its text picks it, in single choice it replaces the other
 // picks, and its text is sent as the block's note only while it is picked. Each .cards block gets
 // a comment box, so a concept pick can always carry a comment, even when a mockup holds its own
 // text box, and a mockup's text never goes out as the note.
-for (const [language, hints, own, comment, send, received, lost] of [
-  ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click outside the mockup to pick, again to clear · or just write below', '◯ Pick one · click outside the mockup to pick, again to clear · or just write below'], 'Write your own', 'Comments or anything to add', 'Send answers', 'Sent ✓', 'The connection to the server seems lost. Copy the answers below and paste them into your conversation with the agent.'],
-  ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 목업 바깥을 누르면 선택, 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨', '◯ 하나만 선택 · 목업 바깥을 누르면 선택, 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨'], '직접 입력', '의견이나 덧붙일 말', '답변 보내기', '보냈습니다 ✓', '서버 연결이 끊긴 것 같습니다. 아래 답변을 복사해 에이전트와 나누는 대화에 직접 붙여넣어 주세요.'],
+for (const [language, hints, own, comment, send, received, lost, marks] of [
+  ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click a description box to pick, again to clear · or just write below\n※ The mockup area is for trying only; clicking it never picks', '◯ Pick one · click a description box to pick, again to clear · or just write below\n※ The mockup area is for trying only; clicking it never picks'], 'Write your own', 'Comments or anything to add', 'Send answers', 'Sent ✓', 'The connection to the server seems lost. Copy the answers below and paste them into your conversation with the agent.', 'Try only|Pick this concept|✓ Picked · click again to clear'],
+  ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 설명 상자를 누르면 선택, 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨\n※ 목업 영역은 체험용이며 눌러도 선택되지 않습니다', '◯ 하나만 선택 · 설명 상자를 누르면 선택, 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨\n※ 목업 영역은 체험용이며 눌러도 선택되지 않습니다'], '직접 입력', '의견이나 덧붙일 말', '답변 보내기', '보냈습니다 ✓', '서버 연결이 끊긴 것 같습니다. 아래 답변을 복사해 에이전트와 나누는 대화에 직접 붙여넣어 주세요.', '체험 전용|이 시안 선택|✓ 선택됨 · 다시 누르면 해제'],
 ]) {
   const body = new Node('body');
   const lists = [
@@ -185,8 +163,13 @@ for (const [language, hints, own, comment, send, received, lost] of [
     question(body, 'q3', 'cards', false, ['e']),
     question(body, 'q4', 'cards', false, ['f']),
   ];
-  const mockup = add('textarea', '', add('div', 'card-image', lists[3].children[0]));
+  const marked = lists[3].children[0];
+  const mockup = add('textarea', '', add('div', 'card-image', marked));
+  add('div', 'card-body', marked);
   const run = openPage(body, language);
+  // The card in q3 has neither a mockup nor a description box, so marking it must not fail.
+  const marks4 = [...marked.querySelectorAll('.try-tag'), ...marked.querySelectorAll('.pick-bar span')].map((node) => node.textContent).join('|');
+  if (marks4 !== marks) fail(`${language}: the card's try-only tag and pick bar said ${marks4}`);
   const { window: pageWindow, sent, sockets, timers, button } = run;
   lists.forEach((list, at) => {
     const siblings = list.parentNode.children;

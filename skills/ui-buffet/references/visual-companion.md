@@ -100,7 +100,7 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
 <section class="section" data-question="concept">
   <div class="cards">
     <div class="card" data-choice="recommended" onclick="toggleSelect(this, event)">
-      <div class="card-image"><div><!-- mockup --></div></div>
+      <div class="card-image"><!-- mockup --></div>
       <div class="card-body">
         <h3>A. My recommendation</h3>
         <p>Why this fits our users</p>
@@ -111,7 +111,7 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
 </section>
 ```
 
-Pass `event` to `toggleSelect`. Put the mockups in one wrapper directly inside `.card-image`, and draw every mockup surface inside that wrapper, never as the wrapper itself. A click on a mockup tries it and leaves the pick alone, so the user can try every mockup first. A click anywhere else on the card picks it: on `.card-image`, on the wrapper around the mockups, or on `.card-body`. Only those places highlight the card on hover.
+Pass `event` to `toggleSelect`: a click inside `.card-image` tries the mockup and leaves the pick alone, so the user can try every mockup before picking one by its `.card-body`. The helper marks this on every card in a question block: it tags `.card-image` as try-only, and turns `.card-body` into the pick row with a radio and a bar that says whether the card is picked. Keep the top-left corner of `.card-image` free for the tag, and draw no radio, picked mark, or pick button of your own.
 
 ## Cards Drawn by Subagents
 
@@ -125,7 +125,7 @@ Before the subagents start, write three files:
 
 ```html
 <div class="card" data-choice="cN" onclick="toggleSelect(this, event)">
-  <div class="card-image"><div class="tokens cN-root"><!-- mockup --></div></div>
+  <div class="card-image"><div class="tokens cN-root"><!-- mockup; leave the top-left corner free for the helper's try-only tag --></div></div>
   <div class="card-body"><!-- letter and name (A for concept 1 through I for concept 9), explanation, badges, citation, Breaks, pros and cons --></div>
 </div>
 <style>/* every selector starts with .cN- or .cN-root */</style>
@@ -182,7 +182,7 @@ Put every `.cards` or `.options` container inside a `data-question` block; picks
 ```html
 <div class="cards">
   <div class="card" data-choice="slug" onclick="toggleSelect(this, event)">
-    <div class="card-image"><div><!-- mockup --></div></div>
+    <div class="card-image"><!-- mockup --></div>
     <div class="card-body"><h3>A. Name</h3><p>Description</p></div>
   </div>
 </div>
