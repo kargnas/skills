@@ -100,7 +100,7 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
 <section class="section" data-question="concept">
   <div class="cards">
     <div class="card" data-choice="recommended" onclick="toggleSelect(this, event)">
-      <div class="card-image"><!-- mockup --></div>
+      <div class="card-image"><div><!-- mockup --></div></div>
       <div class="card-body">
         <h3>A. My recommendation</h3>
         <p>Why this fits our users</p>
@@ -111,7 +111,7 @@ For a card comparison, place the mockup inside `.card-image` and the concept nam
 </section>
 ```
 
-Pass `event` to `toggleSelect`: a click inside `.card-image` tries the mockup and leaves the pick alone, so the user can try every mockup before picking one by its `.card-body`.
+Pass `event` to `toggleSelect`. Put the mockups in one wrapper directly inside `.card-image`, and draw every mockup surface inside that wrapper, never as the wrapper itself. A click on a mockup tries it and leaves the pick alone, so the user can try every mockup first. A click anywhere else on the card picks it: on `.card-image`, on the wrapper around the mockups, or on `.card-body`. Only those places highlight the card on hover.
 
 ## Cards Drawn by Subagents
 
@@ -182,7 +182,7 @@ Put every `.cards` or `.options` container inside a `data-question` block; picks
 ```html
 <div class="cards">
   <div class="card" data-choice="slug" onclick="toggleSelect(this, event)">
-    <div class="card-image"><!-- mockup --></div>
+    <div class="card-image"><div><!-- mockup --></div></div>
     <div class="card-body"><h3>A. Name</h3><p>Description</p></div>
   </div>
 </div>

@@ -138,7 +138,8 @@
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .card:hover:not(:has(.card-image > * > :hover)) { border-color: var(--accent); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    :where(.card-image > * > *) { cursor: default; }
     .card.selected { border-color: var(--selected-border); border-width: 2px; }
     .card-image { background: var(--bg-tertiary); aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; }
     .card-body { padding: 1rem; }
