@@ -137,14 +137,6 @@ Mac 앱이 네이티브 macOS 앱처럼 보이고 동작하게 만드는 디자�
 npx -y skills add kargnas/skills --skill design-native-mac-magpie
 ```
 
-### `design-native-both-floating-window`
-
-macOS와 Windows 데스크톱 양쪽에서 동작하는 반투명 Air-Float 플로팅 채팅 창 설계·구현 규칙입니다(모바일 제외). macOS Liquid Glass(`NSGlassEffectView`)·Vibrancy(`NSVisualEffectView`), Windows 투명 CSS 글래스·포그라운드 포커스 복원(`AttachThreadInput`+`SetForegroundWindow`), `CALayer` 스냅샷 브리지로 깜박임 없는 상단 크기 조정, 8방향 리사이즈·입력창 전용 접기/펼치기(RK4 스프링), 화면 밖 드래그 및 던져 넣기(throw-to-stash) 물리, 말풍선 ID·미리보기 안정성 및 도착 글라이드, 스크롤 앵커링·입력창 뒤 SVG 밴드 블러, 호버 외곽선·상단 드래그 바·비활성 커서·타임스탬프 디테일, 우측 데스크톱 사이드바(할 일 등) 부착 규칙과 실전 버그 기반 금지 목록을 담았습니다. 기술 무관 가이드(`guides/stack-agnostic.md`)와 Electron+React+CSS 레퍼런스 가이드(`guides/electron-react.md`) 두 갈래를 한 스킬 안에서 안내합니다.
-
-```bash
-npx -y skills add kargnas/skills --skill design-native-both-floating-window
-```
-
 ### `design-native-android-sangrak`
 
 Android 앱이 Luma에서 영감을 받은 모노크롬 디자인 시스템(단색 표면, 순수 검정 OLED 다크 모드, Pretendard 7단계 타이포, 반경 26dp 그룹 카드와 0.75dp 인셋 구분선, 행 전체 터치·TalkBack 노드, 잉크 체크 손잡이 스위치, 250dp 팝업 값 메뉴, 35dp 캡슐 버튼 알림, 상단 초록 토스트·하단 잉크 Undo 바, 언어·글꼴 배율 측정형 플로팅 캡슐 탭 바, 600dp 이상 폴더블 2-pane 레이아웃, 커밋 시점 전용 햅틱, 설정별 `Modified` 배지·초기화·Undo)을 따르게 만드는 규칙입니다. Jetpack Compose(`guides/compose.md`)와 Android Views/Hybrid(`guides/views.md`) 두 갈래를 모두 다루며, `R1–R34` 규칙 번호와 `scripts/check-colors.mjs`(WCAG 대비 + Light/Dark XML 토큰 대칭성 검사)를 제공합니다. 크로스 플랫폼 Material 3 Expressive·Apple HIG 스펙은 `design-mobile-native`, 웹·HTML 리포트는 `design-minimal`, macOS 앱은 `design-native-mac-magpie`가 맡습니다.
@@ -233,7 +225,6 @@ codex plugin add kargnas-skills@kargnas-plugins
 | [`ui-buffet`](skills/ui-buffet/) | Previews several UI/UX design concepts in the browser and builds the pick |
 | [`design-minimal`](skills/design-minimal/) | shadcn/ui·Tailwind CSS v4 기반 디자인 시스템 기본값, 컨테이너 기반 반응형 규칙, 영역별 비동기 로딩, 적용형 UX 법칙, 컴포넌트별 정책, 설정 화면 표준, UI 문구 규칙, CSS 전환 패턴 32개, 같은 디자인을 쓰는 HTML 리포트 페이지 규칙 |
 | [`design-native-mac-magpie`](skills/design-native-mac-magpie/) | magpie의 GUI 규칙에서 가져온 네이티브 macOS 앱 디자인 규칙(SwiftUI/AppKit, Tauri·Wails·Electron WebView), 차트 색·글자 대비 확인 스크립트 |
-| [`design-native-both-floating-window`](skills/design-native-both-floating-window/) | macOS·Windows 데스크톱 반투명 Air-Float 플로팅 채팅 창 규칙(Liquid Glass·Windows 대응·무깜박임 리사이즈·입력창 접기/펼치기·던져 넣기·스크롤/호버 디테일·우측 사이드바), 기술 무관 가이드와 Electron+React+CSS 가이드 |
 | [`design-native-android-sangrak`](skills/design-native-android-sangrak/) | Luma 기반 모노크롬 네이티브 Android 앱 디자인 규칙(Jetpack Compose, Android Views/Hybrid), 26dp 그룹 카드·폴더블 2-pane·커밋 햅틱·설정별 초기화·WCAG 대비 및 Light/Dark 토큰 검사 스크립트 |
 | [`design-mobile-native`](skills/design-mobile-native/) | 네이티브 iPhone·iPad(Liquid Glass)·Android(Material 3 Expressive) 앱 화면·플로우 설계 및 HIG/Material 준수 리뷰 가이드 |
 | [`report-long-work`](skills/report-long-work/) | 에이전트가 끝낸 작업을 노드 그래프, 검증 결과, 파괴적 작업 기록 이미지가 담긴 HTML 페이지로 보고 |
