@@ -1,6 +1,6 @@
 # SwiftUI and AppKit lane
 
-Native controls already follow most rules in SKILL.md. The work here is to keep that behavior and to add what AppKit doesn't give for free. Every API below type-checked with Swift 6.2.4 and the macOS 26.2 SDK for a macOS 14 target. APIs marked 15+ need macOS 15; wrap them in `if #available(macOS 15, *)` when the app supports macOS 14.
+Native controls already follow most rules in SKILL.md. The work here is to keep that behavior and to add what AppKit doesn't give for free. Every Swift API below type-checked with Swift 6.2.4 and the macOS 26.2 SDK (R34: Swift 6.3.3, macOS 26.5 SDK) for a macOS 14 target. APIs marked 15+ need macOS 15; wrap them in `if #available(macOS 15, *)` when the app supports macOS 14.
 
 ## Recipes by rule
 
@@ -39,6 +39,16 @@ Native controls already follow most rules in SKILL.md. The work here is to keep 
 | R31 | `.menuBarExtraStyle(.window)` sizes the panel to its content; keep the content's height from its content, within `.frame(minHeight:maxHeight:)`. Animate tab changes as in R16. |
 | R32 | A String Catalog (`Localizable.xcstrings`) with `String(localized:)` and string literals in `Text`. Test: read the catalog's JSON (`strings.<key>.localizations.<language>.stringUnit.value`) and fail when a supported language is missing or its placeholders (`%@`, `%lld`, `%1$@` …) differ from the source. |
 | R33 | Swift Testing or XCTest, run with `xcodebuild test`. |
+| R34 | `TextField`, `TextEditor`, `NSTextField`, and `NSTextView` already have the moves and deletes. MUST NOT give one of these keys to a `.keyboardShortcut`; an `.onKeyPress` or `NSEvent` monitor passes them on (`.ignored`, or the event itself) while `NSApp.keyWindow?.firstResponder is NSTextView`. ⌘A, ⌘C, ⌘X, ⌘V, ⌘Z, and ⇧⌘Z come from the Edit menu: keep SwiftUI's, with no empty `CommandGroup(replacing:)` for `.pasteboard`, `.undoRedo`, or `.textEditing`. An AppKit app that builds its menu in code adds Edit items for `undo:`, `redo:`, `cut:`, `copy:`, `paste:`, and `selectAll:`. MUST NOT change the bound text in `onChange` while the text view's `hasMarkedText()` is true. GPUI and other self-drawn fields: see [Self-drawn text fields](#self-drawn-text-fields). |
+
+## Self-drawn text fields
+
+A toolkit that draws its own fields gives them no macOS editing keys (R34). GPUI drops the command macOS names for a key and passes on only the keystroke, and its [input example](https://github.com/zed-industries/gpui/blob/main/crates/gpui/examples/input.rs) binds just Backspace, Delete, ←, →, Home, End, and ⌘A, ⌘C, ⌘X, ⌘V. So:
+
+- Bind every key in R34's table to an action, in the field's own key context, so it wins over app-wide bindings: `KeyBinding::new("cmd-up", MoveToStart, Some("TextInput"))`, `"cmd-backspace"`, `"alt-left"`, `"alt-shift-left"`, `"alt-delete"`, `"ctrl-k"`.
+- ⌘← and ⌘⌫ stop at the start of the wrapped line; ⌃A, ⌃E, and ⌃K use the paragraph. ⌥↑ steps one character back, then to the start of that paragraph, so a second press reaches the paragraph above; ⌥↓ mirrors it. Move and delete by whole characters (grapheme clusters), and find words with Unicode word boundaries, so Korean, Japanese, and emoji stay whole.
+- Keep an undo stack per field for ⌘Z and ⇧⌘Z.
+- Input methods: implement `EntityInputHandler` and pass it to `window.handle_input`. Return the composing range from `marked_text_range`: while it is set, GPUI sends every key to the input method first, ⌘ and ⌃ keys included.
 
 ## Verify
 
@@ -51,6 +61,7 @@ Run each line that applies to the change:
 | Both themes | Previews with `.preferredColorScheme(.light)` and `.dark`, or switch System Settings › Appearance |
 | Accessibility settings | By hand, in System Settings › Accessibility › Display: Increase contrast, Reduce transparency, Differentiate without color; and Reduce motion under Motion |
 | Custom colors | `node <this-skill-folder>/scripts/check-colors.mjs series …` and `text …` for each theme, with the background from [System colors](#system-colors-for-check-colors) when the view sits on a system background |
+| Editing keys (R34) | Run the app. In one single-line and one multi-line field, type `one two three` (two such lines in the multi-line one), put the caret inside `two`, and press each key in R34's table. Then type `한글` with a Korean input method and press ⌘←, ⌥⌫, and Return before the last syllable is finished: no letter is lost or doubled. Self-drawn fields also get a test per key (GPUI: `cx.simulate_keystrokes("cmd-up")`) |
 | Menu bar | Run the app; check the icon on a light and a dark menu bar, its tooltip, and the panel height on each tab |
 
 ## System colors for check-colors
