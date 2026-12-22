@@ -118,12 +118,13 @@ npx -y skills add kargnas/skills --skill design-minimal
 
 ### `design-native-mac-magpie`
 
-Mac 앱이 네이티브 macOS 앱처럼 보이고 동작하게 만드는 디자인 규칙입니다. 오픈소스 데스크톱 앱 [magpie](https://github.com/yetone/magpie)의 GUI 규칙 가운데 어느 Mac 앱에나 통하는 것만 골라 R1–R33 번호를 붙였습니다. magpie는 사용자 신고가 있을 때마다 규칙을 하나씩 쓰고 테스트로 고정해 온 앱입니다. SwiftUI/AppKit 앱과 WebView 앱(Tauri, Wails, Electron)을 모두 다룹니다. 프로젝트 파일을 보고 둘 중 어느 쪽인지 정한 뒤, 그쪽 안내서(`guides/swiftui.md`, `guides/webview.md`)의 구현 방법을 따릅니다.
+Mac 앱이 네이티브 macOS 앱처럼 보이고 동작하게 만드는 디자인 규칙입니다. 오픈소스 데스크톱 앱 [magpie](https://github.com/yetone/magpie)의 GUI 규칙 가운데 어느 Mac 앱에나 통하는 것만 골라 R1–R33 번호를 붙였습니다. magpie는 사용자 신고가 있을 때마다 규칙을 하나씩 쓰고 테스트로 고정해 온 앱입니다. 입력 창 편집 단축키 규칙(R34)만은 magpie가 아니라 macOS 기본 동작에서 가져왔습니다. SwiftUI/AppKit 앱과 WebView 앱(Tauri, Wails, Electron)을 모두 다루고, GPUI처럼 컨트롤을 직접 그리는 앱에는 SwiftUI/AppKit 쪽 규칙을 적용합니다. 프로젝트 파일을 보고 둘 중 어느 쪽인지 정한 뒤, 그쪽 안내서(`guides/swiftui.md`, `guides/webview.md`)의 구현 방법을 따릅니다.
 
 규칙은 다음을 다룹니다.
 
 - 커서: 컨트롤은 화살표, 손 모양은 링크에만 씁니다.
 - 선택: 내용은 선택하고 복사할 수 있고, 컨트롤은 선택되지 않습니다.
+- 입력 창: ⌘↑, ⌘⌫, ⌥← 같은 macOS 편집 단축키가 모두 동작하고, 한글을 조합하는 중에도 글자가 깨지지 않습니다.
 - 값 고르기: 웹 `<select>` 대신 팝업 버튼과 메뉴를 씁니다.
 - 글자 크기: AppKit에서 직접 잰 macOS 크기를 씁니다.
 - 설정 화면: 시스템 설정 방식의 설정 행과 Off/On 순서를 따릅니다.

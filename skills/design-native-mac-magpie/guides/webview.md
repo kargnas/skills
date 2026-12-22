@@ -8,7 +8,8 @@ For HTML, CSS, and JS shown as a desktop app window: Tauri, Wails, Electron, or 
 - [Chart palettes](#chart-palettes): default and color-blind series colors
 - [Components](#components): buttons, pop-up buttons, menus, fields, rows, sidebar, dialogs
 - [Motion](#motion)
-- [Behavior recipes](#behavior-recipes): R1–R3, R8, R9, and R17–R22 in a WebView
+- [Behavior recipes](#behavior-recipes): R1–R3, R8, R9, R17–R22, and R34 in a WebView
+- [Edit menu](#edit-menu): the native menu behind ⌘C, ⌘V, and ⌘Z
 - [Window chrome](#window-chrome): title bar, drag regions
 - [Platform differences](#platform-differences): Windows and Linux WebViews
 - [Verify](#verify)
@@ -146,13 +147,25 @@ Color-blind dash patterns by series index 0–6 (`stroke-dasharray`): solid, `8 
 | R2 | The base stylesheet's three `:where()` rules. They have no specificity, so a view's own rule (a list being sorted) still wins. |
 | R3 | One menu component (magpie: `openProtoMenu`) for every choice, with the keyboard handling in the Menu row. No `<select>` anywhere. |
 | R8 | One handler takes Back: the visible element marked `data-back`, else the header's back button, and runs its `onclick` with the user's event, so its unsaved-changes check runs. Mouse side buttons: Chromium (WebView2) sends `button` 3 and 4 and would also go back in its own history on `mouseup`, so cancel that; Mac WebKit sends them as `mousedown`, `mouseup`, and `auxclick`. Ignore Back under a dialog or menu. |
-| R9 | `keydown` for ⌘F / Ctrl+F calls `preventDefault()`, focuses the page's search field, and selects its text. In a browser tab (the same UI served on the web), leave the browser's own find alone. |
+| R9 | `keydown` for ⌘F (Ctrl+F off the Mac, where ⌃F moves the caret) calls `preventDefault()`, focuses the page's search field, and selects its text. In a browser tab (the same UI served on the web), leave the browser's own find alone. |
 | R17 | Scroll only inside the handler of the user's own scroll action or a scroll button. On a click, record the clicked element's `getBoundingClientRect().top`; after the update renders (`requestAnimationFrame`), scroll by the difference unless the user scrolled meanwhile. A view at its top stays at its top. When a click leaves the page shorter, keep a spacer at its foot until the user scrolls. |
 | R18 | Before measuring an auto-growing `textarea`, set its container's `min-height` to the current height; set the textarea to `height: auto`, read `scrollHeight`, set the height, then clear the `min-height`. |
 | R19 | Keep the browser's scroll anchoring on (`overflow-anchor: auto`). Around a redraw, remember `scrollTop`; afterwards undo only a move against the user's last scroll direction (the browser clamping to a briefly shorter page), never a move in the direction the user is scrolling. |
 | R20 | On `pointerover` and on each `wheel`, walk from the target up to the page scroller and add a `holds` class to every box that scrolls vertically and overflows (`scrollHeight > clientHeight`); CSS: `:where(.holds) { overscroll-behavior-y: contain; }`. A blanket `overscroll-behavior: contain` is wrong: Chromium holds the wheel in a contained box that doesn't overflow and in a sideways-only box (magpie's finding). Where `overscroll-behavior` is missing (Safari 15), cancel a wheel event that pushes past a `.holds` box's end. |
 | R21 | Listen to `visibilitychange` and the window's `focus`; skip a read under 15 s after the last one or while a field has focus, a dialog or menu is open, or an action runs. Compare the new data with the drawn data before redrawing, and render lists by key so rows that remain keep their nodes. |
 | R22 | A fixed capsule of two chevron buttons at the lower right, above sticky bars; a `ResizeObserver` on the page places it again when the page changes size. Load its script on the first scroll. |
+| R34 | `<input>`, `<textarea>`, and `contenteditable` already have the moves and deletes (⇧⌥↑ and ⇧⌥↓ select to the same column one paragraph away in both engines: leave that). Every `keydown` handler returns before `preventDefault()` when `e.isComposing \|\| e.keyCode === 229`; an app-wide one also returns when the key is in R34's table and the target is inside `input, textarea, [contenteditable]`. On the Mac, app shortcuts test `e.metaKey`, never `e.ctrlKey \|\| e.metaKey`, which also takes ⌃A, ⌃E, and ⌃K. MUST NOT set `value` between `compositionstart` and `compositionend`. ⌘A, ⌘C, ⌘X, ⌘V, ⌘Z, and ⇧⌘Z need the [Edit menu](#edit-menu). |
+
+## Edit menu
+
+On the Mac, ⌘A, ⌘C, ⌘X, ⌘V, ⌘Z, and ⇧⌘Z reach a WebView field through the app's Edit menu (R34). Tauri, Wails, and Electron add one while the app sets no menu of its own. A custom menu replaces it, so put Edit back:
+
+| Stack | Edit menu in a custom menu |
+|---|---|
+| [Tauri 2](https://v2.tauri.app/learn/window-menu/) | A submenu with the predefined items: `SubmenuBuilder::new(app, "Edit").undo().redo().separator().cut().copy().paste().select_all().build()?`. MUST NOT call `.enable_macos_default_menu(false)` without one. |
+| [Wails v2](https://v2.wails.io/docs/reference/menus) | `AppMenu.Append(menu.EditMenu())` when `runtime.GOOS == "darwin"` |
+| [Wails v3](https://v3.wails.io/features/menus/application/) | `menu.AddRole(application.EditMenu)` |
+| [Electron](https://www.electronjs.org/docs/latest/api/menu) | `{ role: 'editMenu' }` in the template. `Menu.setApplicationMenu(null)` removes the default menu. |
 
 ## Window chrome
 
@@ -183,6 +196,7 @@ Every translucent surface stays at least 92% opaque (R29), so turning blur off c
 | Languages | Run the suite once per supported language, switching the app's language before each run |
 | Widths | Windows at 1180 and 420 wide (`page.setViewportSize`) |
 | Clicks never scroll (R17) | A test that clicks each control on each page and asserts the page's `scrollTop` didn't change |
+| Editing keys (R34) | On a Mac, a test for one `<input>` and one `<textarea>`: put the caret in the middle, `page.keyboard.press('Meta+ArrowUp')`, `'Meta+Backspace'`, `'Alt+ArrowLeft'`, and so on, then assert `value`, `selectionStart`, and `selectionEnd`. Playwright has no app menu and no input method, so in the real shell also press ⌘A, ⌘C, ⌘V, and ⌘Z, and type `한글` with a Korean input method, pressing ⌘← and Return before the last syllable is finished |
 | Themes and motion | `page.emulateMedia({ colorScheme: 'dark' })`, `'light'`, and `{ reducedMotion: 'reduce' }` |
 | Colors | `node <this-skill-folder>/scripts/check-colors.mjs series …` and `text …` for each theme |
 | The real shell | Run the app once in Tauri, Wails, or Electron on each target OS: drag regions, traffic lights, and blur exist only there |

@@ -1,6 +1,6 @@
 ---
 name: design-native-mac-magpie
-description: "Design rules for Mac apps that should look and act like native macOS software, taken from the GUI rules of magpie (맥파이), an open-source desktop app that wrote each rule after a user report. Covers SwiftUI/AppKit apps and WebView apps (Tauri, Wails, Electron): arrow cursor on controls, selectable content but not chrome, pop-up buttons instead of web selects, macOS text sizes, System Settings-style rows, Off/On order, clicks and data loads that never move the scroll position, status shapes and color-blind-safe chart colors with a checker script, icon alignment, menu bar icons and panels, and Windows/Linux WebView differences. Triggers on 맥 앱, macOS 앱, 네이티브 앱 디자인, SwiftUI 화면, 메뉴바 앱, menu bar app, 데스크톱 앱 UI, magpie처럼. Websites, web app UI, and HTML report pages go to design-minimal."
+description: "Design rules for Mac apps that should look and act like native macOS software, taken from the GUI rules of magpie (맥파이), an open-source desktop app that wrote each rule after a user report. Covers SwiftUI/AppKit apps, WebView apps (Tauri, Wails, Electron), and apps that draw their own controls (GPUI): macOS editing keys in text fields, arrow cursor on controls, selectable content but not chrome, pop-up buttons instead of web selects, macOS text sizes, System Settings-style rows, Off/On order, clicks and data loads that never move the scroll position, status shapes and color-blind-safe chart colors with a checker script, icon alignment, menu bar icons and panels, and Windows/Linux WebView differences. Triggers on 맥 앱, macOS 앱, 네이티브 앱 디자인, SwiftUI 화면, 메뉴바 앱, menu bar app, 데스크톱 앱 UI, magpie처럼. Websites, web app UI, and HTML report pages go to design-minimal."
 metadata:
   upstream: "https://github.com/yetone/magpie (docs/code-standards.md GUI, docs/subsystems/gui-shell.md Shared UI rules, internal/gui/assets/app.css)"
   upstream-version: "531153f25045e445745a3f56ea69efa67ebc7f6c (2026-12-11)"
@@ -8,7 +8,7 @@ metadata:
 
 # Native Mac Design (from magpie)
 
-Rules for app windows that should feel like native macOS software. They come from [magpie](https://github.com/yetone/magpie) (MIT, Copyright (c) 2026 yetone), a Go + Wails desktop app whose UI runs in the system WebView. magpie wrote each rule after a user report and pins it with a test. This skill keeps the rules that hold for any Mac app and leaves out magpie's product features. Rule IDs (R1–R33) are stable: cite them in plans, reviews, and reports.
+Rules for app windows that should feel like native macOS software. They come from [magpie](https://github.com/yetone/magpie) (MIT, Copyright (c) 2026 yetone), a Go + Wails desktop app whose UI runs in the system WebView. magpie wrote each rule after a user report and pins it with a test. This skill keeps the rules that hold for any Mac app and leaves out magpie's product features. R34 is the exception: it comes from macOS, and magpie has no such rule. Rule IDs (R1–R34) are stable: cite them in plans, reviews, and reports.
 
 ## Relation to design-minimal
 
@@ -40,6 +40,7 @@ Take the first row of this table that matches:
 | The task changes both native screens and HTML screens | Both |
 | `.xcodeproj`, `.xcworkspace`, or `Package.swift`; the screen is SwiftUI or AppKit | SwiftUI/AppKit |
 | `tauri.conf.json*`, `wails.json`, or a `package.json` that names `electron`; or the screen is HTML inside a native shell | WebView |
+| The app draws its own controls (for example GPUI or egui) | SwiftUI/AppKit: build each rule with the toolkit's own API |
 | No match, and the project is a website or a web app (for example Next.js, Vite, Laravel) | None: STOP and use design-minimal |
 | No match, no project yet, and the request names SwiftUI or AppKit | SwiftUI/AppKit |
 | No match, no project yet, and the request names Tauri, Wails, or Electron | WebView |
@@ -130,6 +131,19 @@ Not run: {check → reason, or "none"}
 - **R8** MUST: A sub-page has a back control at the start of its toolbar (`‹ Parent`). ⌘[ and ⌘] (Alt+← and Alt+→ off the Mac), the mouse's back and forward side buttons, and Escape (when no field, editor, menu, or dialog takes it) run that same control, so its unsaved-changes check runs too.
 - **R9** MUST: ⌘F (Ctrl+F off the Mac) searches inside the app: it focuses the current page's search field and selects its text, or opens the app-wide search when the page has none. Over a dialog, it uses the dialog's search or does nothing.
 - **R10** MUST: Anything the user reorders by dragging also moves with Option+↑ and Option+↓ (Alt off the Mac) while it has focus.
+- **R34** MUST: Every text field, single-line or multi-line, supports the macOS editing keys:
+
+  | Keys | Action |
+  |---|---|
+  | ⌘← ⌘→, ⌘↑ ⌘↓ | Move to the start or end of the line, of the whole text |
+  | ⌥← ⌥→, ⌥↑ ⌥↓ | Move by word, by paragraph |
+  | ⇧ with any move above | Select up to there |
+  | ⌘⌫, ⌥⌫, ⌥⌦ | Delete to the start of the line, the word before, the word after |
+  | ⌘A, ⌘C, ⌘X, ⌘V, ⌘Z, ⇧⌘Z | Select all, copy, cut, paste, undo, redo |
+  | ⌃A ⌃E, ⌃K | Move to the start or end of the paragraph, delete to its end |
+  | ⌃B ⌃F ⌃P ⌃N, ⌃H ⌃D, ⌃T, ⌃Y | Move left, right, up, down; delete back, forward; swap two letters; paste what ⌃K deleted |
+
+  While a field has focus, no app shortcut takes these keys, R10's Option+↑ and Option+↓ included. While an input method composes text (Korean, Japanese, Chinese), no key handler acts and no code rewrites the field. System and WebView fields already have the moves and deletes, so the work is not to block them. An app that draws its own fields binds every key itself. Source: AppKit's `StandardKeyBinding.dict` and the standard Edit menu.
 
 ### Layout, type, and motion
 
