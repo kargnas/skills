@@ -17,7 +17,7 @@ from typing import Iterable
 
 
 # These patterns are deliberately high-precision. Broader semantic judgments stay
-# in the SKILL.md catalog scan instead of turning this gate into a noisy linter.
+# in the guides/ catalog scan instead of turning this gate into a noisy linter.
 PATTERNS: dict[str, tuple[tuple[str, re.Pattern[str]], ...]] = {
     "negative-parallelism": (
         (
