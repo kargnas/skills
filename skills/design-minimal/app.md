@@ -149,6 +149,29 @@ One decision rule per law plus the code smell that violates it. No theory — on
 - A one-shot animation (not a loading indicator) stays under 2s or offers a skip. Nothing flashes more than 3 times per second. Media doesn't autoplay by default; media that must autoplay starts muted, and sound that plays longer than 3s gets a pause, stop, or volume control.
 - Errors and status changes that appear in place are announced: `FieldError` has `role="alert"`, and other async results go in an `aria-live` region.
 
+## Explanations
+
+A screen explains itself with its controls; a sentence is the last resort. Before writing a description (under a title, a label, or a field), helper text, or a notice, find each fact in this table and build its device:
+
+| Fact | Device |
+|---|---|
+| Default value | The control shows it: an unchanged control holds it, an empty text field shows it as the placeholder, and a list of options marks it with a `Default` badge |
+| Optional or required | The `Optional` badge or `*` at the label ([app/components.md](app/components.md), Forms) |
+| Format, unit, fixed prefix | An example as the placeholder; the fixed part in an `InputGroupAddon` (`https://`, `sec`) |
+| Order, priority, fallback chain | Chips in an `<ol>`, numbered or joined by arrows, with the one in effect highlighted |
+| Several parallel facts (plans, scopes, limits) | A table or definition list, one row per fact |
+| A value the user copies (endpoint, key, command) | `font-mono` in a read-only field or code block with a copy button |
+| A condition or consequence the user must know before acting | `Alert` with a status icon (SKILL.md, Status colors) and one sentence |
+| State | A status icon and a 1-2 word badge |
+| What a state mark, icon, or button does, when its label can't say it | A `Tooltip` that says the current state and what a click does. It opens on hover and on keyboard focus (the trigger is focusable) and is the trigger's `aria-describedby`. Under touch the same text is one tap away: in the item's menu, or behind an info icon button. Never the only place for what the user must read to act (an error, a required step) |
+| What can be done with an item | Its actions in a `ContextMenu` (right-click, Shift+F10), and the same menu on the item's `…` button and on a touch long-press. Each action is a verb with its shortcut (Keyboard hints). One that can't run now stays in the menu, disabled, with its reason. A list with bulk selection follows [app/components.md](app/components.md) |
+| Detail few people need | An info icon button that opens a `Popover`, or a `Collapsible` |
+| Error, rate limit, expiry: anything that matters only once it happens | Nothing in advance. When it happens, the message shows where it happened (Errors in UX Laws) |
+
+- Text that stays holds one fact in one sentence. A second sentence is a second fact: give it a device, or say in the reply why it stays.
+- How the product is built (header names, internal paths, status codes, storage keys) shows only where the user types, picks, or copies that exact value.
+- Before calling a screen done, read every description, helper text, and notice once more against this table.
+
 ## UI Copy
 
 These rules hold in every language. A `한국어의 경우:` line adds the Korean form.
@@ -222,3 +245,6 @@ These rules hold in every language. A `한국어의 경우:` line adds the Korea
 | Outline Cancel next to a filled Save | `variant="secondary"` for the dismiss action |
 | Phone number split into three inputs | One field with auto-formatting |
 | A spinner alone through a long wait | Status line after 4s; determinate progress after 10s when the task reports it |
+| Helper text that chains facts (`Sent as a Bearer header. Leave empty if the server needs no key. Default: team key`) | One device per fact (Explanations): an `Optional` badge, the default as the placeholder, and nothing about how it is sent |
+| A paragraph under a section title that spells out an order, or the errors a user may hit later | Arrow-joined chips for the order; each error where and when it happens |
+| A line above a list that says what its items allow (`Rename, duplicate, or delete a template. The built-in one can't be deleted.`) | The item's `ContextMenu` and `…` menu, with Delete disabled and its reason on the built-in item |

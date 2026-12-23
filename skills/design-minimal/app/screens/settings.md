@@ -19,8 +19,8 @@ Phone and PC run the same components, routes, and markup:
 
 ## Rows
 
-- A row holds the label (`text-body` weight 500), a one-line description (`text-caption text-muted-foreground`), and the control at the right. Rows sit in boxes under sentence-case group titles.
-- The description ends with the default value whenever the setting has one: `Default: Auto`.
+- A row holds the label (`text-body` weight 500) and the control at the right. It gets a one-line description (`text-caption text-muted-foreground`) only when the label doesn't say what the setting does or the setting has a consequence. Rows sit in boxes under sentence-case group titles. Everything else a row or group would explain goes to a device from Explanations in app.md.
+- The control shows the default (Explanations in app.md), and a changed setting names it in its reset button's tooltip.
 - The control follows Selection controls in [../components.md](../components.md). Every change applies at once, and the screen has no Save button. A text field saves on blur and on Enter, and shows pending and saved states at the field (Feedback in app.md).
 - A setting that depends on another stays visible and disabled, and its description says how to enable it (`Turn on Notifications to change this`).
 - When the product stores some settings per device, those rows carry a `This device` badge, and the rest carry none.
@@ -28,7 +28,7 @@ Phone and PC run the same components, routes, and markup:
 ## Changed settings and reset
 
 - A setting that has a default is changed when the product has a stored value for it. Choosing the default through the control deletes the stored value, so a setting never stays changed while it shows its default. A setting without a default (Name, Email) is never changed and has no reset.
-- A changed setting shows a `Modified` status badge after its description, and a reset icon button between the description and the control, `gap-2` from the control:
+- A changed setting shows a `Modified` status badge at the end of its text column, and a reset icon button between the text column and the control, `gap-2` from the control:
   - `variant="ghost"`, 28×28, with `relative touch-hit` (Accessibility in SKILL.md).
   - The icon set's rotate-counterclockwise icon in `text-muted-foreground`. The button is not destructive, because Undo brings the value back.
   - `aria-label` and a tooltip with the same text: `Reset Language to default (Auto)`.
