@@ -1,9 +1,9 @@
 ---
 name: design-minimal
-description: A default fallback design system for app UI and standalone HTML report pages, covering theme tokens, type and density scale, status colors, container-first responsive rules, anti-slop, and accessibility. Use when starting frontend work in a project with no existing design system, when asked to make a report.
+description: A default fallback design system for app UI and standalone HTML report pages, covering theme tokens, type and density scale, status colors, container-first responsive rules, anti-slop, and accessibility. Use when starting frontend work in a project with no existing design system, when asked to make a report, or a page for a review or a decision.
 metadata:
   author: kargnas
-  version: "1.7.0"
+  version: "1.8.0"
   argument-hint: <file-or-pattern>
 ---
 
@@ -17,7 +17,7 @@ One design system for two kinds of output: app UI and report pages. This file ho
 |---|---|
 | App UI: building or editing screens, components, or flows inside a product, a report screen included | [app.md](app.md) |
 | A review or audit of web UI | [app.md](app.md), Review Preflight first; also [report.md](report.md) when the target is a report page |
-| Report page: one standalone HTML file that presents findings, an analysis, or a status to readers | [report.md](report.md) |
+| Report page: one standalone HTML file that presents findings, an analysis, a status, or a decision to make to readers | [report.md](report.md) |
 
 `app.md` says when to read these, and a report page never needs them: [`app/components.md`](app/components.md) for per-component counts, behavior, and copy limits; [`app/screens/settings.md`](app/screens/settings.md) for settings screens; [`app/legacy.md`](app/legacy.md) for Tailwind CSS v3 and older token names; the Transitions.dev guide [`app/transitions/GUIDE.md`](app/transitions/GUIDE.md) for transitions and motion tokens. `report.md` offers the report options as checkboxes, and a page reads only the checked ones: [`report/options/inline-translation.md`](report/options/inline-translation.md) and [`report/options/speaker-photos.md`](report/options/speaker-photos.md).
 
