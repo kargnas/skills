@@ -6,9 +6,9 @@ For HTML, CSS, and JS shown as a desktop app window: Tauri, Wails, Electron, or 
 
 - [Base stylesheet](#base-stylesheet): tokens, selection, cursor, focus ring
 - [Chart palettes](#chart-palettes): default and color-blind series colors
-- [Components](#components): buttons, pop-up buttons, menus, fields, rows, sidebar, dialogs
+- [Components](#components): buttons, pop-up buttons, menus, fields, rows, sidebar, dialogs, and R35's devices
 - [Motion](#motion)
-- [Behavior recipes](#behavior-recipes): R1–R3, R8, R9, R17–R22, and R34 in a WebView
+- [Behavior recipes](#behavior-recipes): R1–R3, R8, R9, R17–R22, R34, and R36 in a WebView
 - [Edit menu](#edit-menu): the native menu behind ⌘C, ⌘V, and ⌘Z
 - [Window chrome](#window-chrome): title bar, drag regions
 - [Platform differences](#platform-differences): Windows and Linux WebViews
@@ -126,8 +126,12 @@ Color-blind dash patterns by series index 0–6 (`stroke-dasharray`): solid, `8 
 | Sidebar | 212px wide (184px in a window under 860px), background `--bg`, a .5px `--line` right edge. Its edge drags it wider or narrower (an 8px handle, `cursor: col-resize`), and the handle is out of the Tab order, as a Mac split view's divider is. Group title 11px/500, `letter-spacing: .04em`, `--muted`. Items 30px high, padding 0 8px, radius 7px, `--text-body`, color `--fg-2`, gap 9px; hover `--pill`; chosen: background `--card` with `--seg-edge`, weight 500, icon in `--mark`. |
 | Dialog (R12) | `width: min(600px, 100%)`, radius 14px, background `--card`, `box-shadow: 0 0 0 1px var(--line), 0 24px 60px rgba(0,0,0,.32), 0 2px 8px rgba(0,0,0,.12)`. Header and footer bars min-height 48px, padding 0 18px, separated by `--line-2`; only the body scrolls (padding 14px 18px). Scrim `rgba(0,0,0,.28)` with `backdrop-filter: blur(8px) saturate(1.1)`. While it is open, the header and sidebar get `inert`. |
 | Confirmation | `width: min(420px, 100% - 32px)`, padding 22px, radius 14px, title `--text-title-3`, body `--fg-2` with line-height 1.6. |
-| Tooltip | Background `--fg`, color `--bg`, padding 3px 8px, radius 6px, `--text-small`/500, max-width 260px; appears with a 90ms opacity and 140ms transform transition. |
-| Badge | `--text-footnote`/600, padding 1px 5px, radius 4px, on a `-soft` background with the matching ink. |
+| Tooltip | Background `--fg`, color `--bg`, padding 3px 8px, radius 6px, `--text-small`/500, max-width 260px; appears with a 90ms opacity and 140ms transform transition. It shows on hover and on `:focus-visible`, beside or below its trigger and never over it, and the trigger names it in `aria-describedby` (R35). |
+| Badge | `--text-footnote`/600, padding 1px 5px, radius 4px, on a `-soft` background with the matching ink. Neutral (R35's `Optional`, after the name): `--pill` with `--muted`. |
+| Order chips (R35) | An `<ol>` of neutral Badges, gap 4px, joined by `›` in `--faint` (`aria-hidden`). The one in effect: `--accent-soft` with `--accent`. A unit or fixed prefix is a `--muted` label inside the field's box, beside the input. |
+| Notice box (R35) | Padding 8px 10px, radius 8px, background `--amber-soft`, `--red-soft`, or `--pill`. A 14px status icon in the matching ink on the first line (R28), then one sentence in `--fg`: light `--amber` and `--red` on their `-soft` pair measured 4.46:1 and 3.74:1, under R26 for text. No colored left edge (R23). |
+| Right-click menu (R35) | `contextmenu` on the row opens the Menu row's menu at the pointer (right-click and ⌃-click; Shift+F10 off the Mac), and the row's `…` icon button opens the same one. A command that can't run: `aria-disabled="true"`, name in `--faint`, its reason on a second line in `--text-small` `--muted`. It stays in the ↑↓ order, so a screen reader reads the reason. |
+| Info popover (R35) | An ⓘ icon button after the name opens the Menu row's surface with padding 10px 12px, `--text-small`, max-width 260px. Click or Enter opens it; Escape or a click outside closes it and returns focus. |
 | Status dot (R24) | 6px circle: idle `--faint`, good `--green`, waiting `--amber` (blinking once a second), failed `--red` with `mask: var(--x-mark); border-radius: 0; transform: scale(1.5)`. |
 | Scrollbars | Mac: 8px, thumb `--faint` with a 2px transparent border and `background-clip: padding-box`, radius 8px, hover `--muted`, no arrow buttons. Elsewhere: 10px with a 3px border. The page scroller keeps `overflow-y: scroll` and subtracts the measured bar width from its right padding, so content never shifts when the bar comes or goes. |
 
@@ -155,6 +159,7 @@ Color-blind dash patterns by series index 0–6 (`stroke-dasharray`): solid, `8 
 | R21 | Listen to `visibilitychange` and the window's `focus`; skip a read under 15 s after the last one or while a field has focus, a dialog or menu is open, or an action runs. Compare the new data with the drawn data before redrawing, and render lists by key so rows that remain keep their nodes. |
 | R22 | A fixed capsule of two chevron buttons at the lower right, above sticky bars; a `ResizeObserver` on the page places it again when the page changes size. Load its script on the first scroll. |
 | R34 | `<input>`, `<textarea>`, and `contenteditable` already have the moves and deletes (⇧⌥↑ and ⇧⌥↓ select to the same column one paragraph away in both engines: leave that). Every `keydown` handler returns before `preventDefault()` when `e.isComposing \|\| e.keyCode === 229`; an app-wide one also returns when the key is in R34's table and the target is inside `input, textarea, [contenteditable]`. On the Mac, app shortcuts test `e.metaKey`, never `e.ctrlKey \|\| e.metaKey`, which also takes ⌃A, ⌃E, and ⌃K. MUST NOT set `value` between `compositionstart` and `compositionend`. ⌘A, ⌘C, ⌘X, ⌘V, ⌘Z, and ⇧⌘Z need the [Edit menu](#edit-menu). |
+| R36 | Render a field's error under that field only while it holds, with `role="alert"`. The page has no standing text about errors that may come. |
 
 ## Edit menu
 
@@ -197,6 +202,7 @@ Every translucent surface stays at least 92% opaque (R29), so turning blur off c
 | Widths | Windows at 1180 and 420 wide (`page.setViewportSize`) |
 | Clicks never scroll (R17) | A test that clicks each control on each page and asserts the page's `scrollTop` didn't change |
 | Editing keys (R34) | On a Mac, a test for one `<input>` and one `<textarea>`: put the caret in the middle, `page.keyboard.press('Meta+ArrowUp')`, `'Meta+Backspace'`, `'Alt+ArrowLeft'`, and so on, then assert `value`, `selectionStart`, and `selectionEnd`. Playwright has no app menu and no input method, so in the real shell also press ⌘A, ⌘C, ⌘V, and ⌘Z, and type `한글` with a Korean input method, pressing ⌘← and Return before the last syllable is finished |
+| Explanations (R35, R36) | Read every sub-line, hint, and notice on the changed screens: each holds one fact in one sentence, and none repeats what a control already shows. Tab to each tooltip trigger and right-click each changed item |
 | Themes and motion | `page.emulateMedia({ colorScheme: 'dark' })`, `'light'`, and `{ reducedMotion: 'reduce' }` |
 | Colors | `node <this-skill-folder>/scripts/check-colors.mjs series …` and `text …` for each theme |
 | The real shell | Run the app once in Tauri, Wails, or Electron on each target OS: drag regions, traffic lights, and blur exist only there |

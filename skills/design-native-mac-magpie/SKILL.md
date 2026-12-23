@@ -8,7 +8,7 @@ metadata:
 
 # Native Mac Design (from magpie)
 
-Rules for app windows that should feel like native macOS software. They come from [magpie](https://github.com/yetone/magpie) (MIT, Copyright (c) 2026 yetone), a Go + Wails desktop app whose UI runs in the system WebView. magpie wrote each rule after a user report and pins it with a test. This skill keeps the rules that hold for any Mac app and leaves out magpie's product features. R34 is the exception: it comes from macOS, and magpie has no such rule. Rule IDs (R1–R34) are stable: cite them in plans, reviews, and reports.
+Rules for app windows that should feel like native macOS software. They come from [magpie](https://github.com/yetone/magpie) (MIT, Copyright (c) 2026 yetone), a Go + Wails desktop app whose UI runs in the system WebView. magpie wrote each rule after a user report and pins it with a test. This skill keeps the rules that hold for any Mac app and leaves out magpie's product features. R34–R36 are the exceptions, and magpie has no such rules: R34 comes from macOS, and R35 and R36 from a report on screens that explained themselves in sentences. Rule IDs (R1–R36) are stable: cite them in plans, reviews, and reports.
 
 ## Relation to design-minimal
 
@@ -19,6 +19,7 @@ design-minimal owns websites, web app UI, and HTML report pages. When both skill
 | Theme tokens, Fonts, Status colors, Density scale, the shadow rule, the `cursor-pointer` rule, press feedback | Replaced by this skill and its lane guide |
 | Keyboard hints (inline `<kbd>` badges) | Replaced: shortcuts show in the menu items that run them and in tooltips |
 | Touch rules (44px targets, `text-field`, `pointer-coarse` chrome, bottom bars) | Skipped, unless the same UI also ships as a website |
+| Explanations | Kept as R35 and R36; build each device with the lane guide |
 | Everything else (focus ring, i18n, Loading Scope, UX laws, UI Copy, the left-border and gradient bans, color never alone) | Kept |
 
 ## Procedure
@@ -125,7 +126,7 @@ Not run: {check → reason, or "none"}
 - **R2** MUST: Content can be selected and copied: values, messages, errors, hints, logs, code. Chrome cannot: buttons, labels, tabs, menus, navigation, grips. Text fields stay editable. Users paste errors into bug reports.
 - **R3** MUST: A choice of one value is a pop-up button (the current value and a chevron) that opens a menu. A list of commands is a menu, opened from a `…` button or a right-click. In a WebView, MUST NOT use `<select>`.
 - **R4** MUST: Two to four short exclusive options use a segmented control. A control with an off state puts Off (or Paused, Hide) first and On last, on the right, as a macOS switch does. Only a default Automatic may come before Off.
-- **R5** MUST: Settings are grouped rows, as in macOS System Settings. A row shows its name alone when the name says enough. It gets one short line under the name only when the name doesn't make the setting clear or the setting has a consequence. That line wraps; MUST NOT cut it with an ellipsis. Changes apply at once with no Save button, and a text setting saves on Enter and when focus leaves it. Language is one pop-up button that shows the current language.
+- **R5** MUST: Settings are grouped rows, as in macOS System Settings. A row shows its name alone when the name says enough. It gets one short line under the name only when the name doesn't make the setting clear or the setting has a consequence. That line holds one fact (R36) and wraps; MUST NOT cut it with an ellipsis. Changes apply at once with no Save button, and a text setting saves on Enter and when focus leaves it. Language is one pop-up button that shows the current language.
 - **R6** MUST: Rarely used options sit in an Advanced disclosure under their section. It opens by itself when a value inside differs from its default, and otherwise stays as the user left it.
 - **R7** MUST: A disclosure row opens and closes on a click anywhere on the row outside its own controls. A click that ends a text selection does nothing. The keyboard and screen readers use one real disclosure control.
 - **R8** MUST: A sub-page has a back control at the start of its toolbar (`‹ Parent`). ⌘[ and ⌘] (Alt+← and Alt+→ off the Mac), the mouse's back and forward side buttons, and Escape (when no field, editor, menu, or dialog takes it) run that same control, so its unsaved-changes check runs too.
@@ -144,6 +145,25 @@ Not run: {check → reason, or "none"}
   | ⌃B ⌃F ⌃P ⌃N, ⌃H ⌃D, ⌃T, ⌃Y | Move left, right, up, down; delete back, forward; swap two letters; paste what ⌃K deleted |
 
   While a field has focus, no app shortcut takes these keys, R10's Option+↑ and Option+↓ included. While an input method composes text (Korean, Japanese, Chinese), no key handler acts and no code rewrites the field. System and WebView fields already have the moves and deletes, so the work is not to block them. An app that draws its own fields binds every key itself. Source: AppKit's `StandardKeyBinding.dict` and the standard Edit menu.
+
+### Explanations
+
+- **R35** MUST: A screen explains itself with its controls; a sentence is the last resort. Before writing a line under a name, a hint, or a notice, give each fact its device:
+
+  | Fact | Device |
+  |---|---|
+  | Default value | The control's own value, or an empty field's placeholder |
+  | Optional | `Optional` as the field's placeholder, or after its name when the placeholder shows a default |
+  | Format, unit | An example as the placeholder; the unit as a label after the field |
+  | Order, priority, fallback chain | Chips in order, numbered or joined by arrows, with the one in effect marked |
+  | Several parallel facts | A table or grouped rows, one per fact |
+  | A condition or consequence to know before acting | A box with a status icon and one sentence |
+  | State | R24's shape and a short label |
+  | What a state mark, icon, or button does, when its name can't say it | Its tooltip: the current state and what a click does. A screen reader reads it too. Never the only place for text the user must read to act (R26) |
+  | What can be done with an item | R3's menu on a right-click, with the same commands on the item's `…` button, which the keyboard reaches. Each command names its action and shows its shortcut. One that can't run now stays, disabled, with its reason. Apple's context-menu guidance hides such commands and shortcuts; this rule shows them, because the menu is what explains the item |
+  | Detail few people need | An ⓘ button that opens a popover, or R6's disclosure |
+
+- **R36** MUST: Text that stays (an R5 line, a hint, a notice) holds one fact in one sentence. A second sentence gets a device from R35, or the reply says why it stays. Errors, limits, and expiry show when and where they happen, never as an explanation in advance. How the app is built (header names, internal paths, status codes) shows only where the user types, picks, or copies that value.
 
 ### Layout, type, and motion
 

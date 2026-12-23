@@ -99,7 +99,7 @@ npx -y skills add kargnas/skills --skill ui-buffet
 
 디자인 시스템이 없는 프로젝트의 프론트엔드 기본값입니다. 앱 화면과 단독 HTML 리포트 페이지가 같은 디자인을 쓰도록, 공통 규칙은 `SKILL.md`에 두고 용도별 규칙은 `app.md`와 `report.md`로 나눴습니다. 앱 화면에만 필요한 세부 파일은 `app/` 폴더에, 리포트 옵션은 `report/` 폴더에 있습니다. 공통 규칙에는 최신 shadcn/ui(Base UI, Mira 프리셋)와 Tailwind CSS v4 명명 규칙에 맞춘 테마 토큰, 타입·밀도 스케일, 상태 색, 컨테이너 쿼리 기반 반응형 규칙, 접근성 기준이 들어 있습니다. 기기별로 생기기 쉬운 실수를 막는 규칙도 있습니다. iOS 입력란 확대, 스크롤바·긴 문자열·그리드가 만드는 가로 스크롤, 노치 영역, 터치 노트북, 다크 모드의 기본 컨트롤 색, Windows 고대비 모드를 다룹니다.
 
-앱 화면 규칙은 URL 라우팅, 영역별 비동기 로딩, 테마·언어 기본값, UX 법칙과 CSS 전환 패턴 32개를 담았습니다. 터치 기기에서는 화면의 성격에 맞춰 두 방식 가운데 하나를 고르게 합니다. 하나는 컨트롤을 한 단계 키우고 보이지 않는 영역으로 터치 범위를 44px까지 넓히는 방식이고, 다른 하나는 주요 동작을 56px 하단 바로 옮기는 방식입니다. 배지, 대화상자, 버튼, 내비게이션, 선택 컨트롤, 날짜·시간 선택, 폼, 목록, 빈 화면에 적용하는 컴포넌트별 정책과 UI 문구 규칙도 들어 있으며, 한국어 UI에만 해당하는 규칙은 따로 표시했습니다. 목록의 항목을 체크해 한꺼번에 처리하는 화면 규칙도 있습니다. 아무 항목도 체크하지 않았을 때는 항목이 일반 링크처럼 동작해서 ⌘-click(Windows와 Linux에서는 Ctrl-click)으로 새 탭이 열립니다. 항목을 하나라도 체크한 뒤에는 ⌘/Ctrl-click으로 항목을 체크하거나 해제하고, Shift-click으로 범위를 체크합니다. 체크한 항목을 우클릭하면 체크한 항목 전체에 적용되는 메뉴가 열리고, 터치 기기에서는 길게 눌러 체크합니다. 설정 화면 표준도 있습니다. 폰과 PC가 같은 컴포넌트를 쓰고 넓으면 카테고리 목록과 설정을 나란히, 좁으면 한 단계씩 보여 주며, 맨 위에 검색이 있습니다. 바뀐 설정마다 `Modified` 표시와 기본값으로 되돌리는 버튼을 두고, 되돌리기는 설정 하나씩 Undo와 함께 바로 적용합니다. Tailwind CSS v3나 이전 토큰 이름을 쓰는 프로젝트를 위한 대응표도 함께 제공합니다. 리뷰 모드에서는 Vercel Web Interface Guidelines와 함께 `file:line` 형식으로 지적합니다.
+앱 화면 규칙은 URL 라우팅, 영역별 비동기 로딩, 테마·언어 기본값, UX 법칙과 CSS 전환 패턴 32개를 담았습니다. 터치 기기에서는 화면의 성격에 맞춰 두 방식 가운데 하나를 고르게 합니다. 하나는 컨트롤을 한 단계 키우고 보이지 않는 영역으로 터치 범위를 44px까지 넓히는 방식이고, 다른 하나는 주요 동작을 56px 하단 바로 옮기는 방식입니다. 배지, 대화상자, 버튼, 내비게이션, 선택 컨트롤, 날짜·시간 선택, 폼, 목록, 빈 화면에 적용하는 컴포넌트별 정책과 UI 문구 규칙도 들어 있으며, 한국어 UI에만 해당하는 규칙은 따로 표시했습니다. 화면의 설명을 문장으로 풀어 쓰는 대신 UI 장치로 전하는 규칙도 있습니다. 기본값은 컨트롤과 placeholder로, 우선순위는 화살표로 이은 칩으로, 아이콘과 상태 표시의 뜻은 툴팁으로, 항목에 할 수 있는 동작은 우클릭 메뉴와 `…` 메뉴로 보여 주고, 오류와 한도는 일어났을 때 그 자리에 보여 줍니다. 화면에 남기는 글은 한 문장에 한 가지 사실만 담습니다. 목록의 항목을 체크해 한꺼번에 처리하는 화면 규칙도 있습니다. 아무 항목도 체크하지 않았을 때는 항목이 일반 링크처럼 동작해서 ⌘-click(Windows와 Linux에서는 Ctrl-click)으로 새 탭이 열립니다. 항목을 하나라도 체크한 뒤에는 ⌘/Ctrl-click으로 항목을 체크하거나 해제하고, Shift-click으로 범위를 체크합니다. 체크한 항목을 우클릭하면 체크한 항목 전체에 적용되는 메뉴가 열리고, 터치 기기에서는 길게 눌러 체크합니다. 설정 화면 표준도 있습니다. 폰과 PC가 같은 컴포넌트를 쓰고 넓으면 카테고리 목록과 설정을 나란히, 좁으면 한 단계씩 보여 주며, 맨 위에 검색이 있습니다. 바뀐 설정마다 `Modified` 표시와 기본값으로 되돌리는 버튼을 두고, 되돌리기는 설정 하나씩 Undo와 함께 바로 적용합니다. Tailwind CSS v3나 이전 토큰 이름을 쓰는 프로젝트를 위한 대응표도 함께 제공합니다. 리뷰 모드에서는 Vercel Web Interface Guidelines와 함께 `file:line` 형식으로 지적합니다.
 
 리포트 페이지 규칙은 조사 결과나 분석을 사람이 읽는 HTML 파일 하나로 만들 때 적용합니다. shadcn이나 Tailwind 없이 같은 테마 토큰을 일반 CSS로 선언하는 방법, 작업에 참여하지 않은 독자가 한 번 읽고 이해하도록 섹션 구조를 내용에 맞게 추론하는 원칙, 수치·막대·타임라인·노드 그래프·표·배지·인용 블록의 모양, 넘치는 표·코드 블록·노드 그래프의 시각 단서(잘린 쪽 페이드·한 번 밀어 보여 주기·노드 그래프 미니맵), 기록과 발언과 추론을 구분하는 문구 규칙, 전달하기 전에 화면을 확인하는 절차를 담았습니다.
 
@@ -118,7 +118,7 @@ npx -y skills add kargnas/skills --skill design-minimal
 
 ### `design-native-mac-magpie`
 
-Mac 앱이 네이티브 macOS 앱처럼 보이고 동작하게 만드는 디자인 규칙입니다. 오픈소스 데스크톱 앱 [magpie](https://github.com/yetone/magpie)의 GUI 규칙 가운데 어느 Mac 앱에나 통하는 것만 골라 R1–R33 번호를 붙였습니다. magpie는 사용자 신고가 있을 때마다 규칙을 하나씩 쓰고 테스트로 고정해 온 앱입니다. 입력 창 편집 단축키 규칙(R34)만은 magpie가 아니라 macOS 기본 동작에서 가져왔습니다. SwiftUI/AppKit 앱과 WebView 앱(Tauri, Wails, Electron)을 모두 다루고, GPUI처럼 컨트롤을 직접 그리는 앱에는 SwiftUI/AppKit 쪽 규칙을 적용합니다. 프로젝트 파일을 보고 둘 중 어느 쪽인지 정한 뒤, 그쪽 안내서(`guides/swiftui.md`, `guides/webview.md`)의 구현 방법을 따릅니다.
+Mac 앱이 네이티브 macOS 앱처럼 보이고 동작하게 만드는 디자인 규칙입니다. 오픈소스 데스크톱 앱 [magpie](https://github.com/yetone/magpie)의 GUI 규칙 가운데 어느 Mac 앱에나 통하는 것만 골라 R1–R33 번호를 붙였습니다. magpie는 사용자 신고가 있을 때마다 규칙을 하나씩 쓰고 테스트로 고정해 온 앱입니다. 나머지 세 규칙은 magpie에서 온 것이 아닙니다. 입력 창 편집 단축키 규칙(R34)은 macOS 기본 동작에서 가져왔고, 화면의 설명을 글 대신 컨트롤로 전하는 규칙(R35, R36)은 설명 글이 길게 붙은 화면에 대한 사용자 신고에서 나왔습니다. SwiftUI/AppKit 앱과 WebView 앱(Tauri, Wails, Electron)을 모두 다루고, GPUI처럼 컨트롤을 직접 그리는 앱에는 SwiftUI/AppKit 쪽 규칙을 적용합니다. 프로젝트 파일을 보고 둘 중 어느 쪽인지 정한 뒤, 그쪽 안내서(`guides/swiftui.md`, `guides/webview.md`)의 구현 방법을 따릅니다.
 
 규칙은 다음을 다룹니다.
 
@@ -128,6 +128,7 @@ Mac 앱이 네이티브 macOS 앱처럼 보이고 동작하게 만드는 디자�
 - 값 고르기: 웹 `<select>` 대신 팝업 버튼과 메뉴를 씁니다.
 - 글자 크기: AppKit에서 직접 잰 macOS 크기를 씁니다.
 - 설정 화면: 시스템 설정 방식의 설정 행과 Off/On 순서를 따릅니다.
+- 설명: 기본값, 형식, 우선순위, 할 수 있는 동작을 문장 대신 placeholder, 칩, 툴팁, 우클릭 메뉴로 보여 주고, 남기는 글은 한 문장에 한 가지 사실만 담습니다.
 - 스크롤: 클릭, 입력, 데이터 도착이 스크롤 위치를 움직이지 않습니다.
 - 상태와 색: 상태는 색이 아니라 모양으로 구분하고, 차트 색은 색약을 고려합니다.
 - 그 밖: 아이콘 정렬, 메뉴 막대 아이콘과 패널, Windows·Linux WebView의 차이
@@ -224,7 +225,7 @@ codex plugin add kargnas-skills@kargnas-plugins
 | [`git-lore`](skills/git-lore/) | Captures, queries, and configures decision context in native Git trailers |
 | [`minimal-patch-with-subagents`](skills/minimal-patch-with-subagents/) | 병렬 서브에이전트 토론으로 확정된 버그의 최소·최저위험 패치 선택 |
 | [`ui-buffet`](skills/ui-buffet/) | Previews several UI/UX design concepts in the browser and builds the pick |
-| [`design-minimal`](skills/design-minimal/) | shadcn/ui·Tailwind CSS v4 기반 디자인 시스템 기본값, 컨테이너 기반 반응형 규칙, 영역별 비동기 로딩, 적용형 UX 법칙, 컴포넌트별 정책, 설정 화면 표준, UI 문구 규칙, CSS 전환 패턴 32개, 같은 디자인을 쓰는 HTML 리포트 페이지 규칙 |
+| [`design-minimal`](skills/design-minimal/) | shadcn/ui·Tailwind CSS v4 기반 디자인 시스템 기본값, 컨테이너 기반 반응형 규칙, 영역별 비동기 로딩, 적용형 UX 법칙, 컴포넌트별 정책, 설정 화면 표준, 설명을 글 대신 UI 장치로 전하는 규칙, UI 문구 규칙, CSS 전환 패턴 32개, 같은 디자인을 쓰는 HTML 리포트 페이지 규칙 |
 | [`design-native-mac-magpie`](skills/design-native-mac-magpie/) | magpie의 GUI 규칙에서 가져온 네이티브 macOS 앱 디자인 규칙(SwiftUI/AppKit, Tauri·Wails·Electron WebView), 차트 색·글자 대비 확인 스크립트 |
 | [`design-native-android-sangrak`](skills/design-native-android-sangrak/) | Luma 기반 모노크롬 네이티브 Android 앱 디자인 규칙(Jetpack Compose, Android Views/Hybrid), 26dp 그룹 카드·폴더블 2-pane·커밋 햅틱·설정별 초기화·WCAG 대비 및 Light/Dark 토큰 검사 스크립트 |
 | [`design-mobile-native`](skills/design-mobile-native/) | 네이티브 iPhone·iPad(Liquid Glass)·Android(Material 3 Expressive) 앱 화면·플로우 설계 및 HIG/Material 준수 리뷰 가이드 |

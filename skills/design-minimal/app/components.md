@@ -106,7 +106,7 @@ Then:
 
 - Required marks follow the majority. When 2/3 or more of the fields are required, mark only the optional ones (`Optional`); otherwise mark the required ones with `*`. One form uses one convention.
 - While a field shows an error, its helper text is hidden. A character counter appears only when there is a length limit.
-- A label is a noun phrase without a period, on one line (two at most). Helper text is an instruction (`Enter a 10-11 digit phone number`).
+- A label is a noun phrase without a period, on one line (two at most). Helper text is one instruction in one sentence (`Enter a 10-11 digit phone number`), written only when no device in Explanations (app.md) carries the fact.
 - Field checks (required, length, format) run on blur, as in UX Laws. Business and server rules run on submit.
 - Leaving a create or edit screen with changed input warns that the input will be lost. There is no warning when nothing changed or when drafts autosave.
 - Create and edit forms share one layout. When earlier answers add fields, or the form crowds a phone screen, split it into steps.
