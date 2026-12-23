@@ -26,6 +26,7 @@ The opening quotation mark of each quote sits in a `.sp` span. The photo is draw
 
 - `<id>` is an ASCII id, unique per person, such as `sp-dana-reyes` or `sp-p2`.
 - With inline translation, the span holds the opening mark in front of `.tq`: `<span class="sp sp-dana-reyes">“</span><span class="tq" …>…</span>”`.
+- The head of an Opinion block (report.md, Blocks) takes the person's `sp-<id>` class and shows `--photo` as its background, `center / cover`, in place of the person icon. The words in its bubble get no second photo.
 
 ## Style
 

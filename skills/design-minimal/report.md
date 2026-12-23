@@ -1,6 +1,6 @@
 # Report pages
 
-A report page presents findings, an analysis, or a status to readers who were not part of the work. It is one HTML file with no app shell, router, or build step. Every rule in SKILL.md applies. This file adds how to style the page without shadcn or Tailwind, and how to write it.
+A report page presents findings, an analysis, a status, or a decision to make to readers who were not part of the work. It is one HTML file with no app shell, router, or build step. Every rule in SKILL.md applies. This file adds how to style the page without shadcn or Tailwind, which device shows each kind of content, and how to write it.
 
 ## Options
 
@@ -13,7 +13,7 @@ Some rules are optional. The first four rows are rules in this file that shape t
 | Conclusion first | Open with the conclusion or what to do now, and title each section with its point | The request and other instructions give no structure | [Sections](#sections) |
 | Node graph | Draw linked parts and choices as node graphs | Parts of the content link to each other beyond a single chain or a hierarchy | [Node graph](#node-graph) |
 | Inline translation | Show quotes in the page's language, with the original in a tooltip | The page quotes words in a language other than the page's language | [`report/options/inline-translation.md`](report/options/inline-translation.md) |
-| Speaker photos | Put each speaker's photo before their quotes; the photos go inside the file | The page quotes people, and photos are available for more than half of them | [`report/options/speaker-photos.md`](report/options/speaker-photos.md) |
+| Speaker photos | Put each speaker's photo in their Opinion head and before their quotes; the photos go inside the file | The page quotes people, and photos are available for more than half of them | [`report/options/speaker-photos.md`](report/options/speaker-photos.md) |
 
 1. Before writing the page, check each row's "Offer when" against the content.
 2. When one or more options apply, MUST ask the user once, with one checkbox per applicable option, labeled with its checklist line and marked as recommended when the option is. Each checkbox's description shows in a line or two what the option would put on this page, made from this content, such as the actual head lines, section titles, or graph nodes. Put at most four checkboxes in one question, and ask all the questions together. Wait for the answer. Skip the question only when the request already says which options to use, or says to use none.
@@ -22,11 +22,11 @@ Some rules are optional. The first four rows are rules in this file that shape t
 
 ## Plain CSS
 
-- All CSS sits in one `<style>` block. The markup carries no inline style except the width of a bar in a Bars block; page scripts may set runtime positions or scroll geometry (such as custom properties for a horizontal scroll thumb, a native scrollbar's height, or a checked option's tooltip) while the page runs. The page loads no CSS framework, utility-class runtime, or component library.
+- All CSS sits in one `<style>` block. The markup carries no inline style except the width of a bar and the position of a limit line in a Bars block; page scripts may set runtime positions or scroll geometry (such as custom properties for a horizontal scroll thumb, a native scrollbar's height, or a checked option's tooltip) while the page runs. The page loads no CSS framework, utility-class runtime, or component library.
 - The theme tokens keep their names and values from SKILL.md, declared as custom properties: light values and `color-scheme: light` on `:root`, dark values and `color-scheme: dark` on `:root:not([data-theme="light"])` inside `@media (prefers-color-scheme: dark)`, and the same dark values on `:root[data-theme="dark"]`. Only the tokens the page uses are declared.
 - The type scale and `--shadow-card` from the `@theme` block in SKILL.md are plain custom properties on `:root` here. The two dark rules set `--shadow-card: none`.
 - `--font-sans` is Inter, then the Noto Sans family for the page's language, then system fonts. `--font-mono` is JetBrains Mono, then system monospace fonts. One Google Fonts stylesheet link loads weights 400, 500, and 600 of those families; the system fonts keep the page readable offline.
-- Icons are inline Lucide SVGs, `16px`, `stroke: currentColor`, with `aria-hidden`.
+- Icons are inline Lucide SVGs, `16px` and `12px` inside a Badge, `stroke: currentColor`, with `aria-hidden`.
 - The theme selector is a `28×28` `relative touch-hit` button in the top bar that cycles System, Light, Dark; a `data-choice` attribute on it picks which of its three SVGs CSS shows. A script in `<head>` copies a stored `light` or `dark` choice to `data-theme` on `<html>` before first paint; System removes the attribute. Every storage call sits in `try`/`catch`.
 - `<head>` holds `<meta name="viewport" content="width=device-width, initial-scale=1">`. `html` sets `-webkit-text-size-adjust: 100%`, because iOS enlarges text in landscape otherwise; an app gets this from Tailwind's Preflight. `img` and `video` get `max-width: 100%` and `height: auto`.
 
@@ -49,12 +49,16 @@ SKILL.md writes sizes and colors as Tailwind names. In the page's CSS they read 
 | `relative touch-hit` | `position: relative` on the control, and the utility's `::before` rule as `.touch-hit::before` inside `@media (any-pointer: coarse)` |
 | The focus ring pair | `:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }` |
 
-SKILL.md names two status colors that the theme table gives no value for. A report page has no preset or palette to take them from, so it uses these:
+The theme table gives no value for two status colors and for the chart colors. A report page has no preset or palette to take them from, so it uses these:
 
 | Token | Light | Dark |
 |---|---|---|
 | `--destructive` (critical) | `oklch(0.577 0.245 27.325)` | `oklch(0.808 0.114 19.571)` |
 | `--warning` (amber) | `oklch(0.6 0.14 70)` | `oklch(0.78 0.14 80)` |
+| `--chart-2` (a chart's second series) | `oklch(0.6 0.1 195)` | `oklch(0.72 0.11 195)` |
+| `--chart-3` (a chart's third series) | `oklch(0.58 0.2 345)` | `oklch(0.7 0.17 345)` |
+
+A chart's first series is `primary`. The chart colors fill marks only, and text beside a mark stays `text-foreground` or `text-muted-foreground`.
 
 Radius is `8px` on cards, tables, and blocks, `6px` on controls, quotes, and code blocks, and `4px` on badges and inline code.
 
@@ -77,23 +81,61 @@ The reader was not part of the work. The page exists so that this reader underst
 
 The file contains no HTML comments, because they travel with it.
 
+## Visuals
+
+A report shows before it tells. Whatever has a shape is drawn: amounts, order, links, people, states, and screens. A sentence carries only what no device can, such as the reasoning that leads from one block to the next. Before writing a paragraph or a list of sentences, find each of its facts in this table and build the device from [Blocks](#blocks):
+
+| Content | Device |
+|---|---|
+| Amounts compared with each other, the parts of a total, or one share of a whole | Bars |
+| A value at several points in time | Line chart |
+| The figures the page rests on | Key figures, each with its change, target, or trend |
+| Options or items judged by the same criteria | Table with one column per option and a status icon in each verdict cell |
+| A choice the reader makes | Option cards. A choice whose options change other parts is also in the node graph |
+| Steps in a single chain | Steps |
+| Parts that block, feed, or branch into each other | Node graph, with that option checked |
+| Events on dates | Timeline |
+| The same measure in several cases, such as scenarios, segments, or periods | The same small device once per case, side by side and on one scale |
+| Positions on two measures, messages between actors in order, or amounts that split and merge along a flow | A diagram of that kind (quadrant, sequence, flow widths), drawn as a Node graph is: one inline SVG in its box, under its three rules, with its node, arrow, and label shapes |
+| What a person said or holds | Opinion |
+| A state, a level, or a verdict | A Badge with a status icon |
+| The kind of a thing, such as a cost, a risk, a person, a date, or a file | Its icon before the label |
+| A screen or a control that the page talks about | UI sketch, or a Figure when a screenshot exists |
+| A screenshot, photo, or scan that is evidence | Figure |
+| The sentence the reader must not miss: the decision asked for, a deadline, a blocker | Callout |
+
+- A device makes one point, and the `h2` or `h3` above it says that point. A second point is a second device.
+- With Conclusion first checked, the first section gives the answer as devices: a Callout with the conclusion or the decision asked for, then the Option cards or Key figures behind it.
+- Every section holds at least one device. Between two devices, text is at most one paragraph of three sentences or one list. Only a page that the request asks for as prose is exempt.
+- Color marks meaning. `primary` is the recommended, selected, or new thing, the status colors are states, and `--chart-2` and `--chart-3` are a chart's second and third series. A thing keeps its color, letter, and icon in every block. A mark carries its label where it is drawn, not in a legend.
+- A kind of thing has one icon everywhere on the page. Status icons differ in shape, such as a check, a triangle, and an octagon, so a status reads without its color.
+- Motion goes on every device that has an order, an amount, a direction, or a change to show. When a device first scrolls into view, bars, lines, and sparklines grow from their start, and steps, arrows, nodes, markers, and opinions appear in their order. While a graph is hovered or focused, dashes run along its arrows in the direction of the flow. Hover and selection change with a `150ms` transition. One animation takes at most `600ms` and a sequence at most `2s`, and nothing else moves by itself. Numbers do not count up. The start state is a CSS rule that holds only under a class the script in `<head>` sets on `<html>`, inside `@media (prefers-reduced-motion: no-preference)` and not in print. An `IntersectionObserver` marks each device as seen, and a transition carries it to its final state. So every device shows its final state without the script, with reduced motion, and in print.
+- A process with a note for each step (Steps, a Timeline, or a path through a node graph) gets a player: previous, play, and next icon buttons in a row above the device. They put the selection ring of a node graph's Details on one step at a time and show that step's note under the device. Play moves on every `2s` and stops at the last step. Under reduced motion there is no play button, and the other two still work.
+
 ## Blocks
 
 A block sits inside a section card, so it has a border but no shadow.
 
 | Block | Use | Shape |
 |---|---|---|
-| Key figures | The two to four figures the page rests on | Grid `repeat(auto-fit, minmax(min(240px, 100%), 1fr))` with `gap-3`. Each cell has `p-3`, `border`, and radius `8px`. Label: `text-caption` weight 600 `text-muted-foreground`. Value: `font-mono text-title` weight 600 `tabular-nums`. The value takes `text-kpi` only under the stat-tile rule in SKILL.md |
-| Bars | Amounts compared with each other, or the parts of one total | One row per amount with columns `minmax(0, 112px) minmax(0, 1fr) auto` and `gap-3`: the label in `text-muted-foreground`, an `8px` track in `bg-muted` holding a block-level `bg-primary` bar, both with radius `4px`, and the value in `font-mono tabular-nums` aligned right. The bar's width is its share of the largest value, set as an inline `style` percentage. The total row has `border-t`, weight 600, and an empty track cell |
+| Key figures | The two to four figures the page rests on | Grid `repeat(auto-fit, minmax(min(240px, 100%), 1fr))` with `gap-3`. Each cell has `p-3`, `border`, and radius `8px`. Label: `text-caption` weight 600 `text-muted-foreground`. Value: `font-mono text-title` weight 600 `tabular-nums`. Under the value goes its context when the source gives one: the change from the period before with a trend icon, the target, or a sparkline (an `aria-hidden` inline SVG, `64×20`, with a `1.5px` `primary` line). The value takes `text-kpi` only with that context, under the stat-tile rule in SKILL.md |
+| Bars | Amounts compared with each other, the parts of one total, or one share of a whole | One grid with columns `minmax(0, 112px) minmax(0, 1fr) auto` and `gap-3`, so every track has the same width, and one row per amount: the label in `text-muted-foreground`, an `8px` track in `bg-muted` holding a block-level `bg-primary` bar, both with radius `4px`, and the value in `font-mono tabular-nums` aligned right. The bar's width is its share of the largest value, or of the whole for a share, set as an inline `style` percentage. The total row has `border-t`, weight 600, and an empty track cell. When one row is the recommended or current one, only its bar is `bg-primary`, and the other bars are `bg-muted-foreground`. A limit or target that the rows share is a `2px` line in `foreground` color across every track at its share, set as an inline `style` percentage and named once above the rows |
+| Line chart | A value at several points in time, for up to three series | One inline SVG in a Node graph's box, under the three rules that always hold there. The box is only as wide as the chart (`width: fit-content`, `max-width: 100%`). Each series is a `1.5px` line with a dot at each point: `primary`, then `--chart-2`, then `--chart-3`. The second and third series also differ by a dashed line or a square dot. Each point has its value above it in `font-mono text-caption`, each period has its label below in `text-caption text-muted-foreground`, and the scale is hairlines in `border` color. A series' name sits at its last point |
 | Timeline | Events in order | A list without markers. Each item is a grid with columns `8px minmax(0, 1fr)` and `gap-x-3`, and every item but the last has `pb-3`. The second column holds the date in `font-mono text-caption text-muted-foreground tabular-nums`, then one sentence for the event on the next line. The item's pseudo-elements draw the rest: in the first column, an `8px` round dot in `bg-muted-foreground` centered on the date's line, and a `2px` line in `border` color that runs behind the dots from each dot's center to the next one's, through the `pb-3` space. The line stops at the last dot |
+| Steps | Steps in a single chain | An `<ol>` without markers in a wrapping row with `gap-2`, with an arrow icon in `text-muted-foreground` between items. Each step is a chip with `px-2 py-1`, `border`, and radius `6px`: its number in `font-mono text-caption text-muted-foreground`, then its name. A finished step shows a check icon in place of its number, and the current step has `bg-primary/10` |
 | Node graph | Parts that link to each other: one blocks, feeds, or branches into another | One inline SVG in a box, as [Node graph](#node-graph) below describes |
-| Table | Records | A wrapper with `border`, radius `8px`, `overflow: hidden`, an inner `overflow-x: auto` scroller, and the [horizontal scroll cues](#horizontal-scroll-cues) when its table overflows. A table with three or more columns keeps `min-width: 520px`, so a narrow screen scrolls it inside the wrapper instead of squeezing its columns. Header cells: `text-caption` weight 500 `text-muted-foreground` on `bg-muted`, on one line. Body cells: `px-4 py-2`, top-aligned, `border-t` between rows. Numbers, dates, and identifiers are `font-mono tabular-nums` on one line. A column of amounts is right-aligned together with its header; every other column is left-aligned. A status in a cell is a Badge; other cell text keeps `text-foreground` |
-| Badge | A status word beside an item | `font-mono text-micro`, `line-height: 18px`, `px-1.5`, radius `4px`, `border`, `bg-muted`, `text-muted-foreground`. A critical or warning badge keeps the `bg-muted` fill and takes its status color for the text and, mixed at 35% with transparent, for the border. A badge always holds a word |
+| Option cards | A choice the reader makes | The Key figures grid with one card per option. A card holds the option's letter as a Badge, its name in weight 600, the two or three figures that decide as rows of label and value, and what speaks for and against it as two short lists with a plus and a minus icon. The recommended card has a `1.5px` `primary` border and a Badge that says it is recommended |
+| Table | Records | A wrapper with `border`, radius `8px`, `overflow: hidden`, an inner `overflow-x: auto` scroller, and the [horizontal scroll cues](#horizontal-scroll-cues) when its table overflows. A table with three or more columns keeps `min-width: 520px`, so a narrow screen scrolls it inside the wrapper instead of squeezing its columns. Header cells: `text-caption` weight 500 `text-muted-foreground` on `bg-muted`, on one line. Body cells: `px-4 py-2`, top-aligned, `border-t` between rows. Numbers, dates, and identifiers are `font-mono tabular-nums` on one line. A column of amounts is right-aligned together with its header; every other column is left-aligned. A status in a cell is a Badge; other cell text keeps `text-foreground`. In a table that compares options, each option is a column, a verdict cell holds a status icon before its word, and the recommended option's column has `bg-primary/10` |
+| Badge | A status word beside an item | `font-mono text-micro`, `line-height: 18px`, `px-1.5`, radius `4px`, `border`, `bg-muted`, `text-muted-foreground`. A critical or warning badge keeps the `bg-muted` fill and takes its status color for the text and, mixed at 35% with transparent, for the border. The badge of the recommended or new thing has a `bg-primary` fill, `primary-foreground` text, and no border. A badge always holds a word, and a `12px` status icon may sit before it |
 | Quote | Words taken from a source | Block: `p-3`, `bg-muted`, radius `6px`, no outer margin, then the speaker or source and the time in `text-caption text-muted-foreground`. Inline: quotation marks only. Neither form has a left bar |
+| Opinion | What a person said or holds | A grid with columns `28px minmax(0, 1fr)` and `gap-3`. First the head: a `28px` circle with `border` and `bg-muted` that holds the person icon, never initials. A report draws the head even when nobody has a photo. Then the words in a bubble: `p-3`, `bg-muted`, radius `8px`, and an `8px` tail that points at the head. Under the bubble go the name in weight 500, the role and the time in `text-caption text-muted-foreground`, and a Badge for the person's stance when the source states it |
+| UI sketch | A screen or a control that the page talks about | The part of the screen that matters, drawn with this page's tokens in a frame: `border`, radius `8px`, `bg-background`, `p-3`, at most `360px` wide. Its controls are shapes, not live controls, and the frame has `role="img"` with an `aria-label` that says what it shows. A new or changed part has a `1.5px` `primary` ring and a numbered marker: a `16px` `bg-primary` circle with its number in `font-mono text-micro` `primary-foreground`. A numbered list under the frame says what each marker shows. A change is two sketches under Badges for before and after, with an arrow icon between them |
+| Figure | A screenshot, photo, or scan | A `<figure>`: the `<img>` with `border` and radius `8px`, embedded as a data URI with `alt` text, never a remote link. Then a `<figcaption>` in `text-caption text-muted-foreground` that says what it shows and where it comes from |
+| Callout | The sentence the reader must not miss | A box with `p-3`, `border`, and radius `8px` that holds a grid with columns `16px minmax(0, 1fr)` and `gap-3`: an icon, then one sentence in weight 500. A critical or warning callout colors its icon and border as a Badge does. It has no left bar and no colored fill |
 
 ### Node graph
 
-With Node graph checked, draw a node graph whenever parts of the content link to each other: a decision or task that blocks others, a choice whose options change other parts or open other choices, work that branches and joins, or a system and what flows between its parts. A reader cannot follow such links in a table or a list, so they go in a graph, and the text of the list becomes node notes and details. A single chain stays a list, or a Timeline when it follows time, and a hierarchy of what belongs where stays a nested list or a table. Count only the links that the content states.
+With Node graph checked, draw a node graph whenever parts of the content link to each other: a decision or task that blocks others, a choice whose options change other parts or open other choices, work that branches and joins, or a system and what flows between its parts. A reader cannot follow such links in a table or a list, so they go in a graph, and the text of the list becomes node notes and details. A single chain is a Steps block, or a Timeline when it follows time, and a hierarchy of what belongs where stays a nested list or a table. Count only the links that the content states.
 
 Legibility decides every choice in a node graph. The content picks the direction and the parts: a part appears only when its "When" holds.
 
@@ -136,12 +178,13 @@ Hide every cue when the content fits and in `@media print`. Toggle visibility wi
 
 ## Before handing over
 
-1. With Node graph checked, read every table and list again. When its items block, feed, or branch into each other in more than a single chain, draw them as a node graph; when they are the options of a choice in a graph, draw them in it.
-2. Open the file in a browser and run the width check from SKILL.md (Layout & Responsive), in light and in dark. Set the viewport width, not the window width, and look at a screenshot of each.
-3. Confirm that the page does not scroll sideways and that every table, code block, and node graph scrolls inside its wrapper with visible overflow cues at 375px when clipped, and with no cues when it fits. With a mouse, a clipped table or code block shows one scrollbar under it, and the fade does not dim its ends. At 800 and 1280, no node graph scrolls. No arrow runs through a node or a label.
-4. Add up every total again and compare every number on the page with its source.
-5. Search the file for HTML comments and unfilled placeholders.
-6. Run the checks in the file of every checked option.
+1. Read every paragraph and list again against the table in [Visuals](#visuals). A fact that has a device moves into it, and no section is left without a device.
+2. With Node graph checked, read every table and list again. When its items block, feed, or branch into each other in more than a single chain, draw them as a node graph; when they are the options of a choice in a graph, draw them in it.
+3. Open the file in a browser and run the width check from SKILL.md (Layout & Responsive), in light and in dark. Set the viewport width, not the window width, and look at a screenshot of each. Then emulate reduced motion and open print preview: every device shows its final state.
+4. Confirm that the page does not scroll sideways and that every table, code block, and node graph scrolls inside its wrapper with visible overflow cues at 375px when clipped, and with no cues when it fits. With a mouse, a clipped table or code block shows one scrollbar under it, and the fade does not dim its ends. At 800 and 1280, no node graph scrolls. No arrow runs through a node or a label.
+5. Add up every total again and compare every number on the page with its source.
+6. Search the file for HTML comments and unfilled placeholders.
+7. Run the checks in the file of every checked option.
 
 ## Common Mistakes
 
@@ -150,6 +193,8 @@ Hide every cue when the content fits and in `@media print`. Toggle visibility wi
 | Token values typed from memory, or renamed (`--bg`, `--ink`) | The names and values in the theme table in SKILL.md |
 | A row of large numbers at the top of the page | Key figures at `text-title`; `text-kpi` only under the stat-tile rule |
 | A quote or callout marked with a left bar | A `bg-muted` block |
-| Emoji or icons as section markers | Headings only |
+| Emoji as icons | Inline Lucide SVGs, one icon per kind of thing |
+| A section of paragraphs only, or options compared in sentences | The devices in [Visuals](#visuals) |
+| A legend beside a chart, or series told apart by color only | A label at each mark, and a dashed line or another dot shape for the second and third series |
 | A colored fill behind a status badge | The `bg-muted` fill; the status color goes on the text and border |
 | Loading a CSS framework to save time | Plain CSS in the one `<style>` block |
