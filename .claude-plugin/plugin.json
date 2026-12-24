@@ -1,7 +1,7 @@
 {
   "name": "kargnas-skills",
-  "description": "Kargnas' agent skills — AI-ready project setup, VS Code scaffolding, skill authoring/hardening tools, GPT-tell removal, Git-trailer decision context, UI/UX design previews, a frontend design baseline for app UI and report pages with container-first responsive rules and applied UX laws, native macOS app design rules from magpie for SwiftUI and WebView apps, Sangrak's monochrome native Android design rules for Compose and Views apps, native iOS Liquid Glass and Android Material 3 Expressive design guidelines, HTML reports of agent-run work with node graphs and destructive-action evidence, read-only Slack scraping into LLM-ready markdown, GitHub OSS discovery ranked by polish-days sustained over months, and installable agent-skill discovery",
-  "version": "1.34.0",
+  "description": "Kargnas' agent skills — AI-ready project setup, VS Code scaffolding, skill authoring/hardening tools, GPT-tell removal, Git-trailer decision context, UI/UX design previews, a frontend design baseline for app UI and report pages with container-first responsive rules and applied UX laws, native macOS app design rules from magpie for SwiftUI and WebView apps, floating button and translucent Air-Float desktop chat window rules for macOS and Windows with stack-agnostic and Electron+React guides, Sangrak's monochrome native Android design rules for Compose and Views apps, native iOS Liquid Glass and Android Material 3 Expressive design guidelines, HTML reports of agent-run work with node graphs and destructive-action evidence, read-only Slack scraping into LLM-ready markdown, GitHub OSS discovery ranked by polish-days sustained over months, and installable agent-skill discovery",
+  "version": "1.35.0",
   "author": {
     "name": "Sangrak Choi",
     "email": "kars@kargn.as"
