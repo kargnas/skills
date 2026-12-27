@@ -3,7 +3,7 @@ name: design-minimal
 description: A default fallback design system for app UI and standalone HTML report pages, covering theme tokens, type and density scale, status colors, container-first responsive rules, anti-slop, and accessibility. Use when starting frontend work in a project with no existing design system, when asked to make a report, or a page for a review or a decision.
 metadata:
   author: kargnas
-  version: "1.8.0"
+  version: "1.9.0"
   argument-hint: <file-or-pattern>
 ---
 
@@ -101,11 +101,12 @@ One status vocabulary for every component (badge, field, toast, chart):
 - Navigation follows width and input together. From `md:` up, every input gets the sidebar, and touch adds no bottom tab bar. Below `md:`, touch gets the bottom tab bar, and a mouse gets an always-visible menu button that opens the sidebar as a sheet.
 - Regions degrade independently: sidebar → icon rail → hidden; table → hide low-priority columns → horizontal scroll (never row-to-card); grid → fewer columns. One region collapsing must not collapse another.
 - No horizontal overflow at any width. `h-dvh`/`min-h-dvh`, not `h-screen` (`100vh`). In-flow widths use `w-full`, never `w-screen` (`100vw`): where scrollbars take up space (Windows, Linux, macOS set to always show them), `100vw` includes the scrollbar and adds a horizontal scroll. When something overflows, fix that element. Never put `overflow-x: hidden` on `html` or `body`: it turns the body into a scroll container, and the sticky top bar scrolls away. Use `overflow-x: clip` on the overflowing region when clipping is the intent.
+- The scroll container under a sticky bar (`html` when the page scrolls) gets `scroll-padding-top` of the bar height plus 16px, so Shift+Tab never leaves the focused control behind the bar.
 - A scroll container inside the page contains overscroll on its own axis only, so scrolling past its end doesn't scroll the page behind it, pull to refresh, or swipe back in history: `overscroll-x-contain` on a horizontal one (table, code block, node graph), `overscroll-y-contain` on a vertical one (list pane, sheet body). Plain `overscroll-contain` on a horizontal scroller also blocks vertical page scrolling that starts on it.
 - A horizontal scroll container (table, code block, horizontal tab or chip strip) scrolls with the browser's own scrollbar from `overflow-x-auto`: a mouse drags its thumb, and a wheel or trackpad scrolls it in the direction the OS sets. In app UI that is all it gets: a table is a plain table that fills its region's width, with no fake scrollbar, progress rail, edge fade, automatic nudge, or drag-to-pan. Only report pages add overflow cues, as report.md (Horizontal scroll cues) describes.
 - `env(safe-area-inset-*)` is 0 unless the viewport meta sets `viewport-fit=cover`, and `cover` also lets the page run under the notch in landscape. A page that sets `cover` pads every element that touches a screen edge on that side with `max(<its padding>, env(safe-area-inset-<side>))`: the top bar and the page column pad left and right. The floating bottom tab bar keeps `max(16px, env(safe-area-inset-bottom))` from the bottom edge.
 - Type and spacing stay on the fixed scale — no `clamp()`. Width changes column count and region visibility, nothing else.
-- Verify in one window at 375 / 800 / 1280. 800 must read as a narrow desktop, not a phone. Check 375 once more with touch emulation on (a phone preset in the DevTools device toolbar): a narrow window still reports a mouse, so the touch rules never show without it.
+- Verify in one window at 375 / 800 / 1280. 800 must read as a narrow desktop, not a phone. Check 375 once more with touch emulation on (a phone preset in the DevTools device toolbar): a narrow window still reports a mouse, so the touch rules never show without it. Then press Tab and Shift+Tab through the screen: the focused control is always in view.
 
 ## Anti-slop (never do this)
 
