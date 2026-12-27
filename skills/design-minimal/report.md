@@ -88,7 +88,7 @@ A reader who only skims still gets the message, because importance shows in size
 - Top bar: sticky, full width, `h-12`, `px-4`, `bg-background`, `border-b`. It holds the report title in `text-title` weight 500 on one truncated line at the left, and the theme selector at the right.
 - Column: the full width of the window, with `p-4`.
 - Head: `h1`, then the head list: the lines that rules put in the head, without markers, in `text-caption text-muted-foreground`. With Head facts checked, it starts with the facts that place the page, such as its as-of date with time zone, what was examined, and which sources were read.
-- Contents: with Contents checked, the page lists its `h2` titles as anchor links in one wrapping row under the head, in `text-caption text-muted-foreground`, with no title above the row. Each anchored heading gets a `scroll-margin-top` of the bar height plus `16px`.
+- Contents: with Contents checked, the page lists its `h2` titles as anchor links in one wrapping row under the head, in `text-caption text-muted-foreground`, with no title above the row.
 - Section: every `h2` opens one card with `bg-card`, `border`, radius `8px`, `shadow-card`, `p-4`, and `mt-8` above it. `h2` has `mb-3`. `h3` has `mt-4` and `mb-2`.
 - Body: `text-body` with `line-height: 1.65`. Paragraphs and lists end with `mb-3`. Inline code is `font-mono text-caption` on `bg-muted`.
 - A page of long prose that is read once from start to finish may set its body text to `text-title` with `line-height: 1.75`. A CSS comment at the top of the `<style>` block records that exception, as the Density scale requires.
