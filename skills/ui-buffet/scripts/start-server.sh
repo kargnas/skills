@@ -1,25 +1,7 @@
 #!/usr/bin/env bash
-# Start the UI concept preview server and output connection info
-# Usage: start-server.sh [--project-dir <path>] [--host <bind-host>] [--url-host <display-host>] [--foreground] [--background]
-#
-# Starts server on a random high port, outputs JSON with URL.
-# Each session gets its own directory to avoid conflicts.
-#
-# Options:
-#   --project-dir <path>  Store session files under <path>/.agents/ai-tasks/ui-buffet/
-#                         instead of /tmp. Files persist after server stops.
-#   --host <bind-host>    Host/interface to bind (default: 127.0.0.1).
-#                         Use 0.0.0.0 in remote/containerized environments.
-#   --url-host <host>     Hostname shown in returned URL JSON.
-#   --idle-timeout-minutes <n>  Shut down after n minutes idle (default 240 = 4h).
-#   --open                Auto-open the browser on the first screen (the user
-#                         has approved the buffet by this point).
-#   --foreground          Run server in the current terminal (no backgrounding).
-#   --background          Force background mode (overrides Codex auto-foreground).
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-# Parse arguments
 PROJECT_DIR=""
 FOREGROUND="false"
 FORCE_BACKGROUND="false"
@@ -99,24 +81,18 @@ if [[ -n "${CODEX_CI:-}" && "$FOREGROUND" != "true" && "$FORCE_BACKGROUND" != "t
   FOREGROUND="true"
 fi
 
-# Windows/Git Bash reaps nohup background processes. Auto-foreground when detected.
 if [[ "$FOREGROUND" != "true" && "$FORCE_BACKGROUND" != "true" ]]; then
   if is_windows_like_shell; then
     FOREGROUND="true"
   fi
 fi
 
-# Session files (server.log, server-info, .last-token) embed the session key —
-# keep everything this script and the server create owner-only.
 umask 077
 
-# Generate unique session directory
 SESSION_ID="$$-$(date +%s)"
 
 if [[ -n "$PROJECT_DIR" ]]; then
   SESSION_DIR="${PROJECT_DIR}/.agents/ai-tasks/ui-buffet/${SESSION_ID}"
-  # Persist the bound port and key per project so a restart reuses them and an
-  # already-open browser tab reconnects to the same URL with a valid cookie.
   export BRAINSTORM_PORT_FILE="${PROJECT_DIR}/.agents/ai-tasks/ui-buffet/.last-port"
   export BRAINSTORM_TOKEN_FILE="${PROJECT_DIR}/.agents/ai-tasks/ui-buffet/.last-token"
 else
@@ -128,11 +104,8 @@ PID_FILE="${STATE_DIR}/server.pid"
 LOG_FILE="${STATE_DIR}/server.log"
 SERVER_ID_FILE="${STATE_DIR}/server-instance-id"
 
-# Create fresh session directory with content and state peers
 mkdir -p "${SESSION_DIR}/content" "$STATE_DIR"
 
-# Session files embed the key; keep them out of the target repo's commits even
-# when that repo does not ignore .agents/ai-tasks/ itself.
 if [[ -n "$PROJECT_DIR" ]]; then
   printf '*\n' > "${PROJECT_DIR}/.agents/ai-tasks/ui-buffet/.gitignore"
 fi
@@ -157,15 +130,11 @@ if [[ -z "$OWNER_PID" || "$OWNER_PID" == "1" ]]; then
   OWNER_PID="$PPID"
 fi
 
-# Windows/MSYS2: Node.js cannot see POSIX PIDs from the MSYS2 namespace.
-# Passing a PID node cannot verify causes server to log owner-pid-invalid
-# and self-terminate at the 60-second lifecycle check. Clear it so the
-# watchdog is disabled and the idle timeout becomes the only shutdown trigger.
+# Node.js on Windows cannot see MSYS2 process IDs.
 if is_windows_like_shell; then
   OWNER_PID=""
 fi
 
-# Foreground mode for environments that reap detached/background processes.
 if [[ "$FOREGROUND" == "true" ]]; then
   env BRAINSTORM_DIR="$SESSION_DIR" BRAINSTORM_HOST="$BIND_HOST" BRAINSTORM_URL_HOST="$URL_HOST" BRAINSTORM_OWNER_PID="$OWNER_PID" node server.cjs "--brainstorm-server-id=$SERVER_ID" &
   SERVER_PID=$!
@@ -174,17 +143,13 @@ if [[ "$FOREGROUND" == "true" ]]; then
   exit $?
 fi
 
-# Start server, capturing output to log file
-# Use nohup to survive shell exit; disown to remove from job table
 nohup env BRAINSTORM_DIR="$SESSION_DIR" BRAINSTORM_HOST="$BIND_HOST" BRAINSTORM_URL_HOST="$URL_HOST" BRAINSTORM_OWNER_PID="$OWNER_PID" node server.cjs "--brainstorm-server-id=$SERVER_ID" > "$LOG_FILE" 2>&1 &
 SERVER_PID=$!
 disown "$SERVER_PID" 2>/dev/null
 echo "$SERVER_PID" > "$PID_FILE"
 
-# Wait for server-started message (check log file)
 for _ in {1..50}; do
   if grep -q "server-started" "$LOG_FILE" 2>/dev/null; then
-    # Verify server is still alive after a short window (catches process reapers)
     alive="true"
     for _ in {1..20}; do
       if ! kill -0 "$SERVER_PID" 2>/dev/null; then
@@ -203,6 +168,5 @@ for _ in {1..50}; do
   sleep 0.1
 done
 
-# Timeout - server didn't start
 echo '{"error": "Server failed to start within 5 seconds"}'
 exit 1

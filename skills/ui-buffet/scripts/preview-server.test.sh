@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Self-check for start-server.sh and stop-server.sh: a session boots under the
-# project's .agents/ai-tasks/ui-buffet/ path, publishes server-info, and
-# stops cleanly. Never pass --open here; CI has no browser to launch.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -15,22 +12,21 @@ trap cleanup EXIT
 
 assert_contains() { case "$1" in *"$2"*) ;; *) printf 'missing: %s\nin:\n%s\n' "$2" "$1" >&2; exit 1 ;; esac; }
 
-# --background forces the path Claude Code users get even when CODEX_CI is set.
 started=$(bash "$SCRIPT_DIR/start-server.sh" --project-dir "$TMP" --background) \
   || { printf 'start failed: %s\n' "$started" >&2; exit 1; }
 assert_contains "$started" 'server-started'
 assert_contains "$started" "$TMP/.agents/ai-tasks/ui-buffet/"
 SESSION_DIR=$(node -e 'process.stdout.write(require("path").dirname(JSON.parse(process.argv[1]).state_dir))' "$started")
 [ -f "$SESSION_DIR/state/server-info" ]
+node -e 'for (const file of process.argv.slice(1)) if (require("fs").statSync(file).mode & 0o077) { console.error(file + " holds the session key and other users can read it"); process.exit(1); }' \
+  "$SESSION_DIR/state/server.log" "$SESSION_DIR/state/server-info"
 
-# Auth gate and dotfile refusal, the behaviour the skill relies on.
 key=$(node -e 'process.stdout.write(new URL(JSON.parse(process.argv[1]).url).searchParams.get("key"))' "$started")
 base=$(node -e 'process.stdout.write(new URL(JSON.parse(process.argv[1]).url).origin)' "$started")
 code() { curl -s -o /dev/null -w '%{http_code}' "$1"; }
 [ "$(code "$base/")" = 403 ]
 [ "$(code "$base/?key=$key")" = 200 ]
 [ "$(code "$base/files/.last-token?key=$key")" = 404 ]
-# The bootstrap page mirrors the key into a cookie; a cookie-only request must pass.
 jar="$TMP/cookies"
 curl -s -o /dev/null -c "$jar" "$base/?key=$key"
 [ "$(curl -s -o /dev/null -w '%{http_code}' -b "$jar" "$base/")" = 200 ]

@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// Waits for the answers the user sends with the preview page's send button. The server
-// appends them to <state_dir>/events as a 'submit' event that names the screen it was sent
-// from; this prints the newest one for the screen shown now as one JSON line and exits 0.
-//
-// Exit 4: the screen shown now asks nothing, such as the waiting screen, so no answers can come.
-// Exit 3: --timeout passed without answers for the screen shown now.
-// Exit 2: the server stopped answering; restart it and run this again.
-//
-// Usage: wait-answers.mjs <state_dir> [--timeout <seconds>]
 import { readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import screens from './screen.cjs';
@@ -21,9 +12,6 @@ if (!stateDir || !(timeoutMs > 0)) {
   process.exit(1);
 }
 
-// The events file keeps earlier screens' events, so only a submission that names the screen
-// shown now answers it. screen.cjs decides that screen for the server too. Reading the session's
-// files instead of asking the server still finds answers that a server stopped after storing.
 function shownScreen() {
   try {
     return screens.currentScreen(join(stateDir, '..', 'content'));
@@ -37,7 +25,7 @@ function newestSubmit(screenId) {
   try {
     lines = readFileSync(join(stateDir, 'events'), 'utf-8').trim().split('\n');
   } catch {
-    return null; // nothing clicked or sent on this screen yet
+    return null;
   }
   return lines.reverse().find((line) => {
     try {
@@ -49,10 +37,6 @@ function newestSubmit(screenId) {
   }) ?? null;
 }
 
-// A killed server leaves server-info behind, so only a request proves that it runs. The answer must
-// come from this session's server: a restart starts a new session on the same port and key, and pages
-// then send to that session's events, which this waiter never reads. The request also counts as
-// activity, so the server does not stop for idleness while the user decides.
 async function serverAnswers() {
   try {
     const { url } = JSON.parse(readFileSync(join(stateDir, 'server-info'), 'utf-8'));
@@ -66,9 +50,6 @@ async function serverAnswers() {
 const started = Date.now();
 let screenWithoutQuestions = null;
 for (let tick = 0; ; tick++) {
-  // Check the server before reading: it stores answers before it acknowledges them, so this read
-  // still finds answers that it stored and acknowledged right before it stopped. A restart starts
-  // a new session folder, where they would be lost.
   const alive = tick % 10 !== 0 || (await serverAnswers());
   const screen = shownScreen();
   const answers = newestSubmit(screen?.id ?? null);
@@ -76,8 +57,6 @@ for (let tick = 0; ; tick++) {
     console.log(answers);
     process.exit(0);
   }
-  // No answers can come from a screen without a question. A file can be read halfway through its
-  // writing, so the same content must ask nothing on two checks in a row.
   const asks = screen?.raw == null || screens.asksQuestions(screen.raw);
   if (!asks && screenWithoutQuestions === screen.id) {
     console.error(`wait-answers.mjs: ${screen.id.split('#')[0]} asks nothing, so no answers will come from it`);

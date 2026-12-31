@@ -85,7 +85,7 @@ Run independent work concurrently to cut wall-clock time. Only the main agent ed
 4. Ensure .env file is up-to-date
     1. If .env file is not present, create it from .env.example. If the existing example file name is weird, change it to .env.example.
         - If you changed the .env.example file name, you need to look at all the codebase, find all the references to the previous example file and change them to the new name.
-    2. Find any missing environment variables and add them to .env.example file, and add explanation and the purpose of the variables
+    2. Find any missing environment variables and add them to .env.example file, and say in README.md what each one is for
     3. If any environment variable isn't necessary, don't make unncessary .env files. Remove them.
     4. Commit if they are.
 
@@ -184,7 +184,7 @@ Run independent work concurrently to cut wall-clock time. Only the main agent ed
                 ### Code Quality: Always look back your git status and make sure build success before commit
                 - Before you commit to the git, or after you finish a task, you must follow the guidelines below:
                 - You need to watch the `git status`, and make sure if there is no more unnecessary code, and see if strictly followed my prompts. Change your persona as critical code-reviewer, and blame code if there is some code that doesn't need. Then tell to the user which code is unnecessary and removable at the summary.
-                - ALWAYS write human-readable code which is easy to understand and maintain even after a year when you look back. You can use any method to achieve this, such as using descriptive variable names, commenting your code, and writing modular code.
+                - ALWAYS write human-readable code which is easy to understand and maintain even after a year when you look back. You can use any method to achieve this, such as using descriptive variable names and writing modular code. When code needs an explanation, rename it, extract a function, or name the constant instead of adding a comment.
                 - You can easily delete code, functions or files if you are sure that it is not needed anymore. We have git, so you never need to worry about losing code.
                 - Make sure run and build success
                 - For javascript or typescript edits, you must ALWAYS run `pnpm build` to make sure there is no error when build. If you find an error, you must fix it and run build again.

@@ -4,8 +4,6 @@ const fs = require('fs');
 const path = require('path');
 const { isRegularFileInsideContentDir, currentScreen } = require('./screen.cjs');
 
-// ========== WebSocket Protocol (RFC 6455) ==========
-
 const OPCODES = { TEXT: 0x01, CLOSE: 0x08, PING: 0x09, PONG: 0x0A };
 const WS_MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MAX_FRAME_PAYLOAD_BYTES = 10 * 1024 * 1024;
@@ -81,18 +79,14 @@ function decodeFrame(buffer) {
   return { opcode, payload: data, bytesConsumed: totalLen };
 }
 
-// ========== Configuration ==========
-
 const PORT_FILE = process.env.BRAINSTORM_PORT_FILE || null;
 const randomPort = () => 49152 + Math.floor(Math.random() * 16383);
-// Prefer an explicit port, else the port this session last bound (so a restart
-// reuses it and an already-open browser tab reconnects), else a random high port.
 function preferredPort() {
   if (PORT_FILE) {
     try {
       const p = Number(fs.readFileSync(PORT_FILE, 'utf-8').trim());
       if (Number.isInteger(p) && p > 1023 && p < 65536) return p;
-    } catch (e) { /* no prior port recorded */ }
+    } catch (e) {}
   }
   return randomPort();
 }
@@ -104,21 +98,13 @@ const CONTENT_DIR = path.join(SESSION_DIR, 'content');
 const STATE_DIR = path.join(SESSION_DIR, 'state');
 let ownerPid = process.env.BRAINSTORM_OWNER_PID ? Number(process.env.BRAINSTORM_OWNER_PID) : null;
 
-// Per-session secret key. The companion is reachable by any local browser tab
-// and, when bound to a non-loopback host, by any host that can route to it.
-// The key authenticates the real client uniformly across loopback, tunnel, and
-// remote binds — and defeats DNS rebinding — where a Host/Origin allowlist
-// cannot. It rides the served URL as ?key= and is mirrored into a cookie on
-// first load so same-origin subresources and the WebSocket carry it for free.
-// Persisted alongside the port (BRAINSTORM_TOKEN_FILE) so a restart keeps the
-// same key and an already-open tab's cookie still validates.
 const TOKEN_FILE = process.env.BRAINSTORM_TOKEN_FILE || null;
 function generateToken() {
   return crypto.randomBytes(32).toString('hex');
 }
 
 function chmodOwnerOnly(file) {
-  try { fs.chmodSync(file, 0o600); } catch (e) { /* best effort */ }
+  try { fs.chmodSync(file, 0o600); } catch (e) {}
 }
 
 function initialToken() {
@@ -129,7 +115,7 @@ function initialToken() {
         chmodOwnerOnly(TOKEN_FILE);
         return { value: t, source: 'file' };
       }
-    } catch (e) { /* no prior token recorded */ }
+    } catch (e) {}
   }
   return { value: generateToken(), source: 'generated' };
 }
@@ -137,15 +123,13 @@ function initialToken() {
 const tokenInfo = initialToken();
 let TOKEN = tokenInfo.value;
 let tokenSource = tokenInfo.source;
-let COOKIE_NAME = 'brainstorm-key-' + PORT; // refined to the actual bound port in onListen
+let COOKIE_NAME = 'brainstorm-key-' + PORT;
 
 const MIME_TYPES = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript',
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml'
 };
-
-// ========== Templates and Constants ==========
 
 function waitingPage() {
   return `<!DOCTYPE html>
@@ -186,14 +170,10 @@ location.replace('/');
 
 const frameTemplate = fs.readFileSync(path.join(__dirname, 'frame-template.html'), 'utf-8');
 const helperScript = fs.readFileSync(path.join(__dirname, 'helper.js'), 'utf-8');
-// The helper reads the served screen's id (see currentScreen in screen.cjs) from its own tag and
-// puts it on every event, so wait-answers.mjs can ignore answers sent from another screen.
 function helperInjection(screenId) {
   const attr = String(screenId).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
   return '<script data-screen="' + attr + '">\n' + helperScript + '\n</script>';
 }
-
-// ========== Helper Functions ==========
 
 function isFullDocument(html) {
   const trimmed = html.trimStart().toLowerCase();
@@ -228,8 +208,6 @@ function browserLauncherForPlatform(url, {
   return null;
 }
 
-// ========== Authentication ==========
-
 function timingSafeEqualStr(a, b) {
   const ab = Buffer.from(String(a));
   const bb = Buffer.from(String(b));
@@ -248,8 +226,6 @@ function parseCookies(header) {
   return out;
 }
 
-// A request is authorized if it carries the session key as ?key= or as the
-// session cookie. Both are compared in constant time.
 function isAuthorized(req) {
   const key = queryKey(req.url);
   if (key !== null) return Boolean(key && timingSafeEqualStr(key, TOKEN));
@@ -291,22 +267,15 @@ function isAllowedWebSocketOrigin(req) {
   return origin === 'http://' + host;
 }
 
-// ========== HTTP Request Handler ==========
-
 function handleRequest(req, res) {
   if (!isAuthorized(req)) {
     res.writeHead(403, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
     res.end(FORBIDDEN_PAGE);
     return;
   }
-  touchActivity(); // only authorized requests count as activity
-  // wait-answers.mjs checks that the server answering this URL belongs to its own session: a restart
-  // starts a new session on the same port and key.
+  touchActivity();
   res.setHeader('X-Preview-Session', path.basename(SESSION_DIR));
 
-  // Mirror the key into a cookie so same-origin subresources (/files/*) can
-  // authenticate after bootstrap. HttpOnly keeps it away from page scripts; the
-  // WebSocket Origin check blocks cross-origin requests authenticated only by cookies.
   res.setHeader('Set-Cookie',
     COOKIE_NAME + '=' + TOKEN + '; HttpOnly; SameSite=Strict; Path=/');
 
@@ -321,9 +290,7 @@ function handleRequest(req, res) {
       ? waitingPage()
       : isFullDocument(screen.raw) ? screen.raw : wrapInFrame(screen.raw);
 
-    // The helper goes after the whole document. A screen can contain the text `</body>` earlier, in
-    // a comment or a script string, and a helper inserted there would never run. Browsers move a
-    // script after `</html>` into the body and run it once everything before it is parsed.
+    // Browsers move a script after </html> into the body and run it, so the screen needs no search for </body>.
     html += helperInjection(screen.id);
 
     res.writeHead(200, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
@@ -331,8 +298,6 @@ function handleRequest(req, res) {
   } else if (req.method === 'GET' && pathname.startsWith('/files/')) {
     const fileName = path.basename(pathname.slice(7));
     const filePath = path.join(CONTENT_DIR, fileName);
-    // Reject empty/dotfile names and anything that isn't a regular file —
-    // `/files/` would otherwise resolve to CONTENT_DIR and crash readFileSync (EISDIR).
     if (!fileName || fileName.startsWith('.') || !isRegularFileInsideContentDir(CONTENT_DIR, filePath)) {
       res.writeHead(404, securityHeaders());
       res.end('Not found');
@@ -347,8 +312,6 @@ function handleRequest(req, res) {
     res.end('Not found');
   }
 }
-
-// ========== WebSocket Connection Handling ==========
 
 const clients = new Set();
 
@@ -368,8 +331,6 @@ function handleUpgrade(req, socket) {
 
   let buffer = Buffer.alloc(0);
   clients.add(socket);
-  // A page that was disconnected when the screen changed missed the watcher's broadcast, and answers
-  // sent from it would never count. Tell every page that connects which screen is shown now.
   socket.write(encodeFrame(OPCODES.TEXT, Buffer.from(JSON.stringify({ type: 'screen', screen: currentScreen(CONTENT_DIR).id }))));
 
   socket.on('data', (chunk) => {
@@ -425,25 +386,19 @@ function handleMessage(text, socket) {
   touchActivity();
   console.log(JSON.stringify({ source: 'user-event', ...event }));
   const submitted = Boolean(event && event.type === 'submit');
-  // A page that has not yet heard of a screen change can still send from the old screen. Those
-  // answers would never count, so the server keeps and acknowledges a submission only for the screen
-  // it shows, or while it shows none (after a restart, before the agent copies the screen back). The
-  // page that sent it hears which screen is shown now and reloads to it.
   const shown = submitted ? currentScreen(CONTENT_DIR).id : '';
   if (shown && event.screen !== shown) {
     const screenNow = encodeFrame(OPCODES.TEXT, Buffer.from(JSON.stringify({ type: 'screen', screen: shown })));
-    try { socket.write(screenNow); } catch (e) { /* the page hears the screen again when it reconnects */ }
+    try { socket.write(screenNow); } catch (e) {}
     return;
   }
   if (event && (event.choice || submitted)) {
     const eventsFile = path.join(STATE_DIR, 'events');
     fs.appendFileSync(eventsFile, JSON.stringify(event) + '\n');
   }
-  // The answers are on disk for wait-answers.mjs now. Only the page that sent them hears so, with the
-  // submission's id, because another open page (desktop next to phone) sent nothing.
   if (submitted) {
     const ack = encodeFrame(OPCODES.TEXT, Buffer.from(JSON.stringify({ type: 'answers-received', id: event.id })));
-    try { socket.write(ack); } catch (e) { /* the page sends again once it reconnects */ }
+    try { socket.write(ack); } catch (e) {}
   }
 }
 
@@ -454,34 +409,24 @@ function broadcast(msg) {
   }
 }
 
-// Best-effort: open the user's browser the first time a screen is actually ready
-// to show. Skips when disabled, on a non-loopback (remote) bind, or when a
-// browser is already connected.
 let browserOpened = false;
 function maybeOpenBrowser() {
   if (browserOpened) return;
   browserOpened = true;
-  if (!process.env.BRAINSTORM_OPEN) return; // opt-in: set by start-server.sh --open, which the skill passes only after the user approved the buffet
+  if (!process.env.BRAINSTORM_OPEN) return;
   if (HOST !== '127.0.0.1' && HOST !== 'localhost') return;
-  if (clients.size > 0) return; // the user already opened it
-  const url = companionUrl(); // must carry the key or the gate 403s it
+  if (clients.size > 0) return;
+  const url = companionUrl();
   const cp = require('child_process');
-  // Platform launchers: pass the URL as an argv element via execFile (no shell),
-  // so a url-host containing shell metacharacters can't inject a command.
   const launcher = browserLauncherForPlatform(url);
-  if (!launcher) return; // headless: nothing to open
-  try { cp.execFile(launcher.bin, launcher.args, () => {}); } catch (e) { /* best effort */ }
+  if (!launcher) return;
+  try { cp.execFile(launcher.bin, launcher.args, () => {}); } catch (e) {}
 }
 
-// ========== Activity Tracking ==========
-
-// Idle timeout: shut down after this long with no activity. Default 4 hours;
-// override with BRAINSTORM_IDLE_TIMEOUT_MS (start-server.sh: --idle-timeout-minutes).
 const IDLE_TIMEOUT_MS = (() => {
   const ms = Number(process.env.BRAINSTORM_IDLE_TIMEOUT_MS);
   return Number.isFinite(ms) && ms > 0 ? ms : 4 * 60 * 60 * 1000;
 })();
-// How often the watchdog checks for owner-death / idleness.
 const LIFECYCLE_CHECK_MS = 60 * 1000;
 let lastActivity = Date.now();
 
@@ -489,17 +434,12 @@ function touchActivity() {
   lastActivity = Date.now();
 }
 
-// ========== File Watching ==========
-
 const debounceTimers = new Map();
-
-// ========== Server Startup ==========
 
 function startServer() {
   if (!fs.existsSync(CONTENT_DIR)) fs.mkdirSync(CONTENT_DIR, { recursive: true });
   if (!fs.existsSync(STATE_DIR)) fs.mkdirSync(STATE_DIR, { recursive: true });
 
-  // Track known files to distinguish new screens from updates.
   // macOS fs.watch reports 'rename' for both new files and overwrites,
   // so we can't rely on eventType alone.
   const knownFiles = new Set(
@@ -517,7 +457,7 @@ function startServer() {
       debounceTimers.delete(filename);
       const filePath = path.join(CONTENT_DIR, filename);
 
-      if (!fs.existsSync(filePath)) return; // file was deleted
+      if (!fs.existsSync(filePath)) return;
       touchActivity();
 
       if (!knownFiles.has(filename)) {
@@ -528,8 +468,6 @@ function startServer() {
         console.log(JSON.stringify({ type: 'screen-updated', file: filePath }));
       }
 
-      // Pages compare this with their own screen and reload only for a different one, so a file
-      // written again with the same content, as a restart copies it back, keeps their picks.
       broadcast({ type: 'screen', screen: currentScreen(CONTENT_DIR).id });
     }, 100));
   });
@@ -548,7 +486,7 @@ function startServer() {
     // Close any upgraded WebSocket sockets so server.close() can complete and
     // the process actually exits instead of lingering on an open connection.
     for (const socket of clients) {
-      try { socket.destroy(); } catch (e) { /* already gone */ }
+      try { socket.destroy(); } catch (e) {}
     }
     server.close(() => process.exit(0));
   }
@@ -558,16 +496,12 @@ function startServer() {
     try { process.kill(ownerPid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
   }
 
-  // Periodically exit if the owner process died or we've been idle too long.
   const lifecycleCheck = setInterval(() => {
     if (!ownerAlive()) shutdown('owner process exited');
     else if (Date.now() - lastActivity > IDLE_TIMEOUT_MS) shutdown('idle timeout');
   }, LIFECYCLE_CHECK_MS);
   lifecycleCheck.unref();
 
-  // Validate owner PID at startup. If it's already dead, the PID resolution
-  // was wrong (common on WSL, Tailscale SSH, and cross-user scenarios).
-  // Disable monitoring and rely on the idle timeout instead.
   if (ownerPid) {
     try { process.kill(ownerPid, 0); }
     catch (e) {
@@ -578,8 +512,6 @@ function startServer() {
     }
   }
 
-  // If the preferred port is already taken (e.g. a previous server is still
-  // alive), fall back to a random port once instead of failing.
   let triedFallback = false;
 
   function onListen() {
@@ -587,17 +519,13 @@ function startServer() {
     // one after an EADDRINUSE fallback) so it can't collide with another server's
     // cookie in the shared localhost jar.
     COOKIE_NAME = 'brainstorm-key-' + PORT;
-    // Record the bound port AND token so the next restart of this session reuses
-    // them — but ONLY when we got our preferred port. On a fallback we bound a
-    // *different* port because someone else holds the preferred one; persisting
-    // would overwrite the shared files and strand that other session's open tab.
     if (PORT_FILE && !triedFallback) {
-      try { fs.writeFileSync(PORT_FILE, String(PORT)); } catch (e) { /* best effort */ }
+      try { fs.writeFileSync(PORT_FILE, String(PORT)); } catch (e) {}
       if (TOKEN_FILE) {
         try {
           fs.writeFileSync(TOKEN_FILE, TOKEN, { mode: 0o600 });
           chmodOwnerOnly(TOKEN_FILE);
-        } catch (e) { /* best effort */ }
+        } catch (e) {}
       }
     }
     const info = JSON.stringify({
@@ -606,7 +534,6 @@ function startServer() {
       screen_dir: CONTENT_DIR, state_dir: STATE_DIR, idle_timeout_ms: IDLE_TIMEOUT_MS
     });
     console.log(info);
-    // server-info embeds the key — keep it owner-only.
     fs.writeFileSync(path.join(STATE_DIR, 'server-info'), info + '\n', { mode: 0o600 });
   }
 
