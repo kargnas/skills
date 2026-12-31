@@ -130,6 +130,7 @@ if [[ -z "$OWNER_PID" || "$OWNER_PID" == "1" ]]; then
   OWNER_PID="$PPID"
 fi
 
+# Node.js on Windows cannot see MSYS2 process IDs.
 if is_windows_like_shell; then
   OWNER_PID=""
 fi

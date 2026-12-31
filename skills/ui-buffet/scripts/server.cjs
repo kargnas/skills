@@ -290,6 +290,7 @@ function handleRequest(req, res) {
       ? waitingPage()
       : isFullDocument(screen.raw) ? screen.raw : wrapInFrame(screen.raw);
 
+    // Browsers move a script after </html> into the body and run it, so the screen needs no search for </body>.
     html += helperInjection(screen.id);
 
     res.writeHead(200, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));

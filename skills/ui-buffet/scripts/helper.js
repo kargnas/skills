@@ -3,6 +3,7 @@
   const MAX_RECONNECT_MS = 30000;
   const TOMBSTONE_AFTER_MS = 15000;
   const ACK_TIMEOUT_MS = 3000;
+  // document.currentScript is null once this script has run.
   const screen = (document.currentScript && document.currentScript.dataset.screen) || '';
 
   function nextReconnectDelay(current, max) {
@@ -26,6 +27,7 @@
 
   function websocketUrl() {
     const key = sessionKey();
+    // Browsers block ws:// from an https page.
     const scheme = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
     return scheme + window.location.host + (key ? '/?key=' + encodeURIComponent(key) : '');
   }
