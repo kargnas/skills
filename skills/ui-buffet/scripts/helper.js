@@ -137,13 +137,17 @@
 
   });
 
+  function outsideMockups(root, selector) {
+    return Array.from(root.querySelectorAll(selector)).filter((el) => !el.parentNode.closest('.card-image'));
+  }
+
   window.toggleSelect = function(el, event) {
     if (event && event.target.closest('.card-image')) return;
     const container = el.closest('.options') || el.closest('.cards');
     const multi = container && container.dataset.multiselect !== undefined;
     const picked = !el.classList.contains('selected');
     if (container && !multi) {
-      container.querySelectorAll('.option, .card').forEach(o => o.classList.remove('selected'));
+      outsideMockups(container, '.option, .card').forEach(o => o.classList.remove('selected'));
     }
     el.classList.toggle('selected', picked);
   };
@@ -165,8 +169,8 @@
   function collectAnswers() {
     return Array.from(document.querySelectorAll('[data-question]'), (block) => ({
       question: block.dataset.question,
-      choices: Array.from(block.querySelectorAll('[data-choice].selected'), (el) => el.dataset.choice),
-      note: Array.from(block.querySelectorAll('.write-in.selected input, textarea.comment'), (el) => el.value.trim()).filter(Boolean).join('\n')
+      choices: outsideMockups(block, '[data-choice].selected').map((el) => el.dataset.choice),
+      note: outsideMockups(block, '.write-in.selected input, textarea.comment').map((el) => el.value.trim()).filter(Boolean).join('\n')
     }));
   }
 
@@ -248,30 +252,38 @@
 
   // Colors never use --accent, because many design systems use that name for a background.
   const PICK_ROW_CSS = `
-    [data-question] .card { display: flex; flex-direction: column; }
-    [data-question] .card-image { position: relative; }
-    [data-question] .card-body { flex: 1; position: relative; padding: 1rem 1rem 3.25rem 2.6rem; cursor: pointer; transition: background 0.15s ease; }
-    [data-question] .card-body::before { content: ''; position: absolute; left: 1rem; top: 1.4rem; box-sizing: border-box; width: 14px; height: 14px; border: 1px solid var(--text-secondary, #86868b); border-radius: 50%; }
-    [data-question] .cards[data-multiselect] .card-body::before { border-radius: 4px; }
-    [data-question] .card-body:hover, [data-question] .card.selected .card-body { background: var(--selected-bg, rgba(0, 113, 227, 0.1)); }
-    [data-question] .card-body:hover::before { border-color: var(--selected-border, #0071e3); }
-    [data-question] .card.selected .card-body::before { border: 4px solid var(--selected-border, #0071e3); }
-    [data-question] .card-body > .pick-bar { grid-area: auto; position: absolute; left: 0; right: 0; bottom: 0; padding: 0.4rem 1rem; border-top: 1px solid var(--border, rgba(128, 128, 128, 0.35)); text-align: center; font-size: 0.8rem; color: var(--text-secondary, #86868b); }
+    [data-question] .pick-card { display: flex; flex-direction: column; }
+    [data-question] .pick-image { position: relative; }
+    [data-question] .pick-body { flex: 1; position: relative; padding: 1rem 1rem 3.25rem 2.6rem; cursor: pointer; transition: background 0.15s ease; }
+    [data-question] .pick-body::before { content: ''; position: absolute; left: 1rem; top: 1.4rem; box-sizing: border-box; width: 14px; height: 14px; border: 1px solid var(--text-secondary, #86868b); border-radius: 50%; }
+    [data-question] .cards[data-multiselect] .pick-body::before { border-radius: 4px; }
+    [data-question] .pick-body:hover, [data-question] .pick-card.selected .pick-body { background: var(--selected-bg, rgba(0, 113, 227, 0.1)); }
+    [data-question] .pick-body:hover::before { border-color: var(--selected-border, #0071e3); }
+    [data-question] .pick-card.selected .pick-body::before { border: 4px solid var(--selected-border, #0071e3); }
+    [data-question] .pick-body > .pick-bar { grid-area: auto; position: absolute; left: 0; right: 0; bottom: 0; padding: 0.4rem 1rem; border-top: 1px solid var(--border, rgba(128, 128, 128, 0.35)); text-align: center; font-size: 0.8rem; color: var(--text-secondary, #86868b); }
     .pick-bar .on { display: none; }
-    .card-body:hover .pick-bar { color: var(--selected-border, #0071e3); }
-    .card.selected .pick-bar { background: var(--selected-border, #0071e3); color: #fff; }
-    .card.selected .pick-bar .off { display: none; }
-    .card.selected .pick-bar .on { display: inline; }
+    .pick-body:hover .pick-bar { color: var(--selected-border, #0071e3); }
+    .pick-card.selected .pick-bar { background: var(--selected-border, #0071e3); color: #fff; }
+    .pick-card.selected .pick-bar .off { display: none; }
+    .pick-card.selected .pick-bar .on { display: inline; }
     .try-tag { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 1; pointer-events: none; padding: 0 0.4rem; border: 1px dashed var(--text-secondary, #86868b); border-radius: 6px; background: var(--bg-secondary, Canvas); color: var(--text-secondary, #86868b); font-size: 0.7rem; line-height: 1.5; }
   `;
 
   function markCard(card) {
+    card.classList.add('pick-card');
     const image = card.querySelector('.card-image');
-    if (image) image.appendChild(labelled('span', 'try-tag', t.tryTag));
-    const bar = labelled('div', 'pick-bar', '');
-    bar.appendChild(labelled('span', 'off', t.pick));
-    bar.appendChild(labelled('span', 'on', t.picked));
-    card.querySelector('.card-body')?.appendChild(bar);
+    if (image) {
+      image.classList.add('pick-image');
+      image.appendChild(labelled('span', 'try-tag', t.tryTag));
+    }
+    const [body] = outsideMockups(card, '.card-body');
+    if (body) {
+      body.classList.add('pick-body');
+      const bar = labelled('div', 'pick-bar', '');
+      bar.appendChild(labelled('span', 'off', t.pick));
+      bar.appendChild(labelled('span', 'on', t.picked));
+      body.appendChild(bar);
+    }
   }
 
   function prepareChoiceLists() {
@@ -280,7 +292,7 @@
       style.textContent = PICK_ROW_CSS;
       document.head.appendChild(style);
     }
-    document.querySelectorAll('[data-question] .options, [data-question] .cards').forEach((container) => {
+    outsideMockups(document, '[data-question] .options, [data-question] .cards').forEach((container) => {
       const multi = container.dataset.multiselect !== undefined;
       const cards = container.classList.contains('cards');
       const hint = document.createElement('p');
@@ -291,7 +303,7 @@
         addWriteIn(container);
         return;
       }
-      container.querySelectorAll('.card').forEach(markCard);
+      outsideMockups(container, '.card').forEach(markCard);
       const comment = document.createElement('textarea');
       comment.className = 'comment';
       comment.placeholder = t.comment;
