@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 
-node - "$SCRIPT_DIR/helper.js" <<'EOF'
+node - "$SCRIPT_DIR/helper.js" "$SCRIPT_DIR/frame-template.html" <<'EOF'
 const fs = require('node:fs');
 const vm = require('node:vm');
 
@@ -232,7 +232,8 @@ for (const [language, hints, own, comment, send, received, lost, marks] of [
   sockets.at(-1).onmessage({ data: JSON.stringify({ type: 'answers-received', id: submission.id }) });
   if (body.children.includes(notice) || button.textContent !== received) fail(`${language}: a late acknowledgement left the paste notice or the button said ${button.textContent}`);
   const buttonStyles = [button.style.cssText, copy.style.cssText, button.style.background].join(';');
-  if (/--(accent|success)/.test(buttonStyles)) fail(`${language}: white button text sits on a color that a full document can make pale: ${buttonStyles}`);
+  if (buttonStyles.includes('var(')) fail(`${language}: white button text sits on a color that the page can make pale: ${buttonStyles}`);
+  if (!/background:transparent;color:inherit/.test(paste.style.cssText)) fail(`${language}: the answers to paste do not use the page's own pair of text and background: ${paste.style.cssText}`);
   if (!disconnected(run)) fail(`${language}: once the answers arrived, a lost connection showed no overlay`);
 }
 
@@ -263,11 +264,15 @@ if (innerOptions.children.length || shot.querySelector('p')) fail('the helper ad
 if (innerCard.classes.has('pick-card')) fail('the helper marked a card inside a mockup');
 const [{ textContent: pickRowCss }] = lookalikeRun.head.children;
 if (/\.card(-body|-image)?(?![\w-])/.test(pickRowCss)) fail('the pick row styles reach a card inside a mockup');
+const frameCss = fs.readFileSync(process.argv[3], 'utf8').replace(/\.mock-[\w-]+ \{[^}]*\}/g, '');
+const paleRisks = (pickRowCss + frameCss).split('}').filter((rule) => /[^-]color: (#fff|white)/.test(rule) && /background: var\(/.test(rule));
+if (paleRisks.length) fail(`white text sits on a color that the page can make pale: ${paleRisks.map((rule) => rule.trim())}`);
 lookalikeRun.window.toggleSelect(outerCard, { target: description });
 if (!innerCard.classes.has('selected')) fail('a pick cleared the selected card inside the mockup');
+add('button', 'pick-bar', shot).textContent = 'Lock in ';
 lookalikeRun.click({ target: description });
 const { text: clickText } = lookalikeRun.sent.at(-1);
-if (clickText !== 'Aatrox 51% A. My recommendation') fail(`a click on a card recorded more than the text the agent wrote: ${clickText}`);
+if (clickText !== 'Aatrox 51% Lock in A. My recommendation') fail(`a click on a card did not record exactly the text the agent wrote: ${clickText}`);
 lookalikeRun.button.onclick();
 const lookalikeAnswers = JSON.stringify(lookalikeRun.sent.at(-1).answers);
 if (lookalikeAnswers !== '[{"question":"q1","choices":["a"],"note":""}]') fail(`a mockup with class names of the card contract sent ${lookalikeAnswers}`);

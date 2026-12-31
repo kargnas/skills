@@ -163,8 +163,10 @@
   const t = ko
     ? { one: '◯ 하나만 선택', any: '☐ 여러 개 선택 가능', clear: '다시 누르면 해제', clearCard: '설명 상자를 누르면 선택, 다시 누르면 해제', tryNote: '※ 목업 영역은 체험용이며 눌러도 선택되지 않습니다', tryTag: '체험 전용', pick: '이 시안 선택', picked: '✓ 선택됨 · 다시 누르면 해제', write: '고르지 않고 아래에 적기만 해도 됨', own: '직접 입력', comment: '의견이나 덧붙일 말', send: '답변 보내기', sending: '보내는 중…', sent: '보냈습니다 ✓', lost: '서버 연결이 끊긴 것 같습니다. 아래 답변을 복사해 에이전트와 나누는 대화에 직접 붙여넣어 주세요.', paste: '붙여넣을 답변', copy: '답변 복사', copied: '복사했습니다 ✓', copyByHand: '선택된 글을 ⌘C 또는 Ctrl+C로 복사해 주세요' }
     : { one: '◯ Pick one', any: '☐ Pick any', clear: 'click again to clear', clearCard: 'click a description box to pick, again to clear', tryNote: '※ The mockup area is for trying only; clicking it never picks', tryTag: 'Try only', pick: 'Pick this concept', picked: '✓ Picked · click again to clear', write: 'or just write below', own: 'Write your own', comment: 'Comments or anything to add', send: 'Send answers', sending: 'Sending…', sent: 'Sent ✓', lost: 'The connection to the server seems lost. Copy the answers below and paste them into your conversation with the agent.', paste: 'Answers to paste', copy: 'Copy answers', copied: 'Copied ✓', copyByHand: 'Press ⌘C or Ctrl+C to copy the selected text' };
-  // Colors here never use --accent or --success, because many design systems use those names for a background.
-  const buttonStyle = 'border:0;border-radius:12px;background:var(--selected-border, #0071e3);color:#fff;font:inherit;font-weight:600;cursor:pointer';
+  // White text sits only on these fixed colors, because the page's own design system can make any variable pale.
+  const PICK_FILL = '#0071e3';
+  const SENT_FILL = '#1f7a35';
+  const buttonStyle = 'border:0;border-radius:12px;background:' + PICK_FILL + ';color:#fff;font:inherit;font-weight:600;cursor:pointer';
   let sendButton = null;
   let pendingAnswers = null;
   let pasteNotice = null;
@@ -186,7 +188,7 @@
     answersOpen = false;
     if (pasteNotice) pasteNotice.remove();
     sendButton.textContent = t.sent;
-    sendButton.style.background = '#1f7a35';
+    sendButton.style.background = SENT_FILL;
   }
 
   function showPasteNotice() {
@@ -201,7 +203,7 @@
     text.value = 'UI Buffet answers: ' + JSON.stringify(pendingAnswers);
     text.setAttribute('aria-label', t.paste);
     text.style.cssText = 'display:block;box-sizing:border-box;width:100%;min-height:6rem;padding:0.75rem;' +
-      'border:1px solid var(--border, #d1d1d6);border-radius:8px;background:var(--bg-secondary, #fff);color:inherit;' +
+      'border:1px solid var(--border, #d1d1d6);border-radius:8px;background:transparent;color:inherit;' +
       'font:1rem ui-monospace,monospace;resize:vertical';
     const copy = document.createElement('button');
     copy.type = 'button';
@@ -271,7 +273,7 @@
     [data-question] .pick-body > .pick-bar { grid-area: auto; position: absolute; left: 0; right: 0; bottom: 0; padding: 0.4rem 1rem; border-top: 1px solid var(--border, rgba(128, 128, 128, 0.35)); text-align: center; font-size: 0.8rem; color: var(--text-secondary, #86868b); }
     .pick-bar .on { display: none; }
     .pick-body:hover .pick-bar { color: var(--selected-border, #0071e3); }
-    .pick-card.selected .pick-bar { background: var(--selected-border, #0071e3); color: #fff; }
+    .pick-card.selected .pick-bar { background: ${PICK_FILL}; color: #fff; }
     .pick-card.selected .pick-bar .off { display: none; }
     .pick-card.selected .pick-bar .on { display: inline; }
     .try-tag { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 1; pointer-events: none; padding: 0 0.4rem; border: 1px dashed var(--text-secondary, #86868b); border-radius: 6px; background: var(--bg-secondary, Canvas); color: var(--text-secondary, #86868b); font-size: 0.7rem; line-height: 1.5; }
