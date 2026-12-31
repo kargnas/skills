@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Self-check for join-drafts.mjs: it publishes the joined page into screen_dir only when every
-# requested draft exists, closes its div, style, and script tags in order, holds one card root with one
-# data-choice, a card-image and a card-body, and keeps its CSS, scripts, inline handlers, and page-level
-# resources inside that card; otherwise it names each problem and publishes nothing. Markup inside a
-# script does not count as tags. Cards follow the order given, so c10 lands after c9, and a page name
-# that screen_dir already holds is refused, as are bad arguments.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)

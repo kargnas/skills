@@ -1,18 +1,4 @@
 #!/usr/bin/env bash
-# Self-check for choice selection in helper.js: a click inside a card's mockup (.card-image) tries
-# the mockup and leaves the pick alone, in single and multiple choice, while a click on the rest
-# of the card picks it. A click on the picked card unpicks it, in single choice too. A call without
-# an event still picks or unpicks the card. Each choice list in a question block gets a hint that
-# names one pick or several, each text choice list ends with a write-in answer whose text is sent
-# while it is picked, and each card block gets a comment box. Each card's mockup gets a try-only
-# tag and its description box a bar that says whether the card is picked, styled by the helper
-# itself, because a full-document screen gets no frame CSS. Until the server acknowledges the
-# answers, the overlay of a lost connection stays off the page, before and after the send. When the
-# acknowledgement has not come 3 seconds after the send, the page shows the answers for the user to
-# paste, tells screen readers about the notice and the copy result, sends them again on reconnect,
-# and removes the notice once they arrive. A send waits while the socket is still connecting.
-# Answers acknowledged in time get no notice, and the notice's copy button says whether the line was
-# copied. helper.js runs in node on a small stand-in page.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -24,8 +10,6 @@ const vm = require('node:vm');
 const noop = () => {};
 const fail = (message) => { console.error(`select.test.sh: ${message}`); process.exit(1); };
 
-// A selector is one or more comma-separated chains of compounds such as `.a.b`, `input`, or
-// `[data-choice].selected`.
 class Node {
   constructor(tag) {
     Object.assign(this, { tagName: tag, classes: new Set(), dataset: {}, style: {}, children: [], parentNode: null, value: '', textContent: '' });
@@ -109,7 +93,6 @@ if (picked(c, d) !== 'd') fail(`a call without an event did not unpick c: ${pick
 window.toggleSelect(c.root);
 if (picked(c, d) !== 'c d') fail(`a second call without an event did not pick c again: ${picked(c, d)}`);
 
-// The rest runs helper.js on a whole page in each language.
 function question(body, slug, kind, multiselect, choices) {
   const block = add('section', 'section', body, { question: slug });
   const list = add('div', kind, block, multiselect ? { multiselect: '' } : {});
@@ -120,8 +103,6 @@ function question(body, slug, kind, multiselect, choices) {
   return list;
 }
 
-// Runs helper.js on a page around `body`. Timers run only when a check runs them, and the clock moves
-// only when a check moves it. The old copy command fails unless a check says it works.
 function openPage(body, language, navigatorExtras = {}, copyCommandWorks = false) {
   const run = { body, head: new Node('head'), sent: [], sockets: [], timers: [], clock: 0, window: { ...window } };
   class Socket {
@@ -145,14 +126,6 @@ function openPage(body, language, navigatorExtras = {}, copyCommandWorks = false
   return run;
 }
 
-// Each .options or .cards list in a [data-question] block gets one hint just before it, in the
-// browser's language. Cards name the description box, because a click in the mockup never picks, and
-// say so on a second line.
-// A card block says that writing in its comment box without a pick also answers. Each .options list
-// ends with a write-in answer: only its text picks it, in single choice it replaces the other
-// picks, and its text is sent as the block's note only while it is picked. Each .cards block gets
-// a comment box, so a concept pick can always carry a comment, even when a mockup holds its own
-// text box, and a mockup's text never goes out as the note.
 for (const [language, hints, own, comment, send, received, lost, marks] of [
   ['en-US', ['◯ Pick one · click again to clear', '☐ Pick any · click again to clear', '◯ Pick one · click a description box to pick, again to clear · or just write below\n※ The mockup area is for trying only; clicking it never picks', '◯ Pick one · click a description box to pick, again to clear · or just write below\n※ The mockup area is for trying only; clicking it never picks'], 'Write your own', 'Comments or anything to add', 'Send answers', 'Sent ✓', 'The connection to the server seems lost. Copy the answers below and paste them into your conversation with the agent.', 'Try only|Pick this concept|✓ Picked · click again to clear'],
   ['ko-KR', ['◯ 하나만 선택 · 다시 누르면 해제', '☐ 여러 개 선택 가능 · 다시 누르면 해제', '◯ 하나만 선택 · 설명 상자를 누르면 선택, 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨\n※ 목업 영역은 체험용이며 눌러도 선택되지 않습니다', '◯ 하나만 선택 · 설명 상자를 누르면 선택, 다시 누르면 해제 · 고르지 않고 아래에 적기만 해도 됨\n※ 목업 영역은 체험용이며 눌러도 선택되지 않습니다'], '직접 입력', '의견이나 덧붙일 말', '답변 보내기', '보냈습니다 ✓', '서버 연결이 끊긴 것 같습니다. 아래 답변을 복사해 에이전트와 나누는 대화에 직접 붙여넣어 주세요.', '체험 전용|이 시안 선택|✓ 선택됨 · 다시 누르면 해제'],
@@ -168,7 +141,6 @@ for (const [language, hints, own, comment, send, received, lost, marks] of [
   const mockup = add('textarea', '', add('div', 'card-image', marked));
   add('div', 'card-body', marked);
   const run = openPage(body, language);
-  // The card in q3 has neither a mockup nor a description box, so marking it must not fail.
   const marks4 = [...marked.querySelectorAll('.try-tag'), ...marked.querySelectorAll('.pick-bar span')].map((node) => node.textContent).join('|');
   if (marks4 !== marks) fail(`${language}: the card's try-only tag and pick bar said ${marks4}`);
   const styles = run.head.children.filter((node) => node.tagName === 'style' && node.textContent.includes('.pick-bar'));
@@ -228,14 +200,10 @@ for (const [language, hints, own, comment, send, received, lost, marks] of [
   boxes[1][0].value = ' keep the colors ';
   mockup.value = 'typed in the mockup';
 
-  // The connection is lost before the send, for longer than the wait before the overlay. The overlay
-  // stays off, so the user can still send the answers and then copy them.
   if (disconnected(run)) fail(`${language}: the disconnected overlay covered answers not sent yet`);
   if (button.textContent !== send) fail(`${language}: the send button said ${button.textContent}`);
   button.onclick();
 
-  // No acknowledgement within 3 seconds: the answers appear for the user to paste, and still no overlay
-  // covers them.
   const ackTimer = timers.find((timer) => timer.ms === 3000);
   if (!ackTimer) fail(`${language}: the send started no 3-second wait for the acknowledgement`);
   ackTimer.fn();
@@ -245,8 +213,6 @@ for (const [language, hints, own, comment, send, received, lost, marks] of [
   if (message.role !== 'alert' || copy['aria-live'] !== 'polite') fail(`${language}: a screen reader would not read the notice or the copy result`);
   if (disconnected(run)) fail(`${language}: the disconnected overlay covered the answers to paste`);
 
-  // A reconnect sends the submission. The paste holds that same submission, as the JSON line that
-  // wait-answers.mjs prints, and its acknowledgement removes the notice.
   timers.find((timer) => timer.ms === 500).fn();
   sockets.at(-1).onopen();
   const submission = sent.at(-1);
@@ -264,8 +230,6 @@ for (const [language, hints, own, comment, send, received, lost, marks] of [
   if (!disconnected(run)) fail(`${language}: once the answers arrived, a lost connection showed no overlay`);
 }
 
-// Closes the page's socket and keeps it closed for 15 seconds, then says whether the overlay of a lost
-// connection covers the page.
 function disconnected(run) {
   const socket = run.sockets.at(-1);
   socket.onclose();
@@ -274,7 +238,6 @@ function disconnected(run) {
   return run.body.children.some((node) => node.id === 'bs-tombstone');
 }
 
-// A screen without questions has nothing to send, so the overlay covers it.
 if (!disconnected(openPage(new Node('body'), 'en-US'))) fail('a lost connection showed no overlay on a screen without questions');
 
 function onePage(navigatorExtras, copyCommandWorks) {
@@ -289,7 +252,6 @@ function sendOne(navigatorExtras, copyCommandWorks) {
   return run;
 }
 
-// A send while the socket still connects waits until it opens, because a browser throws on send() then.
 const early = onePage();
 const [opening] = early.sockets;
 opening.readyState = 0;
@@ -299,14 +261,11 @@ opening.readyState = 1;
 opening.onopen();
 if (early.sent.length !== 1) fail('the answers did not go out once the socket opened');
 
-// Answers acknowledged within 3 seconds leave nothing to paste when the wait ends.
 const onTime = sendOne();
 onTime.sockets[0].onmessage({ data: JSON.stringify({ type: 'answers-received', id: onTime.sent[0].id }) });
 onTime.timers.find((timer) => timer.ms === 3000).fn();
 if (onTime.body.children.at(-1) !== onTime.button) fail('answers acknowledged in time still got the paste notice');
 
-// The copy button says whether the line was copied, through the clipboard API or, without it, the old
-// copy command. When both fail, it leaves the line selected and asks the user to copy it by hand.
 async function copyResult(navigatorExtras, copyCommandWorks) {
   const run = sendOne(navigatorExtras, copyCommandWorks);
   run.timers.find((timer) => timer.ms === 3000).fn();

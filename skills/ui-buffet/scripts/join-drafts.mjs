@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Usage: node join-drafts.mjs <screen_dir> <page name> <concept number>...
-// Checks drafts/c<N>.html beside screen_dir for each number, including that its CSS, scripts, and inline
-// handlers stay inside its own card, joins head.html, the drafts in the order given, and tail.html, and renames the
-// page into screen_dir under a name it never had.
-// Any problem publishes nothing. Exit codes: 0 published, 1 a draft failed the check, 2 bad arguments.
 import fs from 'node:fs';
 import path from 'node:path';
 
