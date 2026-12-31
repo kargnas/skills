@@ -240,6 +240,28 @@ function disconnected(run) {
 
 if (!disconnected(openPage(new Node('body'), 'en-US'))) fail('a lost connection showed no overlay on a screen without questions');
 
+const lookalike = new Node('body');
+const [outerCard] = question(lookalike, 'q1', 'cards', false, ['a', 'b']).children;
+const shot = add('div', 'card-image', outerCard);
+const innerCard = add('div', 'card selected', add('div', 'cards', shot), { choice: 'inner' });
+add('div', 'card-body', innerCard);
+const innerOptions = add('div', 'options', shot);
+add('textarea', 'comment', shot).value = 'typed in the mockup';
+const description = add('div', 'card-body', outerCard);
+const lookalikeRun = openPage(lookalike, 'en-US');
+const parentsOf = (selector) => lookalike.querySelectorAll(selector).map((node) => node.parentNode);
+if (parentsOf('.pick-bar').length !== 1 || parentsOf('.pick-bar')[0] !== description) fail('the pick bar is not in the description alone when the mockup has a card-body of its own');
+if (parentsOf('.try-tag').length !== 1 || parentsOf('.try-tag')[0] !== shot) fail('the try-only tag is not on the mockup alone when the mockup has cards of its own');
+if (innerOptions.children.length || shot.querySelector('p')) fail('the helper added a hint or a write-in answer to a list inside a mockup');
+if (innerCard.classes.has('pick-card')) fail('the helper marked a card inside a mockup');
+const [{ textContent: pickRowCss }] = lookalikeRun.head.children;
+if (/\.card(-body|-image)?(?![\w-])/.test(pickRowCss)) fail('the pick row styles reach a card inside a mockup');
+lookalikeRun.window.toggleSelect(outerCard, { target: description });
+if (!innerCard.classes.has('selected')) fail('a pick cleared the selected card inside the mockup');
+lookalikeRun.button.onclick();
+const lookalikeAnswers = JSON.stringify(lookalikeRun.sent.at(-1).answers);
+if (lookalikeAnswers !== '[{"question":"q1","choices":["a"],"note":""}]') fail(`a mockup with class names of the card contract sent ${lookalikeAnswers}`);
+
 function onePage(navigatorExtras, copyCommandWorks) {
   const body = new Node('body');
   question(body, 'q1', 'options', false, ['a']);
