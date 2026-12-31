@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 
-node - "$SCRIPT_DIR/helper.js" <<'EOF'
+node - "$SCRIPT_DIR/helper.js" "$SCRIPT_DIR/frame-template.html" <<'EOF'
 const fs = require('node:fs');
 const vm = require('node:vm');
 
@@ -11,6 +11,7 @@ const noop = () => {};
 const fail = (message) => { console.error(`select.test.sh: ${message}`); process.exit(1); };
 
 class Node {
+  static TEXT_NODE = 3;
   constructor(tag) {
     Object.assign(this, { tagName: tag, classes: new Set(), dataset: {}, style: {}, children: [], parentNode: null, value: '', textContent: '' });
     this.classList = {
@@ -21,6 +22,9 @@ class Node {
     };
   }
   set className(value) { this.classes = new Set(value.split(' ')); }
+  get childNodes() { return [{ nodeType: Node.TEXT_NODE, data: this.text }, ...this.children]; }
+  get textContent() { return this.text + this.children.map((child) => child.textContent).join(''); }
+  set textContent(value) { this.text = value; this.children = []; }
   setAttribute(name, value) { this[name] = value; }
   appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
   insertBefore(child, before) { child.parentNode = this; this.children.splice(this.children.indexOf(before), 0, child); return child; }
@@ -57,7 +61,7 @@ const window = { location: { protocol: 'http:', host: 'test', reload: noop }, se
 const document = { currentScript: null, readyState: 'loading', addEventListener: noop, querySelector: () => null, querySelectorAll: () => [] };
 class WebSocket { send() {} close() {} }
 const load = (overrides) => vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), vm.createContext({
-  window, document, WebSocket, navigator: { language: 'en' }, setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0, console, ...overrides,
+  window, document, Node, WebSocket, navigator: { language: 'en' }, setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0, console, ...overrides,
 }));
 load({});
 
@@ -112,7 +116,7 @@ function openPage(body, language, navigatorExtras = {}, copyCommandWorks = false
     close() {}
   }
   const page = {
-    currentScript: null, readyState: 'complete', addEventListener: noop, getElementById: () => null, body, head: run.head,
+    currentScript: null, readyState: 'complete', addEventListener: (type, listener) => { run[type] = listener; }, getElementById: () => null, body, head: run.head,
     createElement: (tag) => new Node(tag),
     querySelector: (selector) => body.querySelector(selector),
     querySelectorAll: (selector) => body.querySelectorAll(selector),
@@ -227,6 +231,9 @@ for (const [language, hints, own, comment, send, received, lost, marks] of [
   if (paste.value !== 'UI Buffet answers: ' + JSON.stringify(submission)) fail(`${language}: the paste held ${paste.value}`);
   sockets.at(-1).onmessage({ data: JSON.stringify({ type: 'answers-received', id: submission.id }) });
   if (body.children.includes(notice) || button.textContent !== received) fail(`${language}: a late acknowledgement left the paste notice or the button said ${button.textContent}`);
+  const buttonStyles = [button.style.cssText, copy.style.cssText, button.style.background].join(';');
+  if (buttonStyles.includes('var(')) fail(`${language}: white button text sits on a color that the page can make pale: ${buttonStyles}`);
+  if (!/background:transparent;color:inherit/.test(paste.style.cssText)) fail(`${language}: the answers to paste do not use the page's own pair of text and background: ${paste.style.cssText}`);
   if (!disconnected(run)) fail(`${language}: once the answers arrived, a lost connection showed no overlay`);
 }
 
@@ -244,10 +251,11 @@ const lookalike = new Node('body');
 const [outerCard] = question(lookalike, 'q1', 'cards', false, ['a', 'b']).children;
 const shot = add('div', 'card-image', outerCard);
 const innerCard = add('div', 'card selected', add('div', 'cards', shot), { choice: 'inner' });
-add('div', 'card-body', innerCard);
+add('div', 'card-body', innerCard).textContent = 'Aatrox 51% ';
 const innerOptions = add('div', 'options', shot);
 add('textarea', 'comment', shot).value = 'typed in the mockup';
 const description = add('div', 'card-body', outerCard);
+description.textContent = 'A. My recommendation';
 const lookalikeRun = openPage(lookalike, 'en-US');
 const parentsOf = (selector) => lookalike.querySelectorAll(selector).map((node) => node.parentNode);
 if (parentsOf('.pick-bar').length !== 1 || parentsOf('.pick-bar')[0] !== description) fail('the pick bar is not in the description alone when the mockup has a card-body of its own');
@@ -256,8 +264,15 @@ if (innerOptions.children.length || shot.querySelector('p')) fail('the helper ad
 if (innerCard.classes.has('pick-card')) fail('the helper marked a card inside a mockup');
 const [{ textContent: pickRowCss }] = lookalikeRun.head.children;
 if (/\.card(-body|-image)?(?![\w-])/.test(pickRowCss)) fail('the pick row styles reach a card inside a mockup');
+const frameCss = fs.readFileSync(process.argv[3], 'utf8').replace(/\.mock-[\w-]+ \{[^}]*\}/g, '');
+const paleRisks = (pickRowCss + frameCss).split('}').filter((rule) => /[^-]color: (#fff|white)/.test(rule) && /background: var\(/.test(rule));
+if (paleRisks.length) fail(`white text sits on a color that the page can make pale: ${paleRisks.map((rule) => rule.trim())}`);
 lookalikeRun.window.toggleSelect(outerCard, { target: description });
 if (!innerCard.classes.has('selected')) fail('a pick cleared the selected card inside the mockup');
+add('button', 'pick-bar', shot).textContent = 'Lock in ';
+lookalikeRun.click({ target: description });
+const { text: clickText } = lookalikeRun.sent.at(-1);
+if (clickText !== 'Aatrox 51% Lock in A. My recommendation') fail(`a click on a card did not record exactly the text the agent wrote: ${clickText}`);
 lookalikeRun.button.onclick();
 const lookalikeAnswers = JSON.stringify(lookalikeRun.sent.at(-1).answers);
 if (lookalikeAnswers !== '[{"question":"q1","choices":["a"],"note":""}]') fail(`a mockup with class names of the card contract sent ${lookalikeAnswers}`);
